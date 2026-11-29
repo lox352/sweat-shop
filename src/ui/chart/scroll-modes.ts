@@ -22,18 +22,12 @@
  *   - `universal`: a place on the chart opened out, the part of the way along
  *     the room the scroll is: stands still over what is closed up, and goes
  *     back against the finger now and then.
- *   - `place`: the point of the chart opened out under the middle of the box
- *     kept, and moved by the scroll a pixel for a pixel along the lines as
- *     they show; rows close up as well as columns, each only where that
- *     brings together stitches that are side by side in the knitting; and
- *     what opens or closes does so about the place. A drag back the way it
- *     came ends where it began. See place.
  * - Whether the tiles near the box are kept ready for Safari (#78):
  *   `moving`, as the box moves; `always`; `off`, as before #78.
  */
 
 export type GlideMode = "hold" | "ahead" | "absorb" | "universal";
-export type ScrollMode = "pivot" | "universal" | "place";
+export type ScrollMode = "pivot" | "universal";
 export type KeepMode = "moving" | "always" | "off";
 
 interface Modes {
@@ -52,7 +46,6 @@ const choices: { [K in keyof Modes]: { value: Modes[K]; label: string }[] } = {
   scroll: [
     { value: "pivot", label: "Pivot (as ever)" },
     { value: "universal", label: "Universal" },
-    { value: "place", label: "Place under the middle" },
   ],
   keep: [
     { value: "moving", label: "Kept ready while moving" },
