@@ -55,7 +55,9 @@ const kb = 1024;
  * with their sleeves' and cuffs' creatures, bring it to 228KB; and a card
  * that shows a front, a raglan's bands closed up with their corners folded
  * out, to 231KB: 240KB. It has since grown to 235KB, and rows closing up
- * again, between two that show stitches, bring it to 236KB.
+ * again, between two that show stitches, bring it to 236KB; the chart torn
+ * wherever a stitch's neighbour is left out, its lines closing only between
+ * stitches that touch, and a finger its pivot, to 237KB.
  */
 // A frozen edition of the largest size is 19KB.
 /*

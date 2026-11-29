@@ -283,9 +283,17 @@ const scrollingBox = (width: number, height: number) => {
     at.top = y;
     scroller.dispatchEvent(new Event("scroll"));
   };
-  const touch = (type: string, fingers: number) => {
+  /**
+   * Fingers put on the box, moved or lifted. One finger `at` a point of the
+   * page - here the box's corner, and the tiles' - is a finger panning the
+   * chart, which is then its pivot (see TileView.pin). Two are no pivot:
+   * they only keep the box from coming to rest, and the chart goes as it
+   * does flung, sliding with the box's scroll.
+   */
+  const touch = (type: string, fingers: number, at?: { x: number; y: number }) => {
     const event = new Event(type);
-    Object.defineProperty(event, "touches", { value: { length: fingers } });
+    const touches = at && fingers === 1 ? [{ clientX: at.x, clientY: at.y }] : { length: fingers };
+    Object.defineProperty(event, "touches", { value: touches });
     scroller.dispatchEvent(event);
   };
   return { scroller, sheet, container, writes, scrollTo, touch };
@@ -416,7 +424,8 @@ describe("the chart on tiles, closed up", () => {
     const held = onScreen();
     writes.length = 0;
 
-    touch("touchstart", 1);
+    // The finger on the stitch being worked itself.
+    touch("touchstart", 1, { x: view.place(id)!.x + cell / 2, y: view.place(id)!.y + cell / 2 });
     scrollTo(scroller.scrollLeft, topFor(first + 1));
     for (let frame = 0; frame < 60; frame++) {
       now += 16;
@@ -435,6 +444,145 @@ describe("the chart on tiles, closed up", () => {
     view.update();
     expect(writes).toHaveLength(1);
     expect(onScreen()).toBeCloseTo(held, 6);
+    view.destroy();
+  });
+
+  it("opens and closes its columns about the column under a finger on the chart, whatever stitch is being worked", () => {
+    const { first, id, other } = heldStitch();
+    const { scroller, sheet, container, writes, scrollTo, touch } = scrollingBox(wide, 200);
+    const view = new TileView(container, scroller, sheet);
+    // The stitch being worked is on screen, and would be held still: the finger is on another in its row.
+    view.show(content({ collapse: true, follow: other }));
+    scrollTo(0, topFor(first));
+    now += 200;
+    view.update();
+    const onSheet = (stitch: number) => view.place(stitch)!.x;
+    const [held, from] = [onSheet(id), onSheet(other)];
+    writes.length = 0;
+    touch("touchstart", 1, { x: held + cell / 2, y: view.place(id)!.y + cell / 2 });
+    // A row further up the chart, the finger taking the sheet with it: the stitch under it stays there, every frame.
+    scrollTo(scroller.scrollLeft, topFor(first + 1));
+    for (let frame = 0; frame < 20; frame++) {
+      now += 16;
+      view.update();
+      expect(onSheet(id), `frame ${frame}`).toBeCloseTo(held, 6);
+    }
+    // And the stitch being worked has moved, with the columns that opened or closed between the two.
+    expect(Math.abs(onSheet(other) - from)).toBeGreaterThanOrEqual(cell - 1e-6);
+    expect(writes).toEqual([]);
+    // The finger lifted, the box comes to rest - the layer back at the sheet's edge, the box scrolled to match - with nothing moved on screen.
+    const onScreen = [id, other].map((stitch) => onSheet(stitch) - scroller.scrollLeft);
+    touch("touchend", 0);
+    now += 200;
+    view.update();
+    expect(container.querySelector<HTMLElement>(".chart-layer")!.style.transform).toBe("");
+    [id, other].forEach((stitch, k) => expect(onSheet(stitch) - scroller.scrollLeft).toBeCloseTo(onScreen[k], 6));
+    view.destroy();
+  });
+
+  it("stays where it is on the sheet under a finger panning it, and slides with the scroll again from there once the finger lifts", () => {
+    const narrow = 6 * cell;
+    const { scroller, sheet, container, writes, scrollTo, touch } = scrollingBox(narrow, 200);
+    scroller.style.direction = "rtl";
+    Object.defineProperty(sheet, "offsetLeft", { get: () => narrow - (parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollWidth", { get: () => Math.max(narrow, parseFloat(sheet.style.width) || 0) });
+    const view = new TileView(container, scroller, sheet);
+    view.show(content({ collapse: true }));
+    const { first } = firstChange();
+    // At rest half way across the chart, the rows from `first` up in view.
+    scrollTo(0, topFor(first));
+    now += 200;
+    view.update();
+    const middle = -((parseFloat(sheet.style.width) || 0) - narrow) / 2;
+    scrollTo(middle, topFor(first));
+    now += 200;
+    view.update();
+    const ids = idsIn(first + 2).filter((id) => view.place(id) !== undefined);
+    const onSheet = () => ids.map((id) => view.place(id)!.x);
+    // Where a stitch is across the tiles' box, which is the sheet: a finger on the one nearest the middle of the box.
+    const inBox = (id: number) => sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft;
+    const under = ids.reduce((best, one) => (Math.abs(inBox(one) - narrow / 2) < Math.abs(inBox(best) - narrow / 2) ? one : best));
+    const columns = container.dataset.columnsShowing;
+    writes.length = 0;
+    touch("touchstart", 1, { x: view.place(under)!.x + cell / 2, y: view.place(under)!.y + cell / 2 });
+    // A row up the chart: columns open or close, about the finger, and the sheet keeps the size it had.
+    scrollTo(middle, topFor(first + 1));
+    for (let frame = 0; frame < 20; frame++) {
+      now += 16;
+      view.update();
+    }
+    expect(container.dataset.columnsShowing).not.toBe(columns);
+    const was = onSheet();
+    // Panned on across, either way: the chart goes with the sheet, a pixel for a pixel, and nothing slides under the finger.
+    for (const by of [-2 * cell, -cell / 2, cell, 3 * cell]) {
+      scrollTo(middle + by, topFor(first + 1));
+      now += 16;
+      view.update();
+      onSheet().forEach((x, k) => expect(x, `panned ${by}`).toBeCloseTo(was[k], 6));
+    }
+    expect(writes).toEqual([]);
+    // The finger lifts where it is, the box flung on: nothing moves for that, and from there the layer slides with the scroll as it did.
+    const lifted = middle + 3 * cell;
+    touch("touchend", 0);
+    now += 16;
+    view.update();
+    onSheet().forEach((x, k) => expect(x).toBeCloseTo(was[k], 6));
+    const slid: number[] = [];
+    for (const by of [cell, 2 * cell, 3 * cell]) {
+      scrollTo(lifted + by, topFor(first + 1));
+      now += 16;
+      view.update();
+      slid.push(onSheet()[0] - was[0]);
+    }
+    expect(slid.some((by) => Math.abs(by) > 0.01)).toBe(true);
+    expect(writes).toEqual([]);
+    view.destroy();
+  });
+
+  it("keeps the chart's edge out of the box under a finger that pans on past it", () => {
+    const narrow = 6 * cell;
+    const { scroller, sheet, container, scrollTo, touch } = scrollingBox(narrow, 200);
+    scroller.style.direction = "rtl";
+    Object.defineProperty(sheet, "offsetLeft", { get: () => narrow - (parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollWidth", { get: () => Math.max(narrow, parseFloat(sheet.style.width) || 0) });
+    const view = new TileView(container, scroller, sheet);
+    view.show(content({ collapse: true }));
+    const layer = container.querySelector<HTMLElement>(".chart-layer")!;
+    const shift = () => Number(/translate\((-?[\d.e-]+)px/.exec(layer.style.transform)?.[1] ?? 0);
+    const left = () => sheet.offsetLeft + shift() - scroller.scrollLeft;
+    const farLeft = () => narrow - (parseFloat(sheet.style.width) || 0);
+    let closed = 0;
+    for (let first = 1; first + 6 <= rows; first++) {
+      // At rest a box in from the chart's left-hand edge, then a row down the chart under a finger: where columns close, the chart is narrower than its sheet.
+      scrollTo(0, topFor(first + 1));
+      now += 200;
+      view.update();
+      scrollTo(farLeft() + narrow, topFor(first + 1));
+      now += 200;
+      view.update();
+      const columns = Number(container.dataset.columnsShowing);
+      const under = idsIn(first + 2).filter((id) => view.place(id) !== undefined)[0];
+      touch("touchstart", 1, { x: view.place(under)!.x + cell / 2, y: view.place(under)!.y + cell / 2 });
+      scrollTo(scroller.scrollLeft, topFor(first));
+      for (let frame = 0; frame < 20; frame++) {
+        now += 16;
+        view.update();
+      }
+      closed += Number(Number(container.dataset.columnsShowing) < columns);
+      // Panned on to the sheet's far left, a few pixels a frame: the chart's own left-hand edge is never carried into the box.
+      for (let at = scroller.scrollLeft; at > farLeft(); at = Math.max(farLeft(), at - 7)) {
+        scrollTo(at, scroller.scrollTop);
+        now += 16;
+        view.update();
+        expect(left(), `rows ${first} up, scrolled ${at}`).toBeLessThan(1e-6);
+      }
+      // And there it stops, at the box's own edge, short of the sheet's.
+      if (Number(container.dataset.columnsShowing) < columns) expect(left(), `rows ${first} up`).toBeCloseTo(0, 6);
+      touch("touchend", 0);
+      now += 200;
+      view.update();
+    }
+    expect(closed).toBeGreaterThan(0);
     view.destroy();
   });
 
@@ -586,7 +734,7 @@ describe("the chart on tiles, closed up", () => {
     let changed = 0;
     for (const inset of [0, narrow]) {
       for (let first = 1; first + 6 <= rows; first++) {
-        // A finger as far left as the sheet goes, or a box in from there, then a row up the chart.
+        // The box as far left as the sheet goes, or a box in from there, then a row up the chart - two fingers on it, to keep it from coming to rest.
         scrollTo(0, topFor(first));
         now += 200;
         view.update();
@@ -596,7 +744,7 @@ describe("the chart on tiles, closed up", () => {
         const was = left();
         const columns = container.dataset.columnsShowing;
         writes.length = 0;
-        touch("touchstart", 1);
+        touch("touchstart", 2);
         scrollTo(scroller.scrollLeft, topFor(first + 1));
         for (let frame = 0; frame < 30; frame++) {
           frames(1);
@@ -605,7 +753,7 @@ describe("the chart on tiles, closed up", () => {
         }
         changed += Number(container.dataset.columnsShowing !== columns);
         /*
-         * Before rest, the finger still down, the box scrolled to either end
+         * Before rest, the fingers still down, the box scrolled to either end
          * of the sheet shows no blank paper past that edge of the chart. A
          * block of columns opening beside the box is held off the screen,
          * nothing in the box shoved along for it (see sendLines), and may
@@ -688,7 +836,7 @@ describe("the chart on tiles, closed up", () => {
 
   it("comes back to just where it was after rows in view wander about and return, whatever the way", () => {
     const narrow = 6 * cell;
-    // A box half way across a chart scrolled from the right, and a finger on it throughout: nothing put right at rest.
+    // A box half way across a chart scrolled from the right, kept from coming to rest throughout - two fingers on it - so nothing is put right at rest.
     for (const seed of [1, 2, 3, 4, 5]) {
       const { scroller, sheet, container, scrollTo, touch } = scrollingBox(narrow, 200);
       scroller.style.direction = "rtl";
@@ -706,7 +854,7 @@ describe("the chart on tiles, closed up", () => {
       const ids = idsIn(start + 2).filter((id) => view.place(id) !== undefined);
       const where = () => ids.map((id) => [sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, view.place(id)!.y - scroller.scrollTop]);
       const was = where();
-      touch("touchstart", 1);
+      touch("touchstart", 2);
       let random = seed;
       const next = () => (random = (random * 1103515245 + 12345) % 2147483648) / 2147483648;
       let first = start;

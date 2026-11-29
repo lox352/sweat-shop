@@ -1263,6 +1263,72 @@ test("closed up, zooming keeps the stitch under the point zoomed about", async (
   expect(after.name).toBe(before.name);
 });
 
+test("closed up, a finger panning the chart keeps the stitch under it, the columns opening about it; lifted, nothing moves", async ({ page }) => {
+  // The chart's views, to ask which stitch is at a point and where it is drawn: see TileView.probe.
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.waitForTimeout(600);
+  /*
+   * At the neck, where a round begins: the chart's bottom right-hand corner.
+   * A finger a quarter of the way in from the box's left is drawn down the
+   * screen, the box scrolled under it as a phone scrolls it: up the yoke,
+   * whose increases open columns all the way across. The scroll's own pivot
+   * here is the box's right-hand edge, and opened about that, the stitch
+   * under the finger was carried off to the left by every column that
+   * opened between the two.
+   */
+  const panned = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    const rect = box.getBoundingClientRect();
+    const height = Math.min(rect.bottom, innerHeight) - rect.top;
+    const at = { x: rect.left + rect.width * 0.25, y: rect.top + height * 0.15 };
+    let id;
+    for (let y = at.y; id === undefined && y < rect.top + height * 0.5; y += 4) id = view.stitchAt(at.x, (at.y = y));
+    // Where its cell is on screen: where the layer is drawn, and the cell on it.
+    const onScreen = () => {
+      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+      const [place, { shift }] = [view.place(id), view.probe()];
+      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+    };
+    const finger = (down) => [new Touch({ identifier: 0, target: box, clientX: at.x, clientY: at.y + down })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    const was = onScreen();
+    const showing = new Set([tiles.dataset.columnsShowing]);
+    let strayed = 0;
+    send("touchstart", finger(0));
+    const [step, steps] = [6, 48];
+    for (let k = 1; k <= steps; k++) {
+      send("touchmove", finger(step * k));
+      box.scrollBy(0, -step);
+      await frame();
+      await frame();
+      const now = onScreen();
+      strayed = Math.max(strayed, Math.abs(now[0] - was[0]), Math.abs(now[1] - was[1] - step * k));
+      showing.add(tiles.dataset.columnsShowing);
+    }
+    const held = onScreen();
+    send("touchend", [], finger(step * steps));
+    await rest(900);
+    const rested = onScreen();
+    return { id, strayed, showing: showing.size, lifted: [rested[0] - held[0], rested[1] - held[1]] };
+  });
+  expect(panned.id).toBeDefined();
+  // Columns did open on the way, more than once.
+  expect(panned.showing).toBeGreaterThan(2);
+  // And the stitch stayed under the finger, to the pixel the tiles are drawn on.
+  expect(panned.strayed).toBeLessThan(1.5);
+  // At rest, the sheet given the chart's size and the box scrolled to match, it is where the finger left it.
+  expect(Math.abs(panned.lifted[0])).toBeLessThan(1.5);
+  expect(Math.abs(panned.lifted[1])).toBeLessThan(1.5);
+});
+
 test("zoomed out as far as it goes, the chart's whole width fits the box, and it zooms back in as it went", async ({ page }) => {
   await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
