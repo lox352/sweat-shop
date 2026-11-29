@@ -100,28 +100,38 @@ export const touching = (stitches: Stitch[], id: number, near: Neighbours = neig
  */
 export const joinedBy = (stitches: Stitch[], shown: (id: number) => boolean): ((a: number, b: number) => boolean) => {
   const near = neighboursOf(stitches);
-  // Each stitch left out with those it touches that are left out, as one: the one of them it is filed under, or -1 for a stitch shown, or no stitch.
-  const under = new Int32Array(stitches.length).fill(-1);
+  /*
+   * Each stitch left out with those it touches that are left out, as one: the
+   * one of them it is filed under, or -1 for a stitch shown, or no stitch.
+   * Made when two that do not touch are first asked of: most charts ask of
+   * few, and a sleeve's leaves out most of the sweater.
+   */
+  let under: Int32Array | undefined;
   const top = (id: number): number => {
     let at = id;
-    while (under[at] !== at) at = under[at];
+    while (under![at] !== at) at = under![at];
     // Filed straight under it from now on.
-    for (let one = id; under[one] !== at; ) {
-      const next = under[one];
-      under[one] = at;
+    for (let one = id; under![one] !== at; ) {
+      const next = under![one];
+      under![one] = at;
       one = next;
     }
     return at;
   };
-  for (const stitch of stitches) if (isFabric(stitch) && !shown(stitch.id)) under[stitch.id] = stitch.id;
-  for (const stitch of stitches) {
-    if (under[stitch.id] < 0) continue;
-    // Each pair once: by the stitch before it and those below it.
-    for (const other of [near.before[stitch.id], ...belowOf(stitches, stitch.id)]) {
-      if (other >= 0 && under[other] >= 0) under[top(stitch.id)] = top(other);
+  const filed = () => {
+    if (under) return under;
+    under = new Int32Array(stitches.length).fill(-1);
+    for (const stitch of stitches) if (isFabric(stitch) && !shown(stitch.id)) under[stitch.id] = stitch.id;
+    for (const stitch of stitches) {
+      if (under[stitch.id] < 0) continue;
+      // Each pair once: by the stitch before it and those below it.
+      for (const other of [near.before[stitch.id], ...belowOf(stitches, stitch.id)]) {
+        if (other >= 0 && under[other] >= 0) under[top(stitch.id)] = top(other);
+      }
     }
-  }
-  const beside = (id: number) => touching(stitches, id, near).filter((one) => under[one] >= 0).map(top);
+    return under;
+  };
+  const beside = (id: number) => touching(stitches, id, near).filter((one) => filed()[one] >= 0).map(top);
   return (a, b) => {
     if (touching(stitches, a, near).includes(b)) return true;
     const out = beside(a);
