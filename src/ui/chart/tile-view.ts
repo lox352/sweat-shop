@@ -12,7 +12,7 @@ import {
   roundNumbers,
 } from "./chart-painter";
 import { scrollAcross, scrollsFromRight } from "./scroll-corner";
-import { type ColumnMap, LiveColumns, LiveRows, type RowMap, everyColumn, everyRow, indexColumns, mapOf, rowMapOf, rowsWithin, sameShows } from "./column-window";
+import { type ColumnMap, LiveColumns, LiveRows, type RowMap, everyColumn, everyRow, mapOf, rowMapOf, rowsWithin } from "./column-window";
 import type { Palette } from "../../reading/palette";
 import { torn } from "./zoom";
 import { type Course, type Places, absorb, blockNear, boxAt, middleLine, placeOf, scrollFor, universalOf } from "./scroll-model";
@@ -33,9 +33,9 @@ export { type Places, Reach, along, reach } from "./scroll-model";
  * It also decides where each column and each row goes. Asked to close up,
  * it counts, as the box scrolls, which columns the rows in view need and
  * which rows the columns on screen need - see column-window, which closes up
- * a row only between two that show stitches - and when either changes, lays
- * those lines out again, easing them to their new places rather than
- * jumping.
+ * a line only between two stitches that touch in the knitting - and when
+ * either changes, lays those lines out again, easing them to their new
+ * places rather than jumping.
  *
  * Nothing here writes the box's scroll while it is moving: a phone ignores
  * a scroll set mid-fling, or stops the fling for it, and a smooth scroll set
@@ -112,7 +112,7 @@ export interface TileContent {
   colours: ChartColours;
   /** How far left of the chart's own left edge there is room to draw: a join's arrow reaches into it. */
   margin: number;
-  /** Close up the columns no row in view has a stitch in, and the rows no column on screen has that stand between two that do. */
+  /** Close up the columns no row in view has a stitch in, and the rows no column on screen has, wherever that brings together stitches that touch in the knitting: see column-window. */
   collapse?: boolean;
   /** The stitch to be worked next: outlined, and held still when lines move. */
   follow?: number;
@@ -912,8 +912,8 @@ export class TileView {
     const { layout, index } = content.scene;
     this.container.dataset.columns = String(layout.columns);
     this.container.dataset.rows = String(layout.rows);
-    this.liveColumns = new LiveColumns(index);
-    this.liveRows = new LiveRows(indexColumns(index));
+    this.liveColumns = new LiveColumns(index, content.scene.joins.across);
+    this.liveRows = new LiveRows(content.scene.columns, content.scene.joins.up);
     this.columnMap = everyColumn(layout.columns);
     this.rowMap = everyRow(layout.rows);
     this.columns.reset(columnPlaces(this.columnMap, content.cell, content.scene.breaks));
@@ -1074,21 +1074,17 @@ export class TileView {
         columns = moved = true;
       }
       if (this.liveRows!.moveTo(this.onScreen(view().x))) {
-        const map = rowMapOf(this.liveRows!);
-        // Which rows have a stitch on screen may change and which show may not: a row beyond them all shows either way.
-        if (!sameShows(map, this.rowMap!)) {
-          this.rowMap = map;
-          const to = rowPlaces(map, cell);
-          if (fresh) this.rows.reset(to);
-          else {
-            const held = this.rowHeld();
-            if (held !== undefined) {
-              this.rows.retarget(to, held);
-              this.keepRowsInBox();
-            } else if (this.sendLines(this.rows, to, view().y, this.scroller.clientHeight)) this.keepRowsInBox();
-          }
-          rows = moved = true;
+        this.rowMap = rowMapOf(this.liveRows!);
+        const to = rowPlaces(this.rowMap, cell);
+        if (fresh) this.rows.reset(to);
+        else {
+          const held = this.rowHeld();
+          if (held !== undefined) {
+            this.rows.retarget(to, held);
+            this.keepRowsInBox();
+          } else if (this.sendLines(this.rows, to, view().y, this.scroller.clientHeight)) this.keepRowsInBox();
         }
+        rows = moved = true;
       }
       if (!moved) break;
     }
@@ -1390,11 +1386,11 @@ export class TileView {
       // What the box shows there, from the chart's own top left, and the lines it needs.
       const x = held.across ? columns.start[column] - inBox.x : left - sheetLeft - across(left);
       const y = held.down ? rows.start[row] - inBox.y : top - sheetTop - down(top);
-      const live = new LiveColumns(this.liveColumns.index);
+      const live = new LiveColumns(this.liveColumns.index, scene.joins.across);
       live.moveTo(...this.rowsInView(y, rows));
       const nextMap = mapOf(live);
       const nextColumns = columnPlaces(nextMap, cell, scene.breaks);
-      const liveRows = new LiveRows(this.liveRows.index);
+      const liveRows = new LiveRows(this.liveRows.index, scene.joins.up);
       liveRows.moveTo(this.onScreen(x, nextMap, nextColumns));
       const nextRows = rowPlaces(rowMapOf(liveRows), cell);
       const same = (a: Places, b: Places) => a.start.length === b.start.length && a.start.every((v, k) => Math.abs(v - b.start[k]) < 0.01);

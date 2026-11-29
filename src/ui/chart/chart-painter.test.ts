@@ -160,7 +160,7 @@ describe("the chart with its empty columns closed up", () => {
   const scene = sceneOf(layout, built.stitches, built.rounds);
   /** Where the columns go with rows first to last in view, closed up. */
   const closedUp = (first: number, last: number) => {
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     live.moveTo(first, last);
     const map = mapOf(live);
     const left = placeFrom(map, map.order[0], 0, cell);
@@ -174,8 +174,12 @@ describe("the chart with its empty columns closed up", () => {
     const paint = recorder();
     paintRegion(paint.ctx, { x: 0, y: (layout.rows - 2) * cell, width: map.count * cell, height: 2 * cell }, scene, stateFor(layout, { left, width }));
     const row1 = paint.rects.filter((one) => !one.path && yarns.has(one.fill) && one.y === (layout.rows - 1) * cell);
-    // The cast-on: one run across every column showing.
-    expect(row1).toEqual([expect.objectContaining({ x: 0, w: map.count * cell })]);
+    // The cast-on: one run, as wide as its stitches side by side.
+    const stitches = scene.index.start[2] - scene.index.start[1];
+    expect(row1).toEqual([expect.objectContaining({ w: stitches * cell })]);
+    // Past its last stitch a column stays as paper: nothing is beyond it to bring up.
+    expect(map.count).toBe(stitches + 1);
+    expect(row1[0].x).toBe(cell);
   });
 
   it("draws a heavy line only between two showing columns that are neighbours on the chart as well", () => {
@@ -210,7 +214,7 @@ describe("a fork across an increase's two loops, its columns closed up", () => {
     const kfb = built.rounds[raglan].find((id) => built.stitches[id].type === "kfb")!;
     const row = scene.rowOf[kfb];
     // With only this row and the one below in view, the loops are side by side on screen.
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     live.moveTo(row - 1, row);
     const map = mapOf(live);
     const left = placeFrom(map, map.order[0], 0, cell);

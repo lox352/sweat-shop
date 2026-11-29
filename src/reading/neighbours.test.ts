@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import { isFabric, worksInto } from "../pattern/Stitch";
-import { belowOf, neighboursOf, touching } from "./neighbours";
+import { belowOf, joinedBy, neighboursOf, touching } from "./neighbours";
 
 const { stitches } = buildSweater(testSweater, "one");
 const near = neighboursOf(stitches);
@@ -67,4 +67,53 @@ describe("what a stitch touches in the knitting", () => {
       for (const other of touching(stitches, stitch.id)) expect(touching(stitches, other), `${stitch.id} and ${other}`).toContain(stitch.id);
     }
   });
+});
+
+describe("two stitches with the knitting between them left out", () => {
+  // An underarm: its stitches cast on, the body's stitch worked just before them, and the sleeve's first after its pick-ups out of them.
+  const edge = [...near.picked.keys()][0];
+  let first = edge;
+  while (near.picked.has(near.before[first])) first = near.before[first];
+  const body = near.before[first];
+  const pickUp = near.picked.get(edge)![0];
+  let sleeve = pickUp;
+  while (stitches[sleeve].type === "pickUp") sleeve = near.after[sleeve];
+  const castOn = new Set(near.picked.keys());
+  const pickedUp = new Set([...near.picked.values()].flat());
+
+  it("are no neighbours on a chart that shows every stitch, as two that touch are on any", () => {
+    const whole = joinedBy(stitches, () => true);
+    expect(stitches[body].piece).toBe("body");
+    expect(stitches[sleeve].piece).toMatch(/^sleeve/);
+    expect(whole(body, sleeve)).toBe(false);
+    expect(whole(body, first)).toBe(true);
+    expect(whole(pickUp, edge)).toBe(true);
+    for (const stitch of fabric) for (const other of touching(stitches, stitch.id)) expect(whole(stitch.id, other)).toBe(true);
+  });
+
+  it("count as touching: each touches a stitch left out, and those touch one another", () => {
+    const fromTheNeck = joinedBy(stitches, (id) => !castOn.has(id) && !pickedUp.has(id));
+    expect(fromTheNeck(body, sleeve)).toBe(true);
+    expect(fromTheNeck(sleeve, body)).toBe(true);
+    // The other underarm's are another matter: nothing left out reaches from the one to the other.
+    const far = [...near.picked.keys()].find((one) => !ofOneUnderarm(one, edge))!;
+    let other = near.picked.get(far)![0];
+    while (stitches[other].type === "pickUp") other = near.after[other];
+    expect(stitches[other].piece).not.toBe(stitches[sleeve].piece);
+    expect(fromTheNeck(body, other)).toBe(false);
+  });
+
+  it("do not, with a stitch between them on the chart: the chain is of stitches left out alone", () => {
+    const castOnLeftOut = joinedBy(stitches, (id) => !castOn.has(id));
+    expect(castOnLeftOut(body, sleeve)).toBe(false);
+    // As far as the pick-up it is, which the chart shows.
+    expect(castOnLeftOut(body, pickUp)).toBe(true);
+  });
+
+  /** Whether two underarm stitches are of one underarm: cast on one straight after the other. */
+  function ofOneUnderarm(a: number, b: number): boolean {
+    const [low, high] = a < b ? [a, b] : [b, a];
+    for (let id = low; id < high; id++) if (near.after[id] !== id + 1 || !castOn.has(id + 1)) return false;
+    return true;
+  }
 });

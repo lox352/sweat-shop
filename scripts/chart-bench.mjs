@@ -50,7 +50,7 @@ await withSite(async (load) => {
     const build = time(5, () => sceneOf(layout, built.stitches, built.rounds));
 
     // A walk up the chart a row at a time, with 36 rows in view.
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     let changes = 0;
     const steps = [];
     for (let first = 1; first + 35 <= layout.rows; first++) {
@@ -66,7 +66,7 @@ await withSite(async (load) => {
     const paint = (width, height, cell, closed) => {
       let places = laidOutPlaces(layout.columns, cell);
       if (closed) {
-        const window = new LiveColumns(scene.index);
+        const window = new LiveColumns(scene.index, scene.joins.across);
         window.moveTo(1, Math.ceil(height / cell));
         const map = mapOf(window);
         const left = placeFrom(map, map.order[0], 0, cell);

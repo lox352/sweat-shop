@@ -318,7 +318,7 @@ describe("the chart on tiles, closed up", () => {
 
   /** The first step up the chart, a row at a time, that changes the columns showing. */
   const firstChange = () => {
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     for (let first = 1; first + 5 <= rows; first++) {
       live.moveTo(first, first + 4);
       const before = mapOf(live);
@@ -349,7 +349,7 @@ describe("the chart on tiles, closed up", () => {
     now += 200;
     view.show(content({ collapse: true }));
     expect(container.dataset.rowsShowing).toBe(String(rows));
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     live.moveTo(1, 5);
     const showing = mapOf(live).count;
     expect(showing).toBeLessThan(layout.columns);
@@ -444,7 +444,7 @@ describe("the chart on tiles, closed up", () => {
      * right-hand edge and a stitch near it, which would be held still - and
      * the edge with it carried into the box, or out past it.
      */
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     const narrow = 13 * cell + gutter(cell);
     let found: { first: number; id: number } | undefined;
     for (let first = 1; first + 5 <= rows && !found; first++) {
@@ -487,7 +487,7 @@ describe("the chart on tiles, closed up", () => {
   });
 
   it("tells how far the stitch being scrolled to moves when keeping the edge out of the box moves it, for the scroll to follow", () => {
-    const live = new LiveColumns(scene.index);
+    const live = new LiveColumns(scene.index, scene.joins.across);
     const narrow = 13 * cell + gutter(cell);
     let found: { first: number; id: number } | undefined;
     for (let first = 1; first + 5 <= rows && !found; first++) {
@@ -938,8 +938,9 @@ describe("the chart on tiles, closed up", () => {
      * over the right-hand half of the chart only, as the short rows at the
      * back of a neck are over part of the round. Over the left-hand half
      * they have no stitch - between the yoke below them and the top row, the
-     * body's, above. And the top row has none over the sleeves, where
-     * nothing is above it.
+     * body's, above, which count as touching with what was knitted between
+     * them left out. And the top row has none over the sleeves, where
+     * nothing is above the yoke.
      */
     const band = [7, 8, 9, 10];
     const short = sceneOf(
@@ -1002,7 +1003,7 @@ describe("the chart on tiles, closed up", () => {
       view.destroy();
     });
 
-    it("leaves as paper the rows past every row with a stitch on screen: nothing is beyond them to bring up", () => {
+    it("leaves as paper the rows with nothing beyond them on screen that is knitted into what is before them", () => {
       // A box eight rows tall, so the yoke under the band is in view from the chart's top, and its columns open.
       const { scroller, sheet, container, scrollTo, view } = overLeft({}, 8 * cell);
       expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
@@ -1024,8 +1025,16 @@ describe("the chart on tiles, closed up", () => {
       expect(sheet.style.height).toBe(`${rows * cell}px`);
       for (const id of yoke) expect(view.place(id)!.y).toBe((rows - 6) * cell);
 
-      // A column of the body's back in the box, the top row has a stitch on screen: the band is between it and the yoke, and closes.
+      // Two columns along, the top row has a stitch on screen, over an underarm, and none below it there: still nothing either side of the band.
       scrollTo(leftmost() - 2 * cell, scroller.scrollTop);
+      frames(view, 12);
+      expect(container.dataset.rowsShowing).toBe(String(rows));
+      // On to a column of the body's back, past the sleeve, its top row knitted - through the band - into the yoke under it: the band is between the two, and closes.
+      const yokeColumns = new Set(stitchesIn(6).map((id) => short.columnOf[id]));
+      const sleeve = Math.max(...yoke.map((id) => short.columnOf[id]));
+      const back = stitchesIn(rows).filter((id) => yokeColumns.has(short.columnOf[id]) && short.columnOf[id] > sleeve);
+      expect(back.length).toBeGreaterThan(0);
+      scrollTo(Math.max(...back.map((id) => view.place(id)!.x)), scroller.scrollTop);
       frames(view, 12);
       expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
       view.destroy();

@@ -1376,9 +1376,9 @@ test("closed up, a sleeve's rounds past the body's are paper above its hem, wher
    * Along the top of the chart, a few hundred pixels at a time, each let come
    * to rest: how far down the box the first stitch is, under its middle, and
    * how many rows are closed up. Hamefarin's sleeves go on two dozen rounds
-   * past its body. A row closes up only between two with a stitch on screen,
-   * which it brings together: over the body nothing is above those rounds,
-   * and closed up, the hem stood at the chart's top with the sleeve beside it
+   * past its body. A row closes up only to bring together two stitches that
+   * touch in the knitting: over the body nothing is above those rounds, and
+   * closed up, the hem stood at the chart's top with the sleeve beside it
    * starting two dozen rounds too low.
    */
   const { paper, closed } = await page.locator(".chart-scroll").evaluate(async (box) => {
@@ -1410,6 +1410,63 @@ test("closed up, a sleeve's rounds past the body's are paper above its hem, wher
   expect(Math.max(...paper)).toBeGreaterThan(20 * 16);
   // And nothing closed up anywhere along it but the short rows at the neck, far below.
   expect(Math.max(...closed)).toBeLessThanOrEqual(12);
+});
+
+test("closed up, above the body's hem its columns stay as paper between the sleeves: no stitches there touch, to be brought together", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  // Zoomed in until the box is shorter than the sleeves go on past the body - two dozen rounds - so that at the chart's top only they are in view.
+  const chart = page.getByRole("region", { name: /Scrollable knitting chart/ });
+  await chart.focus();
+  const rowsInBox = () => page.evaluate(() => {
+    const view = window.__chartViews.at(-1).probe();
+    return view.scroll.clientHeight / view.cell;
+  });
+  for (let presses = 0; presses < 8 && (await rowsInBox()) > 18; presses++) {
+    await chart.press("+");
+    await page.waitForTimeout(350);
+  }
+  expect(await rowsInBox()).toBeLessThanOrEqual(18);
+  /*
+   * Along the chart's top, each stop let come to rest: how many columns
+   * show, and whether anything at all is under the box. Closed up whenever
+   * no row in view had a stitch in them, the body's columns went from under
+   * the box, and the two sleeves stood side by side as if they were one
+   * piece: but the last stitch of one sleeve's round and the first of the
+   * other's do not touch - what is between them is the body, bound off.
+   */
+  const { columns, showing, blank } = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const rest = () => new Promise((done) => setTimeout(done, 450));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    box.scrollTop = 0;
+    box.scrollLeft = 0;
+    await rest();
+    const rect = box.getBoundingClientRect();
+    const bottom = Math.min(rect.bottom, innerHeight);
+    const anything = () => {
+      for (let x = rect.left + 8; x < rect.right; x += 16) {
+        for (let y = rect.top + 8; y < bottom; y += 16) if (view.stitchAt(x, y) !== undefined) return true;
+      }
+      return false;
+    };
+    const showing = [];
+    let blank = 0;
+    for (let across = 0; across <= box.scrollWidth; across += Math.round(rect.width * 0.8)) {
+      box.scrollLeft = -across;
+      await rest();
+      showing.push(Number(tiles.dataset.columnsShowing));
+      blank += Number(!anything());
+    }
+    return { columns: Number(tiles.dataset.columns), showing, blank };
+  });
+  // The body's columns show wherever the box is: only a sleeve's own, over its decreases, close up.
+  expect(Math.min(...showing)).toBeGreaterThan(columns * 0.7);
+  // And over the body there is nothing but paper under the box, more than once along the way.
+  expect(blank).toBeGreaterThan(1);
 });
 
 test("closed up, along the top of the chart onto a sleeve and back, nothing in the box moves up or down", async ({ page }) => {

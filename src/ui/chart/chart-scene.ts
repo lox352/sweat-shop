@@ -1,7 +1,8 @@
 import { Stitch } from "../../pattern/Stitch";
 import { makesTwo } from "../../pattern/kinds";
 import type { ChartLayout } from "../../reading/layout";
-import { type RowIndex, indexRows } from "./column-window";
+import { type ColumnIndex, type Joins, type RowIndex, indexColumns, indexRows, joinsOf } from "./column-window";
+import { joinedBy } from "../../reading/neighbours";
 import { type Face, type Hold, type Join, type Turn, markAt } from "./chart-marks";
 import { seenFrom } from "../../reading/sides";
 import type { Mark } from "../../reading/stitch-marks";
@@ -54,6 +55,9 @@ export const numberedRows = (layout: ChartLayout, needleChanges: NeedleRule[] = 
 export interface ChartScene {
   layout: ChartLayout;
   index: RowIndex;
+  /** The same stitches column by column, and which of them next to each other touch in the knitting: what closes up between them. See column-window. */
+  columns: ColumnIndex;
+  joins: Joins;
   stitches: Stitch[];
   rounds: number[][];
   /** Where each stitch is on the chart, by id: its row, or 0 where it is not drawn, and its column. */
@@ -200,9 +204,12 @@ export const sceneOf = (
   });
 
   const tears = tearsIn(index, stitches, rowOf, columnOf, face === "wrong");
+  const columns = indexColumns(index);
   return {
     layout,
     index,
+    columns,
+    joins: joinsOf(index, columns, joinedBy(stitches, (id) => rowOf[id] > 0)),
     stitches,
     rounds,
     rowOf,
