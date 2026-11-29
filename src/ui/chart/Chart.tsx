@@ -354,7 +354,7 @@ const Chart: React.FC<ChartProps> = ({
     if (!box) return minCell;
     const style = getComputedStyle(box);
     const room = box.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
-    return leastCell(room, layout.columns, new Set(scene.breaks.map((one) => `${one.right}:${one.left}`)).size);
+    return leastCell(room, layout.columns, new Set(scene.breaks.filter((one) => one.apart).map((one) => `${one.right}:${one.left}`)).size);
   };
   // As the box changes width - a phone turned, the knitting opened - a chart zoomed right out is zoomed to fit it again.
   useEffect(() => {

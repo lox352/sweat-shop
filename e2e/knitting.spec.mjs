@@ -1318,14 +1318,17 @@ test("between its sleeves going on hold, the chart is what is left on the needle
   expect(between).toBeGreaterThan(Number(await columns()));
 });
 
-test("the Body view tears the yoke apart either side of each underarm, where a sleeve's stitches are left out", async ({ page }) => {
+test("the chart is torn wherever stitches side by side have what is knitted between them left out: beside each underarm from the neck, and through the yoke in the Body view", async ({ page }) => {
   await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
   const notes = page.locator(".chart-notes [data-note=break]");
-  // From the neck, nothing is left out between two stitches side by side.
-  await expect(notes).toHaveCount(0);
+  // From the neck the underarms are left out: the body and a sleeve are torn where they meet, either side of each, from the divide up.
+  await expect(notes.first()).toContainText("are not on this chart");
+  expect(await notes.count()).toBeGreaterThanOrEqual(4);
+  // In the Body view a sleeve's part of the yoke is: torn either side of each underarm, down through the yoke.
   await page.getByRole("tab", { name: "Body" }).click();
   await expect(notes.first()).toContainText("are not on this chart");
+  await expect(notes.first()).toContainText(/from row 1 to row \d+/);
   expect(await notes.count()).toBeGreaterThanOrEqual(2);
 });
 

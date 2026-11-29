@@ -178,17 +178,20 @@ const placesFrom = (before: Int32Array, shows: Uint8Array, cell: number): Places
  * between them closed up, would otherwise stand together as if worked one
  * after the other. The room goes in at the left-hand edge of the stitch on
  * the right, and only as much of it as the columns showing between the two
- * leave wanting - none with the underarm's open between them.
+ * leave wanting - none with the underarm's open between them, and none
+ * while either of the two is itself closed up, with no stitch in view to
+ * keep from the other.
  */
 export const columnPlaces = (map: ColumnMap, cell: number, breaks: Break[] = []): Places => {
   const places = placesFrom(map.leftOf, map.shows, cell);
   if (breaks.length === 0) return places;
   const room = Math.round(cell * torn);
   const pairs = new Map<string, Break>();
-  for (const one of breaks) pairs.set(`${one.right}:${one.left}`, one);
+  for (const one of breaks) if (one.apart) pairs.set(`${one.right}:${one.left}`, one);
   // The narrowest first, so that one inside another counts as room the wider already has.
   const kept = new Map<number, number>();
   for (const { right, left } of [...pairs.values()].sort((a, b) => a.left - a.right - (b.left - b.right))) {
+    if (!map.shows[right] || !map.shows[left]) continue;
     let open = (map.leftOf[right] - map.leftOf[left] - map.shows[left]) * cell;
     for (const [at, gap] of kept) if (at >= right && at < left) open += gap;
     if (open < room) kept.set(right, Math.max(kept.get(right) ?? 0, room - open));

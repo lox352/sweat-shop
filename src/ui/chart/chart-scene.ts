@@ -6,7 +6,7 @@ import { type Face, type Hold, type Join, type Turn, markAt } from "./chart-mark
 import { seenFrom } from "../../reading/sides";
 import type { Mark } from "../../reading/stitch-marks";
 import type { MarkerLine } from "../../reading/view";
-import { type Break, breaksIn } from "./breaks";
+import { type Break, breaksIn, tearsIn } from "./breaks";
 
 /** Every fifth row and column is counted by: numbered down the edge, and ruled heavier. */
 export const emphasis = 5;
@@ -83,7 +83,9 @@ export interface ChartScene {
   turns: Turn[];
   /** The stitch markers on the needles, each a line up the chart between two columns. */
   markers: MarkerLine[];
-  /** Where two stitches side by side are not worked one after the other, what is between them left out: torn apart. */
+  /** Each stitch's torn edges, by its place in the index: those beyond which the knitting goes on and this chart does not. See breaks. */
+  tears: Uint8Array;
+  /** Where two stitches side by side are torn apart, what the knitting has between them left out. */
   breaks: Break[];
   face: Face;
   makeOneLean?: "left" | "right";
@@ -197,6 +199,7 @@ export const sceneOf = (
     seen.set(row, beside[round] + 1);
   });
 
+  const tears = tearsIn(index, stitches, rowOf, columnOf, face === "wrong");
   return {
     layout,
     index,
@@ -219,7 +222,8 @@ export const sceneOf = (
     held,
     turns,
     markers,
-    breaks: breaksIn(index, layout, stitches),
+    tears: tears.edges,
+    breaks: breaksIn(index, tears, stitches, rowOf),
     face,
     makeOneLean,
     markOf,
