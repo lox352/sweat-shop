@@ -304,7 +304,15 @@ export const measure = (recording, { allow = 24 } = {}) => {
        * browser's to move, a little a frame, and no jump.
        */
       const now = frames[m.i].s.scroll;
-      const was = frames[m.i - 1].s.scroll;
+      /*
+       * From its size in the frame before - or the one before that, where
+       * the frame before was sampled after the window changed size (see the
+       * recorder's `after`): then the new size was read a frame early, of a
+       * frame drawn at the old one, and the page's keeping the corner comes
+       * in the frame the new size is first drawn in, this one.
+       */
+      const before = frames[m.i - 1].after && frames[m.i - 2]?.s ? frames[m.i - 2] : frames[m.i - 1];
+      const was = before.s.scroll;
       const resized = hypot(now.clientWidth - was.clientWidth, now.clientHeight - was.clientHeight);
       const instant = writesIn(m.i).some((w) => !String(w.value).includes('"smooth"'));
       // As far as the box changed size is the box's keeping its corner; any further is a jump.
