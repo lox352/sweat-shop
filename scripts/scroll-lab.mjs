@@ -5,10 +5,13 @@
  * that came with it. Recordings are kept for a closer look.
  *
  *   npm run build && npm run preview -- --port 4319 &
- *   node scripts/scroll-lab.mjs [--only <text>] [--device phone|desktop] [--out dir] [--repeat n] [--throttle n]
+ *   node scripts/scroll-lab.mjs [--only <text>] [--device phone|desktop] [--out dir] [--repeat n] [--throttle n] [--scroll place]
  *
  * --throttle slows the browser's CPU that many times, as a phone's is
  * against a laptop's: four is about a recent iPhone against this machine.
+ *
+ * --scroll sets how a scroll by hand puts the box on the chart, to compare
+ * (see ui/chart/scroll-modes): `place` scrolls it by place.
  *
  * CHROMIUM may name a browser to use in place of Playwright's own.
  */
@@ -29,6 +32,7 @@ const out = option("out", "scroll-lab");
 const repeat = Number(option("repeat", "1"));
 const base = option("base", "http://127.0.0.1:4319/sweat-shop/");
 const throttle = Number(option("throttle", "1"));
+const scroll = option("scroll");
 
 const profiles = {
   phone: { ...devices["iPhone 13"], defaultBrowserType: undefined, input: "touch" },
@@ -45,6 +49,8 @@ for (const [device, { input, ...profile }] of Object.entries(profiles)) {
     for (let run = 0; run < repeat; run++) {
       const context = await browser.newContext({ ...profile, baseURL: base });
       await instrument(context);
+      // As the panel leaves it on a device, read as each page loads.
+      if (scroll) await context.addInitScript((scroll) => localStorage.setItem("sweat-shop-scroll-modes", JSON.stringify({ scroll })), scroll);
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));

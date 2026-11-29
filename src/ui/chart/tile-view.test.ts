@@ -5,6 +5,7 @@ import { sceneOf } from "./chart-scene";
 import { defaultColours, gutter } from "./chart-painter";
 import { LiveColumns, mapOf } from "./column-window";
 import { TileView, type TileContent, tileSize, along, type Places, Reach, reach } from "./tile-view";
+import { setScrollMode } from "./scroll-modes";
 import { testSweater } from "../../compiler/engine/test-sweater";
 import type { Palette } from "../../reading/palette";
 
@@ -1029,6 +1030,343 @@ describe("the chart on tiles, closed up", () => {
       expect(container.querySelector<HTMLElement>(".chart-layer")!.style.transform).toBe("");
       view.destroy();
     });
+  });
+});
+
+describe("the chart on tiles, scrolled by place", () => {
+  const { rows } = layout;
+  const cell = 40;
+  const narrow = 6 * cell;
+  const topFor = (first: number) => (rows - first - 4) * cell;
+  let now = 0;
+
+  beforeEach(() => {
+    painted = [];
+    now = 1000;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => context() as unknown as CanvasRenderingContext2D);
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    setScrollMode("scroll", "place");
+  });
+  afterEach(() => {
+    setScrollMode("scroll", "pivot");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** A box six stitches wide, scrolled from the right, half way across the chart with rows `start` to `start` + 4 in it. */
+  const half = (start: number) => {
+    const made = scrollingBox(narrow, 200);
+    const { scroller, sheet, container, scrollTo } = made;
+    scroller.style.direction = "rtl";
+    Object.defineProperty(sheet, "offsetLeft", { get: () => narrow - (parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollWidth", { get: () => Math.max(narrow, parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollHeight", { get: () => Math.max(200, parseFloat(sheet.style.height) || 0) });
+    const view = new TileView(container, scroller, sheet);
+    view.show(content({ collapse: true }));
+    const rest = () => {
+      for (let frame = 0; frame < 3; frame++) {
+        now += 200;
+        view.update();
+      }
+    };
+    rest();
+    scrollTo(0, topFor(start));
+    rest();
+    scrollTo(-((parseFloat(sheet.style.width) || 0) - narrow) / 2, scroller.scrollTop);
+    rest();
+    const frames = (count: number) => {
+      for (let frame = 0; frame < count; frame++) {
+        now += 16;
+        view.update();
+      }
+    };
+    return { ...made, view, rest, frames };
+  };
+
+  it("comes back to just where it was by the way it went, whatever opened and closed on the way, a finger on it throughout", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { scroller, sheet, view, scrollTo, touch, frames } = half(2 + (seed % 3));
+      const ids = idsIn(2 + (seed % 3) + 2).filter((id) => view.cellOnSheet(id) !== undefined);
+      expect(ids.length).toBeGreaterThan(0);
+      const where = () => ids.map((id) => [sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, view.place(id)!.y - scroller.scrollTop]);
+      const was = where();
+      const place = view.probe().place;
+      touch("touchstart", 1);
+      let random = seed;
+      const next = () => (random = (random * 1103515245 + 12345) % 2147483648) / 2147483648;
+      // There: across and up and down by turns, now and then before the lines have got where they were going.
+      const stops: [number, number][] = [[scroller.scrollLeft, scroller.scrollTop]];
+      for (let move = 0; move < 30; move++) {
+        const [left, top] = stops[stops.length - 1];
+        const to: [number, number] = [Math.min(-40, Math.max(-(scroller.scrollWidth - narrow) + 40, left + Math.round((next() - 0.5) * 300))), Math.min(scroller.scrollHeight - 240, Math.max(40, top + Math.round((next() - 0.5) * 240)))];
+        stops.push(to);
+        scrollTo(...to);
+        frames(Math.floor(next() * 12));
+      }
+      // And back by the same stops.
+      for (let k = stops.length - 2; k >= 0; k--) {
+        scrollTo(...stops[k]);
+        frames(Math.floor(next() * 12));
+      }
+      frames(15);
+      where().forEach(([x, y], k) => {
+        expect(x, `seed ${seed}, stitch ${ids[k]} across`).toBeCloseTo(was[k][0], 6);
+        expect(y, `seed ${seed}, stitch ${ids[k]} down`).toBeCloseTo(was[k][1], 6);
+      });
+      expect(view.probe().place!.column.line + view.probe().place!.column.part).toBeCloseTo(place!.column.line + place!.column.part, 6);
+      expect(view.probe().place!.row.line + view.probe().place!.row.part).toBeCloseTo(place!.row.line + place!.row.part, 6);
+      touch("touchend", 0);
+      view.destroy();
+    }
+  });
+
+  it("and with the box come to rest at every stop, the sheet taking the chart's size each time", () => {
+    for (const seed of [6, 7, 8]) {
+      const { scroller, sheet, view, scrollTo, rest } = half(2 + (seed % 3));
+      const ids = idsIn(2 + (seed % 3) + 2).filter((id) => view.cellOnSheet(id) !== undefined);
+      const where = () => ids.map((id) => [sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, view.place(id)!.y - scroller.scrollTop]);
+      const was = where();
+      const place = view.probe().place!;
+      let random = seed;
+      const next = () => (random = (random * 1103515245 + 12345) % 2147483648) / 2147483648;
+      // Each leg as far as the scroll goes from where the last rest left it: a rest moves the scroll, never the chart.
+      const legs: [number, number][] = [];
+      for (let move = 0; move < 12; move++) {
+        const leg: [number, number] = [Math.round((next() - 0.5) * 200), Math.round((next() - 0.5) * 160)];
+        const to: [number, number] = [scroller.scrollLeft + leg[0], scroller.scrollTop + leg[1]];
+        // Kept clear of the chart's edges, where a leg is stopped short and has no way back.
+        if (to[0] > -60 || to[0] < -(scroller.scrollWidth - narrow) + 60 || to[1] < 60 || to[1] > scroller.scrollHeight - 260) continue;
+        legs.push(leg);
+        scrollTo(...to);
+        rest();
+      }
+      for (let k = legs.length - 1; k >= 0; k--) {
+        scrollTo(scroller.scrollLeft - legs[k][0], scroller.scrollTop - legs[k][1]);
+        rest();
+      }
+      where().forEach(([x, y], k) => {
+        // To the part of a pixel a scroll can't make up at rest.
+        expect(Math.abs(x - was[k][0]), `seed ${seed}, stitch ${ids[k]} across`).toBeLessThan(1);
+        expect(Math.abs(y - was[k][1]), `seed ${seed}, stitch ${ids[k]} down`).toBeLessThan(1);
+      });
+      // And the place itself just where it was: a rest takes up the part of a pixel, and leaves the place alone.
+      expect(view.probe().place!.column.line + view.probe().place!.column.part, `seed ${seed}`).toBeCloseTo(place.column.line + place.column.part, 6);
+      expect(view.probe().place!.row.line + view.probe().place!.row.part, `seed ${seed}`).toBeCloseTo(place.row.line + place.row.part, 6);
+      view.destroy();
+    }
+  });
+
+  it("lies at the sheet's corner at rest, whatever part of a pixel the scroll stands off", () => {
+    const { scroller, view, scrollTo, rest } = half(2);
+    for (let step = 1; step <= 8; step++) {
+      scrollTo(scroller.scrollLeft - 33.3, scroller.scrollTop - 27.7);
+      rest();
+      expect(view.probe().shift.x, `step ${step}`).toBe(0);
+      expect(view.probe().shift.y, `step ${step}`).toBe(0);
+    }
+    view.destroy();
+  });
+
+  it("takes up, made anew under a box already scrolled, the place the box stands at", () => {
+    const { scroller, sheet, container, view } = half(3);
+    const ids = idsIn(5).filter((id) => view.cellOnSheet(id) !== undefined);
+    expect(ids.length).toBeGreaterThan(0);
+    const where = (drawn: TileView) => ids.map((id) => [sheet.offsetLeft + drawn.place(id)!.x - scroller.scrollLeft, drawn.place(id)!.y - scroller.scrollTop]);
+    const was = where(view);
+    const place = view.probe().place!;
+    const scroll = [scroller.scrollLeft, scroller.scrollTop];
+    view.destroy();
+    const again = new TileView(container, scroller, sheet);
+    again.show(content({ collapse: true }));
+    for (let frame = 0; frame < 3; frame++) {
+      now += 200;
+      again.update();
+    }
+    // Nothing moved: not the scroll, and not what the box shows.
+    expect([scroller.scrollLeft, scroller.scrollTop]).toEqual(scroll);
+    where(again).forEach(([x, y], k) => {
+      expect(x, `stitch ${ids[k]} across`).toBeCloseTo(was[k][0], 6);
+      expect(y, `stitch ${ids[k]} down`).toBeCloseTo(was[k][1], 6);
+    });
+    // The same place across, to the part of a pixel the scroll stood off it; down, it may be the other side of rows closed up, which the box shows nothing of.
+    expect(Math.abs(again.probe().place!.column.line + again.probe().place!.column.part - place.column.line - place.column.part) * cell).toBeLessThan(1);
+    expect(again.probe().place!.row.line).toBeLessThanOrEqual(rows);
+    again.destroy();
+  });
+
+  /** Frames run by hand, those asked for and not since called off: a glide's own, and the view's. */
+  const byHand = () => {
+    let serial = 0;
+    const due = new Map<number, FrameRequestCallback>();
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      due.set(++serial, run);
+      return serial;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => void due.delete(id));
+    return (ms = 16) => {
+      now += ms;
+      const runs = [...due.values()];
+      due.clear();
+      for (const run of runs) run(now);
+    };
+  };
+
+  it("glides a stitch to its place in the box, the box's scroll going with it; and sent again on the way, goes on as it was going", () => {
+    const tick = byHand();
+    const { scroller, sheet, view, writes } = half(2);
+    const at = (id: number) => ({ x: sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, y: view.place(id)!.y - scroller.scrollTop });
+    const id = idsIn(4).find((one) => view.cellOnSheet(one) !== undefined)!;
+    const from = at(id);
+    const goes = { x: from.x + 70, y: from.y + 45 };
+    writes.length = 0;
+    view.glideTo(id, goes, true);
+    let [last, step] = [at(id), 0];
+    for (let frame = 0; frame < 5; frame++) {
+      tick();
+      step = Math.hypot(at(id).x - last.x, at(id).y - last.y);
+      last = at(id);
+      // The scroll has gone with it: the layer makes up no more than the part of a pixel a scroll is not set by.
+      expect(Math.abs(view.probe().shift.x)).toBeLessThan(0.5);
+      expect(Math.abs(view.probe().shift.y)).toBeLessThan(0.5);
+    }
+    expect(step).toBeGreaterThan(1);
+    expect(writes.length).toBeGreaterThan(0);
+    // Sent again, a little further down the box - as the panel below it changing height sends it: no standing start.
+    const again = { x: goes.x, y: goes.y + 10 };
+    view.glideTo(id, again, true);
+    tick();
+    expect(Math.hypot(at(id).x - last.x, at(id).y - last.y)).toBeGreaterThan(step / 2);
+    for (let frame = 0; frame < 200 && scroller.dataset.gliding !== undefined; frame++) tick();
+    expect(scroller.dataset.gliding).toBeUndefined();
+    expect(Math.abs(at(id).x - again.x)).toBeLessThan(0.75);
+    expect(Math.abs(at(id).y - again.y)).toBeLessThan(0.75);
+    // At rest the scroll takes up what the layer moved, and the stitch stays where it is.
+    const there = at(id);
+    for (let frame = 0; frame < 3; frame++) tick(200);
+    expect(view.probe().shift).toMatchObject({ x: 0, y: 0 });
+    expect(at(id).x).toBeCloseTo(there.x, 6);
+    expect(at(id).y).toBeCloseTo(there.y, 6);
+    view.destroy();
+  });
+
+  it("sent on to another stitch on the way, goes on from where it has got to as fast as it was going", () => {
+    const tick = byHand();
+    const { scroller, sheet, view } = half(2);
+    const at = (id: number) => ({ x: sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, y: view.place(id)!.y - scroller.scrollTop });
+    const [first, second] = idsIn(4).filter((one) => view.cellOnSheet(one) !== undefined);
+    const goes = { x: at(first).x + 70, y: at(first).y + 45 };
+    view.glideTo(first, goes, true);
+    let [last, step] = [at(first), 0];
+    for (let frame = 0; frame < 5; frame++) {
+      tick();
+      step = Math.hypot(at(first).x - last.x, at(first).y - last.y);
+      last = at(first);
+    }
+    expect(step).toBeGreaterThan(1);
+    // The knitting gone on a stitch: the chart keeps moving, no standing start.
+    view.glideTo(second, goes, true);
+    tick();
+    expect(Math.hypot(at(first).x - last.x, at(first).y - last.y)).toBeGreaterThan(step / 2);
+    for (let frame = 0; frame < 200 && scroller.dataset.gliding !== undefined; frame++) tick();
+    expect(scroller.dataset.gliding).toBeUndefined();
+    expect(Math.abs(at(second).x - goes.x)).toBeLessThan(0.75);
+    expect(Math.abs(at(second).y - goes.y)).toBeLessThan(0.75);
+    view.destroy();
+  });
+
+  it("put there at once, not gliding, is there at once", () => {
+    const { scroller, sheet, view } = half(2);
+    const at = (id: number) => ({ x: sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, y: view.place(id)!.y - scroller.scrollTop });
+    const id = idsIn(4).find((one) => view.cellOnSheet(one) !== undefined)!;
+    const goes = { x: at(id).x + 70, y: at(id).y + 45 };
+    view.glideTo(id, goes, false);
+    expect(scroller.dataset.gliding).toBeUndefined();
+    expect(at(id).x).toBeCloseTo(goes.x, 6);
+    expect(at(id).y).toBeCloseTo(goes.y, 6);
+    expect(view.probe().shift).toMatchObject({ x: 0, y: 0 });
+    view.destroy();
+  });
+
+  it("from afar, is put a box short of there the frame after the one the tap is seen in, and glides in", () => {
+    const tick = byHand();
+    const { scroller, sheet, view } = half(2);
+    const at = (id: number) => ({ x: sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, y: view.place(id)!.y - scroller.scrollTop });
+    // The stitch furthest left in a row in view: further off than a box and a half.
+    const far = idsIn(4)
+      .filter((one) => view.place(one) !== undefined)
+      .sort((a, b) => at(a).x - at(b).x)[0];
+    const goes = { x: narrow / 2 - cell / 2, y: at(far).y };
+    expect(goes.x - at(far).x).toBeGreaterThan(narrow * 1.5);
+    const before = [scroller.scrollLeft, scroller.scrollTop];
+    view.glideTo(far, goes, true);
+    expect(scroller.dataset.gliding).toBe("");
+    // The frame the tap is seen in: nothing moved yet.
+    tick();
+    expect([scroller.scrollLeft, scroller.scrollTop]).toEqual(before);
+    // The next: scrolled there, a box short of where the stitch goes across and where it was down, the layer at the sheet's corner.
+    tick();
+    expect(scroller.scrollLeft).toBeLessThan(before[0] - narrow / 2);
+    expect(view.probe().shift).toMatchObject({ x: 0, y: 0 });
+    expect(goes.x - at(far).x).toBeLessThanOrEqual(narrow + 1e-6);
+    expect(at(far).y).toBeCloseTo(goes.y, 6);
+    for (let frame = 0; frame < 200 && scroller.dataset.gliding !== undefined; frame++) tick();
+    expect(scroller.dataset.gliding).toBeUndefined();
+    // As near there as the box can be put: the stitch is at the chart's left-hand edge, where the box stops.
+    expect(at(far).x).toBeLessThanOrEqual(goes.x + 0.75);
+    expect(at(far).x).toBeGreaterThanOrEqual(0);
+    expect(at(far).y).toBeCloseTo(goes.y, 0);
+    view.destroy();
+  });
+
+  it("opens and closes columns about what is under the middle of the box, which stays where it is", () => {
+    const { scroller, sheet, view, scrollTo, touch, frames } = half(1);
+    touch("touchstart", 1);
+    const showing = () => view.probe().columnsShowing;
+    // The stitch whose cell the middle of the box is in, across, in a row in view: found by where it is drawn.
+    const under = () => {
+      for (let row = 1; row <= rows; row++) {
+        for (const id of idsIn(row)) {
+          const at = view.cellOnSheet(id);
+          if (!at) continue;
+          const x = sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft;
+          const y = view.place(id)!.y - scroller.scrollTop;
+          if (x <= narrow / 2 && x + cell > narrow / 2 && y >= 0 && y < 200) return { id, x };
+        }
+      }
+      return undefined;
+    };
+    // Up the chart a row at a time, the columns showing changing on the way: each time, what was under the middle has not moved across.
+    let changes = 0;
+    let top = scroller.scrollTop;
+    for (let step = 0; step < rows - 6; step++) {
+      const [columns, was] = [showing(), under()];
+      top -= cell;
+      scrollTo(scroller.scrollLeft, top);
+      frames(20);
+      if (showing() === columns || !was) continue;
+      changes++;
+      const at = view.place(was.id);
+      // Still drawn, it is where it was.
+      if (view.cellOnSheet(was.id)) expect(sheet.offsetLeft + at!.x - scroller.scrollLeft, `step ${step}`).toBeCloseTo(was.x, 6);
+    }
+    expect(changes).toBeGreaterThan(0);
+    touch("touchend", 0);
+    view.destroy();
+  });
+
+  it("never sets the box's scroll while a finger is on it", () => {
+    const { scroller, view, scrollTo, touch, frames, writes } = half(2);
+    writes.length = 0;
+    touch("touchstart", 1);
+    for (let step = 1; step <= 6; step++) {
+      scrollTo(scroller.scrollLeft - 30, scroller.scrollTop - cell);
+      frames(4);
+    }
+    expect(writes).toEqual([]);
+    touch("touchend", 0);
+    view.destroy();
   });
 });
 
