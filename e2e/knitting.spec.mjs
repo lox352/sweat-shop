@@ -1163,7 +1163,7 @@ test("closed up, scrolled all the way left, the chart's left-hand edge is never 
 });
 
 test("closed up, scrolled left, the box stops at the chart's left-hand edge, with no blank past it to come back out of", async ({ page }) => {
-  // Each Year Once's neck, swiped across and a little up the yoke: its make-ones open columns on the way.
+  // Each Year Once's neck, where columns open and close again on the way across.
   await page.goto("#/sweater/wool-week-strips-once-oldest?tab=start");
   await page.getByRole("button", { name: "Start knitting", exact: true }).click();
   await expect(page.getByRole("button", { name: "End of round", exact: true })).toBeVisible();
@@ -1180,11 +1180,10 @@ test("closed up, scrolled left, the box stops at the chart's left-hand edge, wit
     const blank = () => sheet.getBoundingClientRect().left + Number(/translate\((-?[\d.e-]+)px/.exec(layer.style.transform)?.[1] ?? 0) - inside;
     const counts = new Set();
     let most = -Infinity;
-    // A long swipe left, a little every frame, to the end, drifting up.
+    // A long swipe left, a little every frame, to the end.
     for (let step = 0; step < 600; step++) {
       const was = box.scrollLeft;
       box.scrollLeft -= 20;
-      box.scrollTop -= 1;
       await frame();
       counts.add(tiles.dataset.columnsShowing);
       most = Math.max(most, blank());
@@ -1330,7 +1329,7 @@ test("the Body view tears the yoke apart either side of each underarm, where a s
   expect(await notes.count()).toBeGreaterThanOrEqual(2);
 });
 
-test("closed up, every row takes its height wherever the box is along the chart, and the chart keeps its bottom", async ({ page }) => {
+test("closed up, the short rows at the back of the neck take no height where none of their stitches is on screen, and the chart keeps its bottom", async ({ page }) => {
   await start(page);
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
   const tiles = page.locator(".chart-tiles");
@@ -1343,13 +1342,71 @@ test("closed up, every row takes its height wherever the box is along the chart,
   await expect.poll(async () => (await gaps()).bottom).toBe(0);
   // Along the bottom of the chart from its right edge, a few hundred pixels at a time, each let come to rest.
   const width = await scroller.evaluate(box => box.scrollWidth);
+  const counts = [];
   for (let across = 0; across <= width; across += 300) {
     // Scrolled from the right, leftwards is less than nought.
     await scroller.evaluate((box, across) => { box.scrollLeft = -across; }, across);
-    // Over the sleeves, where the body goes on further, its rounds are paper: every row shows, and the box stays at the bottom.
-    await expect.poll(gaps).toEqual({ bottom: 0, showing: rows });
+    await page.waitForTimeout(250);
+    const now = await gaps();
+    counts.push(now.showing);
+    // The short rows close up over the front of the neck, a few rows above the chart's foot, and open again over the back: the box stays at the bottom.
+    expect(now.bottom).toBe(0);
   }
-  expect(await page.locator(".chart-sheets").evaluate(sheet => sheet.offsetHeight)).toBe(rows * 16);
+  // Over the front, the band of short rows is closed up - a few rows, and no more of the chart than that - and over the back, where they are worked, all but the one or two that stop short of the box.
+  const closed = counts.map((showing) => rows - showing);
+  expect(Math.max(...closed)).toBeGreaterThanOrEqual(4);
+  expect(Math.max(...closed)).toBeLessThanOrEqual(12);
+  expect(Math.min(...closed)).toBeLessThanOrEqual(2);
+  // At rest, the sheet is as tall as the rows showing.
+  const showing = Number(await tiles.getAttribute("data-rows-showing"));
+  expect(await page.locator(".chart-sheets").evaluate(sheet => sheet.offsetHeight)).toBe(showing * 16);
+});
+
+test("closed up, a sleeve's rounds past the body's are paper above its hem, wherever the box is along the chart's top", async ({ page }) => {
+  // The chart's views, to ask which stitch is at a point: see TileView.probe.
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  /*
+   * Along the top of the chart, a few hundred pixels at a time, each let come
+   * to rest: how far down the box the first stitch is, under its middle, and
+   * how many rows are closed up. Hamefarin's sleeves go on two dozen rounds
+   * past its body. A row closes up only between two with a stitch on screen,
+   * which it brings together: over the body nothing is above those rounds,
+   * and closed up, the hem stood at the chart's top with the sleeve beside it
+   * starting two dozen rounds too low.
+   */
+  const { paper, closed } = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const rest = () => new Promise((done) => setTimeout(done, 450));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    const rows = Number(tiles.dataset.rows);
+    box.scrollTop = 0;
+    box.scrollLeft = 0;
+    await rest();
+    const rect = box.getBoundingClientRect();
+    const firstStitch = () => {
+      const x = rect.left + rect.width / 2;
+      for (let y = rect.top + 2; y < Math.min(rect.bottom, innerHeight); y += 4) if (view.stitchAt(x, y) !== undefined) return y - rect.top;
+      return Infinity;
+    };
+    const paper = [];
+    const closed = [];
+    for (let across = 0; across <= box.scrollWidth; across += 300) {
+      box.scrollLeft = -across;
+      await rest();
+      paper.push(firstStitch());
+      closed.push(rows - Number(tiles.dataset.rowsShowing));
+    }
+    return { paper, closed };
+  });
+  // Over a sleeve, its stitches from the chart's top; over the body, twenty rows and more of paper above the hem.
+  expect(Math.min(...paper)).toBeLessThan(2 * 16);
+  expect(Math.max(...paper)).toBeGreaterThan(20 * 16);
+  // And nothing closed up anywhere along it but the short rows at the neck, far below.
+  expect(Math.max(...closed)).toBeLessThanOrEqual(12);
 });
 
 test("closed up, along the top of the chart onto a sleeve and back, nothing in the box moves up or down", async ({ page }) => {
@@ -1363,10 +1420,11 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
    * At the top of the chart, from its right-hand edge leftwards over the body
    * and on over a sleeve, whose rounds go on past the body's, and back, a
    * frame at a time: the sleeve's rounds are paper over the body, there all
-   * the way. Every frame, a stitch in the box is where it was up and down,
-   * the box scrolled only across.
+   * the way, and the short rows at the neck, far below, close up and open as
+   * the box goes over the front and the back. Every frame, a stitch in the
+   * box is where it was up and down, the box scrolled only across.
    */
-  const { most, showing, rows } = await page.locator(".chart-scroll").evaluate(async (box) => {
+  const { most, opened } = await page.locator(".chart-scroll").evaluate(async (box) => {
     const frame = () => new Promise((done) => requestAnimationFrame(done));
     const rest = () => new Promise((done) => setTimeout(done, 600));
     const view = window.__chartViews.at(-1);
@@ -1391,7 +1449,7 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
       const x = cell && sheet().left + cell.x;
       return cell && x > rect.left && x < rect.right ? sheet().top + cell.y : undefined;
     };
-    const showing = new Set();
+    const counts = new Set();
     let most = 0;
     let id = find();
     let was = down(id);
@@ -1399,7 +1457,7 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
       for (let step = 0; step < 220; step++) {
         box.scrollLeft += way * 14;
         await frame();
-        showing.add(Number(tiles.dataset.rowsShowing));
+        counts.add(tiles.dataset.rowsShowing);
         const now = down(id);
         if (now !== undefined && was !== undefined) most = Math.max(most, Math.abs(now - was));
         if (now === undefined) id = find();
@@ -1408,9 +1466,10 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
       await rest();
       was = down(id);
     }
-    return { most, showing: [...showing], rows: Number(tiles.dataset.rows) };
+    return { most, opened: counts.size };
   });
-  expect(showing).toEqual([rows]);
+  // The short rows opened and closed on the way.
+  expect(opened).toBeGreaterThan(1);
   expect(most).toBeLessThan(1);
 });
 

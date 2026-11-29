@@ -54,7 +54,8 @@ const kb = 1024;
  * closed up, take it back to 220KB. The felines redrawn from closer traces,
  * with their sleeves' and cuffs' creatures, bring it to 228KB; and a card
  * that shows a front, a raglan's bands closed up with their corners folded
- * out, to 231KB: 240KB.
+ * out, to 231KB: 240KB. It has since grown to 235KB, and rows closing up
+ * again, between two that show stitches, bring it to 236KB.
  */
 // A frozen edition of the largest size is 19KB.
 /*
