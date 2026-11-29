@@ -1,12 +1,13 @@
 import { Stitch } from "../../pattern/Stitch";
 import { makesTwo } from "../../pattern/kinds";
 import type { ChartLayout } from "../../reading/layout";
-import { type RowIndex, indexRows } from "./column-window";
+import { type ColumnIndex, type Joins, type RowIndex, indexColumns, indexRows, joinsOf } from "./column-window";
+import { joinedBy } from "../../reading/neighbours";
 import { type Face, type Hold, type Join, type Turn, markAt } from "./chart-marks";
 import { seenFrom } from "../../reading/sides";
 import type { Mark } from "../../reading/stitch-marks";
 import type { MarkerLine } from "../../reading/view";
-import { type Break, breaksIn } from "./breaks";
+import { type Break, breaksIn, tearsIn } from "./breaks";
 
 /** Every fifth row and column is counted by: numbered down the edge, and ruled heavier. */
 export const emphasis = 5;
@@ -54,6 +55,9 @@ export const numberedRows = (layout: ChartLayout, needleChanges: NeedleRule[] = 
 export interface ChartScene {
   layout: ChartLayout;
   index: RowIndex;
+  /** The same stitches column by column, and which of them next to each other touch in the knitting: what closes up between them. See column-window. */
+  columns: ColumnIndex;
+  joins: Joins;
   stitches: Stitch[];
   rounds: number[][];
   /** Where each stitch is on the chart, by id: its row, or 0 where it is not drawn, and its column. */
@@ -83,7 +87,9 @@ export interface ChartScene {
   turns: Turn[];
   /** The stitch markers on the needles, each a line up the chart between two columns. */
   markers: MarkerLine[];
-  /** Where two stitches side by side are not worked one after the other, what is between them left out: torn apart. */
+  /** Each stitch's torn edges, by its place in the index: those beyond which the knitting goes on and this chart does not. See breaks. */
+  tears: Uint8Array;
+  /** Where two stitches side by side are torn apart, what the knitting has between them left out. */
   breaks: Break[];
   face: Face;
   makeOneLean?: "left" | "right";
@@ -197,9 +203,13 @@ export const sceneOf = (
     seen.set(row, beside[round] + 1);
   });
 
+  const tears = tearsIn(index, stitches, rowOf, columnOf, face === "wrong");
+  const columns = indexColumns(index);
   return {
     layout,
     index,
+    columns,
+    joins: joinsOf(index, columns, joinedBy(stitches, (id) => rowOf[id] > 0)),
     stitches,
     rounds,
     rowOf,
@@ -219,7 +229,8 @@ export const sceneOf = (
     held,
     turns,
     markers,
-    breaks: breaksIn(index, layout, stitches),
+    tears: tears.edges,
+    breaks: breaksIn(index, tears, stitches, rowOf),
     face,
     makeOneLean,
     markOf,

@@ -12,7 +12,7 @@ import {
   roundNumbers,
 } from "./chart-painter";
 import { scrollAcross, scrollsFromRight } from "./scroll-corner";
-import { type ColumnMap, LiveColumns, LiveRows, type RowMap, everyColumn, everyRow, indexColumns, mapOf, rowMapOf, rowsWithin, sameShows } from "./column-window";
+import { type ColumnMap, LiveColumns, LiveRows, type RowMap, everyColumn, everyRow, mapOf, rowMapOf, rowsWithin } from "./column-window";
 import type { Palette } from "../../reading/palette";
 import { torn } from "./zoom";
 import { type Course, type Places, absorb, blockNear, boxAt, middleLine, placeOf, scrollFor, universalOf } from "./scroll-model";
@@ -33,9 +33,9 @@ export { type Places, Reach, along, reach } from "./scroll-model";
  * It also decides where each column and each row goes. Asked to close up,
  * it counts, as the box scrolls, which columns the rows in view need and
  * which rows the columns on screen need - see column-window, which closes up
- * a row only between two that show stitches - and when either changes, lays
- * those lines out again, easing them to their new places rather than
- * jumping.
+ * a line only between two stitches that touch in the knitting - and when
+ * either changes, lays those lines out again, easing them to their new
+ * places rather than jumping.
  *
  * Nothing here writes the box's scroll while it is moving: a phone ignores
  * a scroll set mid-fling, or stops the fling for it, and a smooth scroll set
@@ -57,6 +57,11 @@ export { type Places, Reach, along, reach } from "./scroll-model";
  * the box has come to rest, the sheet takes the chart's size, the layer goes
  * back to its corner and the box is scrolled to match, in the same frame, so
  * nothing on screen moves, and every edge is in reach.
+ *
+ * But for a finger on the chart, which is its pivot while it is there: the
+ * layer stays where it is on the sheet, the lines open and close about the
+ * one under the finger, and nothing under it moves but with it (see pin).
+ * Flung, the chart goes as above from where the finger left it.
  */
 
 /** A tile's side, in CSS pixels. */
@@ -112,7 +117,7 @@ export interface TileContent {
   colours: ChartColours;
   /** How far left of the chart's own left edge there is room to draw: a join's arrow reaches into it. */
   margin: number;
-  /** Close up the columns no row in view has a stitch in, and the rows no column on screen has that stand between two that do. */
+  /** Close up the columns no row in view has a stitch in, and the rows no column on screen has, wherever that brings together stitches that touch in the knitting: see column-window. */
   collapse?: boolean;
   /** The stitch to be worked next: outlined, and held still when lines move. */
   follow?: number;
@@ -178,17 +183,20 @@ const placesFrom = (before: Int32Array, shows: Uint8Array, cell: number): Places
  * between them closed up, would otherwise stand together as if worked one
  * after the other. The room goes in at the left-hand edge of the stitch on
  * the right, and only as much of it as the columns showing between the two
- * leave wanting - none with the underarm's open between them.
+ * leave wanting - none with the underarm's open between them, and none
+ * while either of the two is itself closed up, with no stitch in view to
+ * keep from the other.
  */
 export const columnPlaces = (map: ColumnMap, cell: number, breaks: Break[] = []): Places => {
   const places = placesFrom(map.leftOf, map.shows, cell);
   if (breaks.length === 0) return places;
   const room = Math.round(cell * torn);
   const pairs = new Map<string, Break>();
-  for (const one of breaks) pairs.set(`${one.right}:${one.left}`, one);
+  for (const one of breaks) if (one.apart) pairs.set(`${one.right}:${one.left}`, one);
   // The narrowest first, so that one inside another counts as room the wider already has.
   const kept = new Map<number, number>();
   for (const { right, left } of [...pairs.values()].sort((a, b) => a.left - a.right - (b.left - b.right))) {
+    if (!map.shows[right] || !map.shows[left]) continue;
     let open = (map.leftOf[right] - map.leftOf[left] - map.shows[left]) * cell;
     for (const [at, gap] of kept) if (at >= right && at < left) open += gap;
     if (open < room) kept.set(right, Math.max(kept.get(right) ?? 0, room - open));
@@ -299,6 +307,14 @@ let placesCount = 0;
 
 /** Nought for what the sums of a slide come to by way of rounding: far less than a pixel. */
 const clean = (shift: number) => (Math.abs(shift) < 1e-6 ? 0 : shift);
+
+/**
+ * How far along the layer goes, put `shift` along, for a box `box` along the
+ * sheet to show the chart only between its two edges, as its scroll can show
+ * them (see Course): `shift`, or as near it as that leaves.
+ */
+const insideChart = (course: Course, box: number, shift: number) =>
+  box - Math.min(Math.max(box - shift, -course.near), Math.max(-course.near, course.places.start[0] + course.far - course.size));
 
 /**
  * One way across the chart, the columns or the rows: where its lines are
@@ -602,6 +618,14 @@ export class TileView {
   /** A column and row to hold still while lines move: those a zoom was about. */
   private point?: { column: number; row: number };
   private touching = false;
+  /**
+   * One finger on the chart, panning it: where on the tiles' box it is, as
+   * last told. The box scrolls under it as it moves, so that is where it
+   * stays between tellings. None with two fingers, which zoom. See pin.
+   */
+  private finger?: { x: number; y: number };
+  /** Where the box was scrolled to as a finger took the chart, which keeps the layer where that put it: see pin. */
+  private pinned?: { left: number; top: number };
   private movedAt = 0;
   /** What painting the tiles in view costs a frame while lines move, smoothed; easing stops while it is over budget. */
   private cost = 0;
@@ -718,7 +742,15 @@ export class TileView {
   private readonly onOwnInput = () => this.stopGlide();
   private readonly onTouch = (event: TouchEvent) => {
     this.touching = event.touches.length > 0;
+    this.onFinger(event);
+    // A finger takes the chart from whatever it was being sent to, or held still for: see pin.
+    if (event.type === "touchstart" && this.finger) this.target = this.stillFor = this.aimed = undefined;
     this.onScroll();
+  };
+  private readonly onFinger = (event: TouchEvent) => {
+    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
+    const box = touch && this.container.getBoundingClientRect();
+    this.finger = box && { x: touch.clientX - box.left, y: touch.clientY - box.top };
   };
   private readonly watch?: ResizeObserver;
 
@@ -760,6 +792,7 @@ export class TileView {
     scroller.addEventListener("scroll", this.onScroll, { passive: true });
     scroller.addEventListener("wheel", this.onScroll, { passive: true });
     scroller.addEventListener("touchstart", this.onTouch, { passive: true });
+    scroller.addEventListener("touchmove", this.onFinger, { passive: true });
     for (const event of ["touchstart", "wheel", "pointerdown", "keydown"]) scroller.addEventListener(event, this.onOwnInput, { passive: true });
     scroller.addEventListener("touchend", this.onTouch, { passive: true });
     scroller.addEventListener("touchcancel", this.onTouch, { passive: true });
@@ -909,8 +942,8 @@ export class TileView {
     const { layout, index } = content.scene;
     this.container.dataset.columns = String(layout.columns);
     this.container.dataset.rows = String(layout.rows);
-    this.liveColumns = new LiveColumns(index);
-    this.liveRows = new LiveRows(indexColumns(index));
+    this.liveColumns = new LiveColumns(index, content.scene.joins.across);
+    this.liveRows = new LiveRows(content.scene.columns, content.scene.joins.up);
     this.columnMap = everyColumn(layout.columns);
     this.rowMap = everyRow(layout.rows);
     this.columns.reset(columnPlaces(this.columnMap, content.cell, content.scene.breaks));
@@ -953,9 +986,10 @@ export class TileView {
    * `places`: from where the box is along the room it has to scroll, as the
    * sheet now is, to as far along those columns (see along). The box goes
    * past the chart by its own padding, the margin left for a join's arrow,
-   * and the round numbers.
+   * and the round numbers. With a finger on the chart, from where the box
+   * was as it came down, wherever it has been scrolled to since: see pin.
    */
-  private slideAcross(places: Places, left = this.scrolledTo().left): number {
+  private slideAcross(places: Places, left = this.pinned?.left ?? this.scrolledTo().left): number {
     const course = this.courseAcross(places);
     if (!course) return 0;
     const box = this.within(left - this.sheet.offsetLeft, course.near, course.room);
@@ -986,7 +1020,7 @@ export class TileView {
   }
 
   /** And down, with rows laid out `places`, the box going past the chart by its padding. */
-  private slideDown(places: Places, top = this.scrolledTo().top): number {
+  private slideDown(places: Places, top = this.pinned?.top ?? this.scrolledTo().top): number {
     const course = this.courseDown(places);
     if (!course) return 0;
     const box = this.within(top - this.sheet.offsetTop, course.near, course.room);
@@ -1042,6 +1076,47 @@ export class TileView {
   }
 
   /**
+   * A finger on the chart is its pivot. While one pans the chart - and
+   * nothing else has it: a zoom's point, a stitch the box is being sent to -
+   * the layer stays where it is on the sheet, which goes with the finger as
+   * the box scrolls, rather than sliding along with the scroll (see along):
+   * what is under the finger stays under it, and the lines that open and
+   * close meanwhile do so about the line it is on (see underFinger). Slid
+   * with the scroll as ever, the chart went faster or slower than the finger
+   * wherever lines had opened or closed since it last came to rest, shared
+   * out about a pivot that was wherever the scroll put it.
+   *
+   * So the box's scroll is no longer where the chart is shown from, until
+   * the finger lifts: an edge of the chart may be out of the scroll's reach
+   * until then, or reached before the scroll's end, where it stops (see
+   * keepHeldInChart). Lifted, flung or still, the layer slides with the
+   * scroll again as it did, from where the finger left it: what the scroll
+   * would have slid it by meanwhile is held instead (see Axis.held) and
+   * taken into the scroll at rest, so nothing moves as the finger lifts.
+   */
+  private pin() {
+    const on = this.touching && !!this.finger && !!this.content?.collapse && !this.glide && !this.point && this.target === undefined;
+    if (on === !!this.pinned) return;
+    this.pinned = on ? this.scrolledTo() : undefined;
+    if (!on) for (const axis of [this.columns, this.rows]) axis.limit(axis.targetShift);
+  }
+
+  /**
+   * The column and row under the finger panning the chart, for the lines to
+   * open and close about (see pin): those drawn there now, or the chart's
+   * edge that way for a finger past it.
+   */
+  private underFinger(): { column: number; row: number } | undefined {
+    const finger = this.pinned && this.finger;
+    if (!finger) return undefined;
+    const { scene, cell, margin } = this.content!;
+    return {
+      column: lineAt(this.columns.places, scene.layout.columns, finger.x - margin - this.columns.shift, cell, 1).line,
+      row: lineAt(this.rows.places, scene.layout.rows, finger.y - this.rows.shift, cell, 1).line,
+    };
+  }
+
+  /**
    * Let the columns and rows settle on each other: the rows in view decide
    * the columns, and the columns on screen decide the rows, each counted by
    * where the lines are going, so that easing never moves the window. Says
@@ -1053,6 +1128,8 @@ export class TileView {
     const { cell } = content;
     let columns = false;
     let rows = false;
+    // What is under a finger on the chart comes before anything else there is to hold: see pin.
+    const finger = fresh ? undefined : this.underFinger();
     for (let round = 0; round < rounds; round++) {
       let moved = false;
       if (this.liveColumns!.moveTo(...this.rowsInView(view().y))) {
@@ -1062,30 +1139,27 @@ export class TileView {
           this.columns.reset(to);
           this.anchorColumns();
         } else {
-          const held = this.columnHeld();
+          const held = finger?.column ?? this.columnHeld();
           if (held !== undefined) {
             this.columns.retarget(to, held);
-            this.keepColumnsInBox();
+            // Under a finger nothing moves but with it: the chart's edge is let go out of reach, as for a block held (see sendLines).
+            this.keepColumnsInBox(!finger);
           } else if (this.sendLines(this.columns, to, view().x, this.scroller.clientWidth)) this.keepColumnsInBox(false);
         }
         columns = moved = true;
       }
       if (this.liveRows!.moveTo(this.onScreen(view().x))) {
-        const map = rowMapOf(this.liveRows!);
-        // Which rows have a stitch on screen may change and which show may not: a row beyond them all shows either way.
-        if (!sameShows(map, this.rowMap!)) {
-          this.rowMap = map;
-          const to = rowPlaces(map, cell);
-          if (fresh) this.rows.reset(to);
-          else {
-            const held = this.rowHeld();
-            if (held !== undefined) {
-              this.rows.retarget(to, held);
-              this.keepRowsInBox();
-            } else if (this.sendLines(this.rows, to, view().y, this.scroller.clientHeight)) this.keepRowsInBox();
-          }
-          rows = moved = true;
+        this.rowMap = rowMapOf(this.liveRows!);
+        const to = rowPlaces(this.rowMap, cell);
+        if (fresh) this.rows.reset(to);
+        else {
+          const held = finger?.row ?? this.rowHeld();
+          if (held !== undefined) {
+            this.rows.retarget(to, held);
+            this.keepRowsInBox();
+          } else if (this.sendLines(this.rows, to, view().y, this.scroller.clientHeight)) this.keepRowsInBox();
         }
+        rows = moved = true;
       }
       if (!moved) break;
     }
@@ -1128,7 +1202,9 @@ export class TileView {
    * to the foot before it came to rest, the foot would come up the box by as
    * much, blank paper under it, and the chart jump down for it at rest. So
    * as the box nears an edge the chart stays at it, as it does with nothing
-   * held, while the scroll goes on to its end.
+   * held, while the scroll goes on to its end. And so with a finger on the
+   * chart, which holds all of it (see pin): the chart stops at its edge, and
+   * the finger goes on alone.
    */
   private keepHeldInChart() {
     if (this.glide || this.target !== undefined || this.point) return;
@@ -1137,15 +1213,12 @@ export class TileView {
       { axis: this.rows, course: () => this.courseDown(this.rows.places), at: () => this.scrolledTo().top - this.sheet.offsetTop },
     ];
     for (const { axis, course: courseOf, at } of ways) {
-      if (axis.moving || Math.abs(axis.held) < 0.5) continue;
+      // With nothing held the scroll shows the chart from edge to edge by itself; not under a finger, where the layer stays whatever the scroll.
+      if (axis.moving || (!this.pinned && Math.abs(axis.held) < 0.5)) continue;
       const course = courseOf();
       if (!course) continue;
-      const box = Math.min(course.room - course.near, Math.max(-course.near, at()));
-      const scrolled = boxAt(course, box);
-      // From where the box shows the chart, between its two edges as the scroll can show them.
-      const shown = scrolled - axis.held;
-      const within = Math.min(Math.max(shown, -course.near), Math.max(-course.near, axis.places.start[0] + course.far - course.size));
-      if (Math.abs(within - shown) >= 0.5) axis.absorbed(scrolled - within);
+      const to = insideChart(course, this.within(at(), course.near, course.room), axis.shift);
+      if (Math.abs(to - axis.shift) >= 0.5) axis.absorbed(axis.held + to - axis.shift);
     }
   }
 
@@ -1387,11 +1460,11 @@ export class TileView {
       // What the box shows there, from the chart's own top left, and the lines it needs.
       const x = held.across ? columns.start[column] - inBox.x : left - sheetLeft - across(left);
       const y = held.down ? rows.start[row] - inBox.y : top - sheetTop - down(top);
-      const live = new LiveColumns(this.liveColumns.index);
+      const live = new LiveColumns(this.liveColumns.index, scene.joins.across);
       live.moveTo(...this.rowsInView(y, rows));
       const nextMap = mapOf(live);
       const nextColumns = columnPlaces(nextMap, cell, scene.breaks);
-      const liveRows = new LiveRows(this.liveRows.index);
+      const liveRows = new LiveRows(this.liveRows.index, scene.joins.up);
       liveRows.moveTo(this.onScreen(x, nextMap, nextColumns));
       const nextRows = rowPlaces(rowMapOf(liveRows), cell);
       const same = (a: Places, b: Places) => a.start.length === b.start.length && a.start.every((v, k) => Math.abs(v - b.start[k]) < 0.01);
@@ -1611,6 +1684,7 @@ export class TileView {
     const content = this.content;
     if (!content) return;
     const time = performance.now();
+    this.pin();
     let moved = false;
     // Whether the lines changed where they are going, or the sheet its size: where the box is being sent may have moved (see reAim).
     let settled = false;
@@ -2002,8 +2076,9 @@ export class TileView {
    * apart - the slide bends sharply where a block of lines opens - and at
    * either end. The browser puts it between them as it scrolls, in the same
    * frame. They are made again when the lines move, what is held changes,
-   * the sheet changes size or the box comes within half a box of the end of
-   * the stretch sampled; never only for a scroll. While lines ease they move
+   * a finger takes the chart or lets it go (see pin), the sheet changes size
+   * or the box comes within half a box of the end of the stretch sampled;
+   * never only for a scroll. While lines ease they move
    * every frame, and the keyframes are made every frame, for half a box
    * either side: few enough that the browser drops no more frames for it
    * than for the layer held still.
@@ -2053,6 +2128,22 @@ export class TileView {
       if (id === undefined) placesIds.set(places, (id = ++placesCount));
       return id;
     };
+    /*
+     * With a finger on the chart the layer stays where it is on the sheet,
+     * whatever the scroll, but for the chart's edges, which its lines at
+     * rest keep out of the box (see pin and keepHeldInChart): `bends` are
+     * the scrolls at which each edge comes to the box's, and the layer stops
+     * going with the sheet.
+     */
+    const pinned = this.pinned;
+    const slid = (axis: Axis, course: Course | undefined, edge: number, slide: (at: number) => number) => {
+      if (!pinned) return { slide, bends: [] };
+      if (!course || axis.moving) return { slide: () => axis.shift - axis.held, bends: [] };
+      return {
+        slide: (at: number) => insideChart(course, this.within(at - edge, course.near, course.room), axis.shift) - axis.held,
+        bends: [-course.near, course.places.start[0] + course.far - course.size].map((shown) => edge + axis.shift + shown),
+      };
+    };
     const axes = [
       {
         name: "across" as const,
@@ -2062,7 +2153,7 @@ export class TileView {
         size: box.clientWidth,
         // Scrolled from the right, the timeline begins at the right-hand edge.
         progress: (at: number, [lowest, highest]: [number, number]) => (scrollsFromRight(box) ? highest - at : at - lowest) / (highest - lowest),
-        slide: (at: number) => this.slideAcross(this.columns.places, at),
+        ...slid(this.columns, this.courseAcross(this.columns.places), this.sheet.offsetLeft, (at) => this.slideAcross(this.columns.places, at)),
         side: "left" as const,
         frame: (by: number) => ({ translate: `${by}px 0px` }),
         index: 0,
@@ -2075,16 +2166,16 @@ export class TileView {
         range: [0, Math.max(0, box.scrollHeight - box.clientHeight)] as [number, number],
         size: box.clientHeight,
         progress: (at: number, [lowest, highest]: [number, number]) => (at - lowest) / (highest - lowest),
-        slide: (at: number) => this.slideDown(this.rows.places, at),
+        ...slid(this.rows, this.courseDown(this.rows.places), this.sheet.offsetTop, (at) => this.slideDown(this.rows.places, at)),
         side: "top" as const,
         frame: (by: number) => ({ transform: `translateY(${by}px)` }),
         index: 1,
         sheet: `${this.sheet.style.height}|${this.sheet.offsetTop}|${Math.round(origin.top * ratio)}`,
       },
     ];
-    for (const { name, axis, at, range, size, progress, slide, side, frame, index, sheet } of axes) {
+    for (const { name, axis, at, range, size, progress, slide, bends, side, frame, index, sheet } of axes) {
       const [lowest, highest] = range;
-      const key = `${ids(axis.places)}|${ids(axis.rest)}|${ids(axis.ref)}|${axis.held}|${lowest}|${highest}|${size}|${sheet}`;
+      const key = `${ids(axis.places)}|${ids(axis.rest)}|${ids(axis.ref)}|${axis.held}|${lowest}|${highest}|${size}|${sheet}|${pinned ? `${pinned.left},${pinned.top}` : ""}`;
       const made = slider.made[name];
       const easing = axis.moving;
       // Half as far while lines ease, made again every frame.
@@ -2108,6 +2199,7 @@ export class TileView {
         for (let k = 1; k <= 4; k++) {
           for (const s of [from - k * far, to + k * far]) if (s > lowest && s < highest) scrolls.add(lowest + Math.round((s - lowest) / step) * step);
         }
+        for (const s of bends) if (s > lowest && s < highest) scrolls.add(Math.round(s * ratio) / ratio);
         frames = [...scrolls]
           .map((s) => ({ offset: progress(s, range), by: snap(origin[side] - s, slide(s) + axis.held) }))
           .sort((a, b) => a.offset - b.offset)
@@ -2922,6 +3014,7 @@ export class TileView {
     this.scroller.removeEventListener("scroll", this.onScroll);
     this.scroller.removeEventListener("wheel", this.onScroll);
     this.scroller.removeEventListener("touchstart", this.onTouch);
+    this.scroller.removeEventListener("touchmove", this.onFinger);
     this.scroller.removeEventListener("touchend", this.onTouch);
     this.scroller.removeEventListener("touchcancel", this.onTouch);
     for (const event of ["touchstart", "wheel", "pointerdown", "keydown"]) this.scroller.removeEventListener(event, this.onOwnInput);

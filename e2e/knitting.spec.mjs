@@ -1263,6 +1263,72 @@ test("closed up, zooming keeps the stitch under the point zoomed about", async (
   expect(after.name).toBe(before.name);
 });
 
+test("closed up, a finger panning the chart keeps the stitch under it, the columns opening about it; lifted, nothing moves", async ({ page }) => {
+  // The chart's views, to ask which stitch is at a point and where it is drawn: see TileView.probe.
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.waitForTimeout(600);
+  /*
+   * At the neck, where a round begins: the chart's bottom right-hand corner.
+   * A finger a quarter of the way in from the box's left is drawn down the
+   * screen, the box scrolled under it as a phone scrolls it: up the yoke,
+   * whose increases open columns all the way across. The scroll's own pivot
+   * here is the box's right-hand edge, and opened about that, the stitch
+   * under the finger was carried off to the left by every column that
+   * opened between the two.
+   */
+  const panned = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    const rect = box.getBoundingClientRect();
+    const height = Math.min(rect.bottom, innerHeight) - rect.top;
+    const at = { x: rect.left + rect.width * 0.25, y: rect.top + height * 0.15 };
+    let id;
+    for (let y = at.y; id === undefined && y < rect.top + height * 0.5; y += 4) id = view.stitchAt(at.x, (at.y = y));
+    // Where its cell is on screen: where the layer is drawn, and the cell on it.
+    const onScreen = () => {
+      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+      const [place, { shift }] = [view.place(id), view.probe()];
+      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+    };
+    const finger = (down) => [new Touch({ identifier: 0, target: box, clientX: at.x, clientY: at.y + down })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    const was = onScreen();
+    const showing = new Set([tiles.dataset.columnsShowing]);
+    let strayed = 0;
+    send("touchstart", finger(0));
+    const [step, steps] = [6, 48];
+    for (let k = 1; k <= steps; k++) {
+      send("touchmove", finger(step * k));
+      box.scrollBy(0, -step);
+      await frame();
+      await frame();
+      const now = onScreen();
+      strayed = Math.max(strayed, Math.abs(now[0] - was[0]), Math.abs(now[1] - was[1] - step * k));
+      showing.add(tiles.dataset.columnsShowing);
+    }
+    const held = onScreen();
+    send("touchend", [], finger(step * steps));
+    await rest(900);
+    const rested = onScreen();
+    return { id, strayed, showing: showing.size, lifted: [rested[0] - held[0], rested[1] - held[1]] };
+  });
+  expect(panned.id).toBeDefined();
+  // Columns did open on the way, more than once.
+  expect(panned.showing).toBeGreaterThan(2);
+  // And the stitch stayed under the finger, to the pixel the tiles are drawn on.
+  expect(panned.strayed).toBeLessThan(1.5);
+  // At rest, the sheet given the chart's size and the box scrolled to match, it is where the finger left it.
+  expect(Math.abs(panned.lifted[0])).toBeLessThan(1.5);
+  expect(Math.abs(panned.lifted[1])).toBeLessThan(1.5);
+});
+
 test("zoomed out as far as it goes, the chart's whole width fits the box, and it zooms back in as it went", async ({ page }) => {
   await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
@@ -1318,14 +1384,17 @@ test("between its sleeves going on hold, the chart is what is left on the needle
   expect(between).toBeGreaterThan(Number(await columns()));
 });
 
-test("the Body view tears the yoke apart either side of each underarm, where a sleeve's stitches are left out", async ({ page }) => {
+test("the chart is torn wherever stitches side by side have what is knitted between them left out: beside each underarm from the neck, and through the yoke in the Body view", async ({ page }) => {
   await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
   const notes = page.locator(".chart-notes [data-note=break]");
-  // From the neck, nothing is left out between two stitches side by side.
-  await expect(notes).toHaveCount(0);
+  // From the neck the underarms are left out: the body and a sleeve are torn where they meet, either side of each, from the divide up.
+  await expect(notes.first()).toContainText("are not on this chart");
+  expect(await notes.count()).toBeGreaterThanOrEqual(4);
+  // In the Body view a sleeve's part of the yoke is: torn either side of each underarm, down through the yoke.
   await page.getByRole("tab", { name: "Body" }).click();
   await expect(notes.first()).toContainText("are not on this chart");
+  await expect(notes.first()).toContainText(/from row 1 to row \d+/);
   expect(await notes.count()).toBeGreaterThanOrEqual(2);
 });
 
@@ -1373,9 +1442,9 @@ test("closed up, a sleeve's rounds past the body's are paper above its hem, wher
    * Along the top of the chart, a few hundred pixels at a time, each let come
    * to rest: how far down the box the first stitch is, under its middle, and
    * how many rows are closed up. Hamefarin's sleeves go on two dozen rounds
-   * past its body. A row closes up only between two with a stitch on screen,
-   * which it brings together: over the body nothing is above those rounds,
-   * and closed up, the hem stood at the chart's top with the sleeve beside it
+   * past its body. A row closes up only to bring together two stitches that
+   * touch in the knitting: over the body nothing is above those rounds, and
+   * closed up, the hem stood at the chart's top with the sleeve beside it
    * starting two dozen rounds too low.
    */
   const { paper, closed } = await page.locator(".chart-scroll").evaluate(async (box) => {
@@ -1407,6 +1476,63 @@ test("closed up, a sleeve's rounds past the body's are paper above its hem, wher
   expect(Math.max(...paper)).toBeGreaterThan(20 * 16);
   // And nothing closed up anywhere along it but the short rows at the neck, far below.
   expect(Math.max(...closed)).toBeLessThanOrEqual(12);
+});
+
+test("closed up, above the body's hem its columns stay as paper between the sleeves: no stitches there touch, to be brought together", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  // Zoomed in until the box is shorter than the sleeves go on past the body - two dozen rounds - so that at the chart's top only they are in view.
+  const chart = page.getByRole("region", { name: /Scrollable knitting chart/ });
+  await chart.focus();
+  const rowsInBox = () => page.evaluate(() => {
+    const view = window.__chartViews.at(-1).probe();
+    return view.scroll.clientHeight / view.cell;
+  });
+  for (let presses = 0; presses < 8 && (await rowsInBox()) > 18; presses++) {
+    await chart.press("+");
+    await page.waitForTimeout(350);
+  }
+  expect(await rowsInBox()).toBeLessThanOrEqual(18);
+  /*
+   * Along the chart's top, each stop let come to rest: how many columns
+   * show, and whether anything at all is under the box. Closed up whenever
+   * no row in view had a stitch in them, the body's columns went from under
+   * the box, and the two sleeves stood side by side as if they were one
+   * piece: but the last stitch of one sleeve's round and the first of the
+   * other's do not touch - what is between them is the body, bound off.
+   */
+  const { columns, showing, blank } = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const rest = () => new Promise((done) => setTimeout(done, 450));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    box.scrollTop = 0;
+    box.scrollLeft = 0;
+    await rest();
+    const rect = box.getBoundingClientRect();
+    const bottom = Math.min(rect.bottom, innerHeight);
+    const anything = () => {
+      for (let x = rect.left + 8; x < rect.right; x += 16) {
+        for (let y = rect.top + 8; y < bottom; y += 16) if (view.stitchAt(x, y) !== undefined) return true;
+      }
+      return false;
+    };
+    const showing = [];
+    let blank = 0;
+    for (let across = 0; across <= box.scrollWidth; across += Math.round(rect.width * 0.8)) {
+      box.scrollLeft = -across;
+      await rest();
+      showing.push(Number(tiles.dataset.columnsShowing));
+      blank += Number(!anything());
+    }
+    return { columns: Number(tiles.dataset.columns), showing, blank };
+  });
+  // The body's columns show wherever the box is: only a sleeve's own, over its decreases, close up.
+  expect(Math.min(...showing)).toBeGreaterThan(columns * 0.7);
+  // And over the body there is nothing but paper under the box, more than once along the way.
+  expect(blank).toBeGreaterThan(1);
 });
 
 test("closed up, along the top of the chart onto a sleeve and back, nothing in the box moves up or down", async ({ page }) => {

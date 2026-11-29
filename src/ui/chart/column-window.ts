@@ -2,8 +2,8 @@ import type { ChartLayout } from "../../reading/layout";
 
 /**
  * Which of the chart's columns have a stitch in the rows on screen, and where
- * each column goes when the ones that do not are closed up - and the same
- * the other way, for the rows with no stitch in the columns on screen.
+ * each column goes when those that do not are closed up - and the same the
+ * other way, for the rows with no stitch in the columns on screen.
  *
  * A chart laid out stitch over stitch has empty columns wherever a stitch is
  * yet to be made or has been taken in: under every make-one, all the way down
@@ -13,15 +13,21 @@ import type { ChartLayout } from "../../reading/layout";
  * yoke, and what a knitter wants to see is those stitches side by side, as
  * they are on the needles. So a column takes room only while a row on screen
  * has a stitch in it, and scrolling a make-one's row into view parts the
- * columns either side of it.
+ * columns either side of it. A row closes up likewise, while no column on
+ * screen has a stitch in it: the short rows at the back of the neck, seen
+ * from the front.
  *
- * A row closes up likewise, while no column on screen has a stitch in it -
- * but only between two rows that do, which closing it brings together: the
- * short rows at the back of the neck, seen from the front, where the round
- * below them is worked into by the round above. A row beyond every row with
- * a stitch on screen has nothing the other side of it to bring up: a
- * sleeve's rounds past the body's, seen over the body, are the paper above
- * its hem, and stay (see rowMapOf).
+ * But only to bring together stitches that touch in the knitted work: a line
+ * closes up while it stands between two that do, in some line across it that
+ * is on screen (see Joins). Under a make-one, the stitches either side of the
+ * gap are worked one straight after the other; across the front of the neck,
+ * the round above the short rows is knitted into the round below them. Where
+ * nothing is beyond a line, or what is beyond it is no neighbour of what is
+ * before it, it stays as the paper it is: a sleeve's rounds past the body's,
+ * over the body, are white above its hem, and the body's columns, between
+ * two sleeves' last rounds, are white between them. Two stitches a chart
+ * leaves the knitting between out of count as touching: a view's own gaps
+ * close (see reading/neighbours' joinedBy), and are drawn torn.
  *
  * Nothing here touches the page: these are the sums a view does as it scrolls,
  * kept cheap enough to do on every frame of a fling on a phone. A row coming
@@ -103,33 +109,59 @@ export const rowsWithin = (
 };
 
 /**
- * How many of the rows in view have a stitch in each column, kept up as the
- * view moves rather than counted afresh.
+ * Which of a chart's gaps may close: where two stitches with lines between
+ * them on paper touch in the knitting, or would but for stitches the chart
+ * leaves out. For each stitch by its place in the rows' index, whether there
+ * are columns between it and the next along its row and the two touch; and
+ * by its place in the columns' index, whether there are rows between it and
+ * the next up its column and those two do. Between two that touch, the lines
+ * with no stitch on screen close up; between two that do not, or past the
+ * last stitch of a line, they stay.
+ */
+export interface Joins {
+  across: Uint8Array;
+  up: Uint8Array;
+}
+
+/**
+ * How many of the rows in view have a stitch in each column, and which
+ * columns show, kept up as the view moves rather than counted afresh.
  */
 export class LiveColumns {
   readonly count: Int32Array;
   /** The rows in view, first and last; none while last is before first. */
   first = 1;
   last = 0;
-  /** How many columns have a stitch in the rows in view. */
-  live = 0;
+  /**
+   * 1 for each column that shows: one with a stitch in a row in view, or
+   * with none but not standing, in any row in view, between two stitches
+   * that touch. Every column, with no row in view.
+   */
+  readonly shows: Uint8Array;
+  /**
+   * For each column, how many more of the rows in view have two stitches
+   * that touch either side of it than have either side of the column before:
+   * summed from the first column, how many do.
+   */
+  private readonly spans: Int32Array;
 
-  constructor(readonly index: RowIndex) {
+  /** `joins` says which stitches side by side in a row touch (see Joins): every two, without it. */
+  constructor(
+    readonly index: RowIndex,
+    private readonly joins?: Uint8Array,
+  ) {
     this.count = new Int32Array(index.columns + 2);
-  }
-
-  /** Whether a column has a stitch in a row in view. */
-  has(column: number): boolean {
-    return this.count[column] > 0;
+    this.spans = new Int32Array(index.columns + 2);
+    this.shows = new Uint8Array(index.columns + 2);
+    this.shows.fill(1, 1, index.columns + 1);
   }
 
   /**
    * Bring the rows in view to these, and say whether that changed which
-   * columns have a stitch in them.
+   * columns show.
    *
    * The rows coming into view are counted in before the ones leaving are
-   * counted out, so a column in both never passes through none: a column
-   * that crosses zero has really appeared or gone.
+   * counted out, so a column in both never passes through none.
    */
   moveTo(first: number, last: number): boolean {
     const { rows } = this.index;
@@ -137,34 +169,50 @@ export class LiveColumns {
     last = Math.min(rows, last);
     if (first === this.first && last === this.last) return false;
     const was = [this.first, this.last];
-    let changed = false;
     for (let row = first; row <= last; row++) {
-      if (row < was[0] || row > was[1]) changed = this.add(row, 1) || changed;
+      if (row < was[0] || row > was[1]) this.add(row, 1);
     }
     for (let row = was[0]; row <= was[1]; row++) {
-      if (row < first || row > last) changed = this.add(row, -1) || changed;
+      if (row < first || row > last) this.add(row, -1);
     }
     this.first = first;
     this.last = last;
-    return changed;
+    return settled(this.shows, this.count, this.spans);
   }
 
-  private add(row: number, by: 1 | -1): boolean {
+  private add(row: number, by: 1 | -1) {
     const { start, column } = this.index;
-    const count = this.count;
-    let crossed = false;
+    const { count, spans, joins } = this;
     for (let k = start[row]; k < start[row + 1]; k++) {
       const at = column[k];
-      const before = count[at];
-      count[at] = before + by;
-      if (before === 0 || before + by === 0) {
-        crossed = true;
-        this.live += by;
+      count[at] += by;
+      // The columns between it and the next along the row, where the two touch.
+      if (k + 1 < start[row + 1] && (!joins || joins[k])) {
+        spans[at + 1] += by;
+        spans[column[k + 1]] -= by;
       }
     }
-    return crossed;
   }
 }
+
+/**
+ * Which lines show, brought up to date: each with a stitch on screen
+ * (`count`), or with none and not between two that touch (`spans`, summed
+ * along). Says whether any changed.
+ */
+const settled = (shows: Uint8Array, count: Int32Array, spans: Int32Array): boolean => {
+  let changed = false;
+  let between = 0;
+  for (let line = 1; line < shows.length - 1; line++) {
+    between += spans[line];
+    const now = count[line] > 0 || between <= 0 ? 1 : 0;
+    if (now !== shows[line]) {
+      shows[line] = now;
+      changed = true;
+    }
+  }
+  return changed;
+};
 
 /**
  * Each column's stitches by row, as one array for the whole chart: column c's
@@ -175,6 +223,7 @@ export interface ColumnIndex {
   rows: number;
   start: Int32Array;
   row: Int32Array;
+  id: Int32Array;
 }
 
 /** The chart's stitches, column by column: the rows index turned on its side. */
@@ -185,31 +234,70 @@ export const indexColumns = (index: RowIndex): ColumnIndex => {
   for (let c = 1; c <= columns + 2; c++) start[c] += start[c - 1];
   const fill = start.slice();
   const row = new Int32Array(index.column.length);
+  const id = new Int32Array(index.column.length);
   // Row by row from the bottom, so each column's rows come out in order.
   for (let r = 1; r <= rows; r++) {
-    for (let k = index.start[r]; k < index.start[r + 1]; k++) row[fill[index.column[k]]++] = r;
+    for (let k = index.start[r]; k < index.start[r + 1]; k++) {
+      const at = fill[index.column[k]]++;
+      row[at] = r;
+      id[at] = index.id[k];
+    }
   }
-  return { columns, rows, start, row };
+  return { columns, rows, start, row, id };
 };
 
 /**
- * How many of the columns on screen have a stitch in each row, kept up as the
- * view moves rather than counted afresh: a row shows only while one does.
+ * A chart's joins (see Joins): each two stitches next to each other along a
+ * row, or up a column, with lines between them, asked of `joined` - whether
+ * they touch in the knitting, or would but for what the chart leaves out.
+ */
+export const joinsOf = (index: RowIndex, columns: ColumnIndex, joined: (a: number, b: number) => boolean): Joins => {
+  const across = new Uint8Array(index.id.length);
+  for (let row = 1; row <= index.rows; row++) {
+    for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
+      if (index.column[k + 1] > index.column[k] + 1 && joined(index.id[k], index.id[k + 1])) across[k] = 1;
+    }
+  }
+  const up = new Uint8Array(columns.id.length);
+  for (let column = 1; column <= columns.columns; column++) {
+    for (let k = columns.start[column]; k < columns.start[column + 1] - 1; k++) {
+      if (columns.row[k + 1] > columns.row[k] + 1 && joined(columns.id[k], columns.id[k + 1])) up[k] = 1;
+    }
+  }
+  return { across, up };
+};
+
+/**
+ * How many of the columns on screen have a stitch in each row, and which
+ * rows show, kept up as the view moves rather than counted afresh.
  */
 export class LiveRows {
   readonly count: Int32Array;
-  /** How many rows have a stitch in the columns on screen. */
-  live = 0;
   /** The lowest and highest numbered columns on screen; none while high is below low. */
   low = 1;
   high = 0;
+  /**
+   * 1 for each row that shows: one with a stitch in a column on screen, or
+   * with none but not standing, in any column on screen, between two
+   * stitches that touch. Every row, with no column on screen.
+   */
+  readonly shows: Uint8Array;
+  /** For each row, how many more of the columns on screen have two stitches that touch either side of it than have either side of the row below: see LiveColumns. */
+  private readonly spans: Int32Array;
   private on: Uint8Array;
   private stamp: Int32Array;
   private now = 0;
   private columns: number[] = [];
 
-  constructor(readonly index: ColumnIndex) {
+  /** `joins` says which stitches one above the other in a column touch (see Joins): every two, without it. */
+  constructor(
+    readonly index: ColumnIndex,
+    private readonly joins?: Uint8Array,
+  ) {
     this.count = new Int32Array(index.rows + 2);
+    this.spans = new Int32Array(index.rows + 2);
+    this.shows = new Uint8Array(index.rows + 2);
+    this.shows.fill(1, 1, index.rows + 1);
     this.on = new Uint8Array(index.columns + 2);
     this.stamp = new Int32Array(index.columns + 2);
   }
@@ -218,22 +306,17 @@ export class LiveRows {
     return this.index.rows;
   }
 
-  /** Whether a row has a stitch in a column on screen. */
-  has(row: number): boolean {
-    return this.count[row] > 0;
-  }
-
   /**
    * Bring the columns on screen to these, and say whether that changed which
-   * rows have a stitch in them. As with the columns, those coming on screen
-   * are counted in before those leaving are counted out.
+   * rows show. As with the columns, those coming on screen are counted in
+   * before those leaving are counted out.
    */
   moveTo(columns: ArrayLike<number>): boolean {
     this.now++;
-    let changed = false;
     const next: number[] = [];
     let low = this.index.columns + 1;
     let high = 0;
+    let moved = false;
     for (let i = 0; i < columns.length; i++) {
       const c = columns[i];
       low = Math.min(low, c);
@@ -242,32 +325,34 @@ export class LiveRows {
       next.push(c);
       if (!this.on[c]) {
         this.on[c] = 1;
-        changed = this.add(c, 1) || changed;
+        this.add(c, 1);
+        moved = true;
       }
     }
     for (const c of this.columns) {
       if (this.stamp[c] === this.now) continue;
       this.on[c] = 0;
-      changed = this.add(c, -1) || changed;
+      this.add(c, -1);
+      moved = true;
     }
     this.columns = next;
     this.low = low;
     this.high = high;
-    return changed;
+    return moved && settled(this.shows, this.count, this.spans);
   }
 
-  private add(c: number, by: 1 | -1): boolean {
+  private add(c: number, by: 1 | -1) {
     const { start, row } = this.index;
-    let crossed = false;
+    const { count, spans, joins } = this;
     for (let k = start[c]; k < start[c + 1]; k++) {
-      const before = this.count[row[k]];
-      this.count[row[k]] = before + by;
-      if (before === 0 || before + by === 0) {
-        crossed = true;
-        this.live += by;
+      const at = row[k];
+      count[at] += by;
+      // The rows between it and the next up the column, where the two touch.
+      if (k + 1 < start[c + 1] && (!joins || joins[k])) {
+        spans[at + 1] += by;
+        spans[row[k + 1]] -= by;
       }
     }
-    return crossed;
   }
 }
 
@@ -307,15 +392,8 @@ const mapFrom = (columns: number, shows: (column: number) => boolean): ColumnMap
   return { shows: flags, count, leftOf, order };
 };
 
-/** The chart with only the columns that have a stitch in a row in view. */
-export const mapOf = (live: LiveColumns): ColumnMap => mapFrom(live.index.columns, (column) => live.has(column));
-
-/** Whether two maps show the same lines. */
-export const sameShows = (a: { shows: Uint8Array }, b: { shows: Uint8Array }): boolean => {
-  if (a.shows.length !== b.shows.length) return false;
-  for (let line = 0; line < a.shows.length; line++) if (a.shows[line] !== b.shows[line]) return false;
-  return true;
-};
+/** The chart with the columns that show for the rows in view: see LiveColumns. */
+export const mapOf = (live: LiveColumns): ColumnMap => mapFrom(live.index.columns, (column) => !!live.shows[column]);
 
 /**
  * Where each row goes with the empty ones closed up: as a column map, a row
@@ -336,20 +414,8 @@ const rowMapFrom = (rows: number, shows: (row: number) => boolean): RowMap => {
   return { shows: map.shows, count: map.count, above: map.leftOf, order: map.order };
 };
 
-/**
- * The chart with the rows that have a stitch in a column on screen, and
- * those below the lowest of them and above the highest: a row closes up
- * only between two that show stitches, which it then brings together. With
- * no stitch on screen at all, every row.
- */
-export const rowMapOf = (live: LiveRows): RowMap => {
-  const rows = live.lines;
-  let lowest = 1;
-  while (lowest <= rows && !live.has(lowest)) lowest++;
-  let highest = rows;
-  while (highest >= lowest && !live.has(highest)) highest--;
-  return rowMapFrom(rows, (row) => row < lowest || row > highest || live.has(row));
-};
+/** The chart with the rows that show for the columns on screen: see LiveRows. */
+export const rowMapOf = (live: LiveRows): RowMap => rowMapFrom(live.lines, (row) => !!live.shows[row]);
 
 /** The chart with every row. */
 export const everyRow = (rows: number): RowMap => rowMapFrom(rows, () => true);

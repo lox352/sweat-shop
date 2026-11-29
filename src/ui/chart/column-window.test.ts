@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
 import { layOutSweater } from "../../reading/layout";
-import { LiveColumns, LiveRows, type RowIndex, columnAt, everyColumn, everyRow, indexColumns, indexRows, mapOf, placeFrom, rowMapOf, rowsWithin, sameShows } from "./column-window";
+import { LiveColumns, LiveRows, type RowIndex, columnAt, everyColumn, everyRow, indexColumns, indexRows, joinsOf, mapOf, placeFrom, rowMapOf, rowsWithin } from "./column-window";
 import { testSweater } from "../../compiler/engine/test-sweater";
 import { sweaters } from "../../compiler/designs";
 import hamefarin from "../../compiler/designs/hamefarin";
+import { seamLayout, viewChart } from "../../reading/counted";
+import { joinedBy } from "../../reading/neighbours";
+import { viewFor } from "../../reading/view";
+import { chartViews } from "../../reading/views";
 
 const laidOut = (design: Parameters<typeof buildSweater>[0], size: string) => {
   const built = buildSweater(design, size);
@@ -107,6 +111,7 @@ describe("the rows showing, as the view moves sideways", () => {
   const { built, layout } = laidOut(hamefarin, "m");
   const index = indexRows(layout);
   const columns = indexColumns(index);
+  const joins = joinsOf(index, columns, joinedBy(built.stitches, (id) => layout.cells.has(id)));
 
   it("are those with a stitch in a column on screen, however the view got there", () => {
     const live = new LiveRows(columns);
@@ -115,13 +120,14 @@ describe("the rows showing, as the view moves sideways", () => {
     spans.push([1, index.columns], [300, 310], [5, 6], [100, 99]);
     for (const [from, to] of spans) {
       const on = Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
-      const before = new Set(Array.from({ length: index.rows }, (_, i) => i + 1).filter((row) => live.has(row)));
+      const before = Array.from(live.shows);
       const changed = live.moveTo(on);
       const want = crossed(index, on);
-      const now = new Set(Array.from({ length: index.rows }, (_, i) => i + 1).filter((row) => live.has(row)));
+      const now = new Set(Array.from({ length: index.rows }, (_, i) => i + 1).filter((row) => live.count[row] > 0));
       expect(now, `${from}-${to}`).toEqual(want);
-      expect(live.live).toBe(want.size);
-      expect(changed, `${from}-${to}`).toBe(before.size !== now.size || [...now].some((row) => !before.has(row)));
+      // And it says whether the rows that show are others now: every one with a stitch on screen among them.
+      expect(changed, `${from}-${to}`).toBe(before.some((was, row) => was !== live.shows[row]));
+      for (const row of want) expect(live.shows[row]).toBe(1);
     }
   });
 
@@ -135,7 +141,8 @@ describe("the rows showing, as the view moves sideways", () => {
     const clear = Array.from({ length: index.columns }, (_, i) => i + 1).find(
       (c) => !shortColumns.has(c) && occupied(index, 1, 1).has(c),
     )!;
-    const live = new LiveRows(columns);
+    // The round above them is knitted into the round below, there: the two touch, and the band between them closes.
+    const live = new LiveRows(columns, joins.up);
     live.moveTo([clear]);
     const map = rowMapOf(live);
     for (const row of short) expect(map.shows[row], `row ${row}`).toBe(0);
@@ -152,9 +159,9 @@ describe("the rows showing, as the view moves sideways", () => {
       .sort((a, b) => highestIn(b) - highestIn(a))[0];
     const hem = highestIn(body);
     expect(index.rows - hem).toBeGreaterThan(3);
-    const live = new LiveRows(columns);
+    const live = new LiveRows(columns, joins.up);
     live.moveTo([body]);
-    for (let row = hem + 1; row <= index.rows; row++) expect(live.has(row), `row ${row}`).toBe(false);
+    for (let row = hem + 1; row <= index.rows; row++) expect(live.count[row], `row ${row}`).toBe(0);
     // Nothing above them to bring down to the hem: they show, every one.
     const map = rowMapOf(live);
     for (let row = hem; row <= index.rows; row++) expect(map.shows[row], `row ${row}`).toBe(1);
@@ -201,14 +208,174 @@ describe("a row with no stitch on screen", () => {
     expect(showing()).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it("is told from another map by the rows showing alone", () => {
-    const [a, b] = [new LiveRows(indexColumns(index)), new LiveRows(indexColumns(index))];
-    a.moveTo([2]);
-    b.moveTo([3]);
-    // Other rows have a stitch on screen, and the same rows show.
-    expect(sameShows(rowMapOf(a), rowMapOf(b))).toBe(true);
-    b.moveTo([1]);
-    expect(sameShows(rowMapOf(a), rowMapOf(b))).toBe(false);
+  it("stays between two stitches that do not touch in the knitting, which closing it would bring together for nothing", () => {
+    const columns = indexColumns(index);
+    // The first column's stitches in rows 2 and 5, one over the other on paper alone.
+    const up = new Uint8Array(columns.id.length).fill(1);
+    up[columns.start[1] + 1] = 0;
+    const live = new LiveRows(columns, up);
+    live.moveTo([1]);
+    expect(Array.from(rowMapOf(live).order).reverse()).toEqual([1, 2, 3, 4, 5, 6]);
+    // And closes with any column on screen that has two either side of it that do touch.
+    const other = indexColumns(chart([1, 2, 5, 6], [1, 6]));
+    const apart = new Uint8Array(other.id.length).fill(1);
+    apart[other.start[1] + 1] = 0;
+    const both = new LiveRows(other, apart);
+    both.moveTo([1, 2]);
+    expect(Array.from(rowMapOf(both).order).reverse()).toEqual([1, 2, 5, 6]);
+    both.moveTo([1]);
+    expect(Array.from(rowMapOf(both).order).reverse()).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("a column with no stitch in view", () => {
+  /** A chart of six columns, each row's columns given from the bottom row up. */
+  const chart = (...rows: number[][]): RowIndex => {
+    const start = new Int32Array(rows.length + 2);
+    const column: number[] = [];
+    rows.forEach((its, k) => {
+      start[k + 1] = column.length;
+      column.push(...its);
+    });
+    start[rows.length + 1] = column.length;
+    return { rows: rows.length, columns: 6, start, column: Int32Array.from(column), id: Int32Array.from(column.keys()) };
+  };
+  const index = chart([1, 2, 5, 6], [1, 2, 3, 4, 5, 6], [3, 4]);
+  const showing = (first: number, last: number, joins?: Uint8Array) => {
+    const live = new LiveColumns(index, joins);
+    live.moveTo(first, last);
+    return Array.from(mapOf(live).order).reverse();
+  };
+
+  it("closes up between two stitches of a row in view, which it brings together", () => {
+    expect(showing(1, 1)).toEqual([1, 2, 5, 6]);
+    expect(showing(1, 2)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("stays as paper past a row's last stitch, either side: at the chart's edge nothing is beyond it to bring up", () => {
+    expect(showing(3, 3)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("stays between two stitches that do not touch in the knitting", () => {
+    // The bottom row's stitches in columns 2 and 5: no neighbours, whatever the paper has them.
+    const across = new Uint8Array(index.id.length).fill(1);
+    across[index.start[1] + 1] = 0;
+    expect(showing(1, 1, across)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("a chart's gaps that may close", () => {
+  const built = buildSweater(testSweater, "one");
+  const counted = viewFor(built, () => seamLayout(built), undefined);
+  const views = chartViews(built, testSweater.pieces);
+  const gapsOf = (label: string) => {
+    const layout = viewChart(built, counted, views.find((view) => view.label === label && !view.stageOf)!).layout;
+    const index = indexRows(layout);
+    const columns = indexColumns(index);
+    return { layout, index, columns, joins: joinsOf(index, columns, joinedBy(built.stitches, (id) => layout.cells.has(id))) };
+  };
+
+  it("are those between two stitches that touch: a yoke's, either side of the columns its increases are yet to fill", () => {
+    const { index, joins } = gapsOf("From the neck");
+    let gaps = 0;
+    for (let row = 1; row <= index.rows; row++) {
+      for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
+        const between = index.column[k + 1] - index.column[k] - 1;
+        // Nothing to close between two side by side on paper.
+        if (between === 0) expect(joins.across[k]).toBe(0);
+        else if (built.stitches[index.id[k]].piece === "yoke" && built.stitches[index.id[k + 1]].piece === "yoke") {
+          expect(joins.across[k], `row ${row}, column ${index.column[k]}`).toBe(1);
+          gaps++;
+        }
+      }
+    }
+    expect(gaps).toBeGreaterThan(20);
+  });
+
+  it("are those a view leaves the knitting between out of: from the neck, a body's stitch and a sleeve's, with the underarm between them", () => {
+    const { index, joins } = gapsOf("From the neck");
+    const sides: string[] = [];
+    for (let row = 1; row <= index.rows; row++) {
+      for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
+        const [a, b] = [built.stitches[index.id[k]], built.stitches[index.id[k + 1]]];
+        if (a.piece === b.piece || index.column[k + 1] === index.column[k] + 1) continue;
+        // Neither is worked next to the other, and what is between them is all left out.
+        expect(joinedBy(built.stitches, () => true)(a.id, b.id)).toBe(false);
+        expect(joins.across[k], `row ${row}, column ${index.column[k]}`).toBe(1);
+        sides.push(`${a.piece}|${b.piece}`);
+      }
+    }
+    expect(new Set(sides)).toEqual(new Set(["body|sleeve-left", "sleeve-left|body", "body|sleeve-right", "sleeve-right|body"]));
+  });
+});
+
+describe("Hamefarin's gaps that may close", () => {
+  const built = buildSweater(hamefarin, "m");
+  const counted = viewFor(built, () => seamLayout(built), undefined);
+  const views = chartViews(built, hamefarin.pieces);
+  const layout = viewChart(built, counted, views.find((view) => view.label === "From the neck" && !view.stageOf)!).layout;
+  const index = indexRows(layout);
+  const columns = indexColumns(index);
+  const joins = joinsOf(index, columns, joinedBy(built.stitches, (id) => layout.cells.has(id)));
+  const pieceAt = (k: number) => built.stitches[index.id[k]].piece;
+
+  it("are not the body's columns between two sleeves' last rounds: what is between the sleeves is the body, and the chart shows it", () => {
+    let rows = 0;
+    for (let row = 1; row <= index.rows; row++) {
+      for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
+        if (pieceAt(k) === "body" || pieceAt(k + 1) === "body" || pieceAt(k) === pieceAt(k + 1)) continue;
+        if (!pieceAt(k).startsWith("sleeve") || !pieceAt(k + 1).startsWith("sleeve")) continue;
+        expect(index.column[k + 1] - index.column[k]).toBeGreaterThan(50);
+        expect(joins.across[k], `row ${row}`).toBe(0);
+        rows++;
+      }
+    }
+    expect(rows).toBeGreaterThan(10);
+    // So above the body's hem its columns stay, white between the sleeves and either side of them; a sleeve's own, over its decreases, close.
+    const live = new LiveColumns(index, joins.across);
+    live.moveTo(index.rows - 5, index.rows);
+    const map = mapOf(live);
+    const top = Array.from(index.column.subarray(index.start[index.rows], index.start[index.rows + 1]));
+    const between = top.findIndex((column, k) => k > 0 && column - top[k - 1] > 50);
+    const sleeves = [
+      [top[0], top[between - 1]],
+      [top[between], top[top.length - 1]],
+    ];
+    let paper = 0;
+    for (let column = 1; column <= index.columns; column++) {
+      if (sleeves.some(([from, to]) => column >= from && column <= to)) continue;
+      expect(map.shows[column], `column ${column}`).toBe(1);
+      expect(live.count[column]).toBe(0);
+      paper++;
+    }
+    expect(paper).toBeGreaterThan(index.columns / 2);
+    expect(map.count).toBeLessThan(index.columns);
+  });
+
+  it("are not the front of the neck's columns between a short row's two ends, and are its rows there: the round above is knitted into the round below", () => {
+    const short = [...new Set(layout.roundRows.filter((_, round) => built.roundKinds[round] !== "round"))].sort((a, b) => a - b);
+    // A short row over the back of the neck, the chart's two edges: its stitches either side of the front are its two ends.
+    const wide = short.filter((row) => {
+      for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) if (index.column[k + 1] - index.column[k] > index.columns / 2) return true;
+      return false;
+    });
+    expect(wide.length).toBeGreaterThan(0);
+    for (const row of wide) {
+      for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
+        if (index.column[k + 1] - index.column[k] > index.columns / 2) expect(joins.across[k], `row ${row}`).toBe(0);
+      }
+    }
+    // Up a column of the front, from the last round before them to the first after.
+    const front = Math.round(index.columns / 2);
+    const [below, above] = [short[0] - 1, short[short.length - 1] + 1];
+    let found = false;
+    for (let k = columns.start[front]; k < columns.start[front + 1] - 1; k++) {
+      if (columns.row[k] !== below) continue;
+      expect(columns.row[k + 1]).toBe(above);
+      expect(joins.up[k]).toBe(1);
+      found = true;
+    }
+    expect(found).toBe(true);
   });
 });
 
@@ -234,13 +401,14 @@ describe("the columns showing, as the view moves", () => {
     for (let first = 1; first + 35 <= index.rows; first++) windows.push([first, first + 35]);
     windows.push([200, 219], [1, 10], [50, 60], [55, 120], [1, 219], [219, 219], [100, 99]);
     for (const [first, last] of windows) {
-      const before = new Set(Array.from({ length: index.columns }, (_, i) => i + 1).filter((column) => live.has(column)));
+      const before = Array.from(live.shows);
       const changed = live.moveTo(first, last);
       const want = occupied(index, Math.max(1, first), Math.min(index.rows, last));
-      const now = new Set(Array.from({ length: index.columns }, (_, i) => i + 1).filter((column) => live.has(column)));
+      const now = new Set(Array.from({ length: index.columns }, (_, i) => i + 1).filter((column) => live.count[column] > 0));
       expect(now, `${first}-${last}`).toEqual(want);
-      expect(live.live).toBe(want.size);
-      expect(changed, `${first}-${last}`).toBe(before.size !== now.size || [...now].some((column) => !before.has(column)));
+      // And it says whether the columns that show are others now: every one with a stitch in view among them.
+      expect(changed, `${first}-${last}`).toBe(before.some((was, column) => was !== live.shows[column]));
+      for (const column of want) expect(live.shows[column]).toBe(1);
     }
   });
 

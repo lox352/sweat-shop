@@ -1,5 +1,6 @@
 import { type ChartScene, emphasis } from "./chart-scene";
 import { rowsWithin } from "./column-window";
+import { tear } from "./breaks";
 import { type Palette, inkOn, yarnFor } from "../../reading/palette";
 import type { MarkerLine, MarkerRow } from "../../reading/view";
 
@@ -623,32 +624,35 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
   }
 
   /*
-   * Where the chart is torn (see breaks): the two stitches either side, not
-   * worked one after the other, each have their facing edge pinked, two
-   * teeth a row, as if cut apart with what was between them taken out.
+   * Where the chart is torn (see breaks): each edge of a stitch beyond which
+   * the knitting goes on and this chart does not is pinked, two teeth to a
+   * cell's side, as if cut apart from what was beside it.
    */
-  if (scene.breaks.length > 0 && cell >= detailed) {
+  if (cell >= detailed) {
     const depth = Math.max(2, cell * 0.18);
-    // Each tooth: the edge it is cut into, which way into the stitch, and the stretch of the row it spans.
-    const cuts: { x: number; into: number; y: number; span: number }[] = [];
-    for (const one of scene.breaks) {
-      if (width[one.right] <= 0 || width[one.left] <= 0) continue;
-      // The facing edges: the left of the stitch on the right, the right of the one on the left.
-      const [onRight, onLeft] = [left[one.right], left[one.left] + width[one.left]];
-      if (Math.max(onRight, onLeft) < region.x - depth || Math.min(onRight, onLeft) > region.x + region.width + depth) continue;
-      for (let row = Math.max(one.from, firstRow); row <= Math.min(one.to, lastRow); row++) {
-        const h = height[row];
-        for (let y = top(row); y < top(row) + h - 0.5; y += h / 2) {
-          cuts.push({ x: onRight, into: depth, y, span: h / 2 }, { x: onLeft, into: -depth, y, span: h / 2 });
-        }
+    // Each tooth, a triangle: from the edge, into the stitch, and back to the edge.
+    const cuts: number[] = [];
+    visit((k, row) => {
+      const edges = scene.tears[k];
+      if (!edges) return;
+      const c = index.column[k];
+      const [x, y, w, h] = [left[c], top(row), width[c], height[row]];
+      if (h <= 0) return;
+      for (let at = y; at < y + h - 0.5; at += h / 2) {
+        if (edges & tear.left) cuts.push(x, at, x + depth, at + h / 4, x, at + h / 2);
+        if (edges & tear.right) cuts.push(x + w, at, x + w - depth, at + h / 4, x + w, at + h / 2);
       }
-    }
+      for (let at = x; at < x + w - 0.5; at += w / 2) {
+        if (edges & tear.top) cuts.push(at, y, at + w / 4, y + depth, at + w / 2, y);
+        if (edges & tear.bottom) cuts.push(at, y + h, at + w / 4, y + h - depth, at + w / 2, y + h);
+      }
+    });
     if (cuts.length > 0) {
       const teeth = () => {
-        for (const { x, into, y, span } of cuts) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + into, y + span / 2);
-          ctx.lineTo(x, y + span);
+        for (let i = 0; i < cuts.length; i += 6) {
+          ctx.moveTo(cuts[i], cuts[i + 1]);
+          ctx.lineTo(cuts[i + 2], cuts[i + 3]);
+          ctx.lineTo(cuts[i + 4], cuts[i + 5]);
         }
       };
       ctx.beginPath();

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
-import { breaksIn } from "./breaks";
+import { breaksIn, tear, tearsIn } from "./breaks";
 import { indexRows, type ColumnMap } from "./column-window";
+import type { ChartLayout } from "../../reading/layout";
+import { neighboursOf } from "../../reading/neighbours";
 import { sceneOf } from "./chart-scene";
 import { type Ctx2D, defaultColours, laidOutPlaces, laidOutRows, paintRegion } from "./chart-painter";
 import { columnPlaces } from "./tile-view";
@@ -17,30 +19,154 @@ const views = chartViews(built, testSweater.pieces);
 // The finished pattern's view of that name, not a stage on the way to it.
 const chartOf = (label: string) => viewChart(built, counted, views.find((view) => view.label === label && !view.stageOf)!).layout;
 
+/** A chart's torn edges and its breaks, with each stitch's place on it. */
+const tornOn = (layout: ChartLayout) => {
+  const index = indexRows(layout);
+  const rowOf = new Int32Array(built.stitches.length);
+  const columnOf = new Int32Array(built.stitches.length);
+  layout.cells.forEach((at, id) => {
+    rowOf[id] = at.row;
+    columnOf[id] = Math.round(at.column);
+  });
+  const torn = tearsIn(index, built.stitches, rowOf, columnOf);
+  const of = new Map<number, number>();
+  index.id.forEach((id, k) => of.set(id, torn.edges[k]));
+  return { index, tears: torn.edges, of, rowOf, columnOf, breaks: breaksIn(index, torn, built.stitches, rowOf) };
+};
+const near = neighboursOf(built.stitches);
+const underarms = built.stitches.filter((stitch) => near.picked.has(stitch.id)).map((stitch) => stitch.id);
+
+describe("a stitch's torn edges", () => {
+  it("are none on a chart with every stitch its neighbours on it", () => {
+    // The sweater's whole chart but for what is picked up out of the underarms: every stitch a neighbour of none left out, but the underarms themselves.
+    const { of } = tornOn(seamLayout(built));
+    for (const [id, edges] of of) if (!underarms.includes(id)) expect(edges, `stitch ${id}`).toBe(0);
+  });
+
+  it("are a side where the stitch worked before it or after it is left out: either side of a sleeve's part of the yoke, in the Body view", () => {
+    const layout = chartOf("Body");
+    const { of, rowOf, columnOf } = tornOn(layout);
+    let sides = 0;
+    for (const [id, edges] of of) {
+      const [before, after] = [near.before[id], near.after[id]];
+      const unseen = [before, after].filter((one) => one >= 0 && !layout.cells.has(one));
+      expect(!!(edges & (tear.left | tear.right)), `stitch ${id}`).toBe(unseen.length > 0);
+      if (unseen.length === 0) continue;
+      sides++;
+      // The side away from the neighbour that is on the chart: a higher column is further left.
+      const seen = [before, after].find((one) => one >= 0 && layout.cells.has(one) && rowOf[one] === rowOf[id]);
+      if (seen !== undefined && unseen.length === 1) expect(edges & (tear.left | tear.right)).toBe(columnOf[seen] > columnOf[id] ? tear.right : tear.left);
+      expect(layout.cells.get(id)!.piece).toBe("yoke");
+    }
+    expect(sides).toBeGreaterThan(0);
+  });
+
+  it("are the bottom of an underarm's cast-on, whichever of the body and the sleeve the chart leaves out: the other stands over it", () => {
+    for (const label of ["Body", "Right sleeve", "Left sleeve"]) {
+      const layout = chartOf(label);
+      const { of } = tornOn(layout);
+      const here = underarms.filter((id) => layout.cells.has(id));
+      expect(here.length, label).toBeGreaterThan(0);
+      for (const id of here) expect(of.get(id)! & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(tear.bottom);
+      // And nowhere else is a top or a bottom torn: every other stitch on it has what it is knitted into, and what is knitted into it.
+      for (const [id, edges] of of) if (!here.includes(id)) expect(edges & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(0);
+    }
+  });
+
+  it("are both outer sides of the yoke, in a sleeve's view, with the body beyond them", () => {
+    const layout = chartOf("Right sleeve");
+    const { index, tears } = tornOn(layout);
+    const yokeRows = [...new Set([...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row))];
+    expect(yokeRows.length).toBeGreaterThan(0);
+    for (const row of yokeRows) {
+      // The yoke's own stitches in the row - the underarm's cast-on goes down beside the last of them - in column order, the first the furthest right.
+      const yoke: number[] = [];
+      for (let k = index.start[row]; k < index.start[row + 1]; k++) if (layout.cells.get(index.id[k])!.piece === "yoke") yoke.push(k);
+      const [first, last] = [yoke[0], yoke[yoke.length - 1]];
+      expect(tears[first] & tear.right, `row ${row}`).toBe(tear.right);
+      expect(tears[last] & tear.left, `row ${row}`).toBe(tear.left);
+      for (const k of yoke.slice(1, -1)) expect(tears[k] & (tear.left | tear.right), `row ${row}`).toBe(0);
+    }
+  });
+
+  it("are the sides of the body and the sleeves that face an underarm, in the view from the neck", () => {
+    const layout = chartOf("From the neck");
+    const { of } = tornOn(layout);
+    const torn = [...of].filter(([, edges]) => edges & (tear.left | tear.right)).map(([id]) => id);
+    expect(torn.length).toBeGreaterThan(0);
+    // Each is beside a stitch of an underarm, or of what is knitted on from one: nothing of the yoke, which this chart has whole.
+    for (const id of torn) expect(layout.cells.get(id)!.piece).not.toBe("yoke");
+    const pieces = new Set(torn.map((id) => layout.cells.get(id)!.piece));
+    expect(pieces).toEqual(new Set(["body", "sleeve-left", "sleeve-right"]));
+  });
+
+  it("turn about with the chart, seen from the wrong side", () => {
+    const layout = chartOf("Body");
+    const index = indexRows(layout);
+    const rowOf = new Int32Array(built.stitches.length);
+    const columnOf = new Int32Array(built.stitches.length);
+    layout.cells.forEach((at, id) => {
+      rowOf[id] = at.row;
+      // Mirrored: every column the other way about.
+      columnOf[id] = layout.columns + 1 - Math.round(at.column);
+    });
+    const { of } = tornOn(layout);
+    // The mirrored chart's index is in its own column order: by id, then.
+    const mirrored = tearsIn(index, built.stitches, rowOf, columnOf, true).edges;
+    index.id.forEach((id, k) => {
+      const edges = of.get(id)!;
+      const swapped = (edges & ~(tear.left | tear.right)) | (edges & tear.left ? tear.right : 0) | (edges & tear.right ? tear.left : 0);
+      expect(mirrored[k], `stitch ${id}`).toBe(swapped);
+    });
+  });
+});
+
 describe("where the chart is torn apart", () => {
   it("is in the Body view, either side of each underarm, through the yoke: back and front with a sleeve's stitches between them", () => {
     const layout = chartOf("Body");
-    const breaks = breaksIn(indexRows(layout), layout, built.stitches);
+    const { breaks } = tornOn(layout);
     const yokeRows = new Set([...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row));
     // Two in every row of the yoke, one each side, and in no other row.
     for (const row of yokeRows) expect(breaks.filter((one) => one.from <= row && row <= one.to)).toHaveLength(2);
     for (const one of breaks) {
       for (let row = one.from; row <= one.to; row++) expect(yokeRows.has(row)).toBe(true);
       expect(one.between).toBeGreaterThan(0);
+      // Kept apart: nowhere on this chart are the two sides' columns worked straight across.
+      expect(one.apart).toBe(true);
     }
     // In the yoke's last round, the stitches left out between are a sleeve's eight, which go on hold.
     const last = Math.max(...yokeRows);
     for (const one of breaks.filter((b) => b.to === last)) expect(one.between).toBe(8);
   });
 
-  it("is in the view from the neck only where the body's back and front meet with an underarm left out, and never in a sleeve's", () => {
+  it("is in the view from the neck wherever the body meets a sleeve with an underarm left out, and the body's back its front", () => {
     const layout = chartOf("From the neck");
-    const breaks = breaksIn(indexRows(layout), layout, built.stitches);
-    // The body's last round, the bind-off, where no sleeve's round stands between the two: an underarm's four left out each side.
-    expect(breaks.map(({ from, to, between }) => ({ from, to, between }))).toEqual(Array(2).fill({ from: layout.rows, to: layout.rows, between: 4 }));
+    const { breaks } = tornOn(layout);
+    const top = breaks.filter((one) => one.from === layout.rows);
+    // The body's last round, the bind-off, where no sleeve's round stands between the two: an underarm's four left out each side, and the two kept apart.
+    expect(top.map(({ from, to, between, apart }) => ({ from, to, between, apart }))).toEqual(Array(2).fill({ from: layout.rows, to: layout.rows, between: 4, apart: true }));
+    // Below it, a sleeve beside the body from the divide up, each with its own underarm's stitches left out: four of the body's and four of the sleeve's.
+    const beside = breaks.filter((one) => one.from < layout.rows);
+    expect(beside.length).toBeGreaterThanOrEqual(4);
+    for (const one of beside) {
+      // Up to four of each, fewer where a sleeve has decreased into its underarm.
+      expect(one.between).toBeGreaterThan(4);
+      expect(one.between).toBeLessThanOrEqual(8);
+      // Nothing of the yoke below them is torn.
+      const yoke = [...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row);
+      expect(one.from).toBeGreaterThan(Math.max(...yoke));
+    }
+    // And where the two columns are worked straight across lower down, through the yoke, no room is kept between them: it would be a gap down the yoke.
+    expect(beside.some((one) => !one.apart)).toBe(true);
+  });
+
+  it("is in a sleeve's view only where its underarm goes down beside the stitches taken up, each torn from the body, and the two are not kept apart", () => {
     for (const label of ["Right sleeve", "Left sleeve"]) {
-      const sleeve = chartOf(label);
-      expect(breaksIn(indexRows(sleeve), sleeve, built.stitches)).toEqual([]);
+      const layout = chartOf(label);
+      const { breaks } = tornOn(layout);
+      const held = Math.max(...[...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row));
+      // Either end of the underarm, in the yoke's last row: the sleeve is knitted straight across the two above it.
+      expect(breaks.map(({ from, to, apart }) => ({ from, to, apart }))).toEqual(Array(2).fill({ from: held, to: held, apart: false }));
     }
   });
 
@@ -57,7 +183,7 @@ describe("where the chart is torn apart", () => {
       }
       return { shows, count, leftOf, order: Int32Array.from(shown.sort((a, b) => b - a)) };
     };
-    const breaks = [{ right: 2, left: 5, from: 1, to: 3, between: 8 }];
+    const breaks = [{ right: 2, left: 5, from: 1, to: 3, between: 8, apart: true }];
     const closed = mapWith([1, 2, 5, 6]);
     const plain = columnPlaces(closed, 20);
     const torn = columnPlaces(closed, 20, breaks);
@@ -67,9 +193,11 @@ describe("where the chart is torn apart", () => {
     // With a column between them showing, there is room already.
     const open = mapWith([1, 2, 3, 5, 6]);
     expect(columnPlaces(open, 20, breaks).start).toEqual(columnPlaces(open, 20).start);
+    // Nor where the two are worked straight across in other rows: the torn edges meet.
+    expect(columnPlaces(closed, 20, [{ ...breaks[0], apart: false }]).start).toEqual(plain.start);
   });
 
-  it("pinks the two facing edges, two teeth to a row", () => {
+  it("pinks every torn edge, two teeth to a side", () => {
     const layout = chartOf("Body");
     const scene = sceneOf(layout, built.stitches, counted.rounds);
     expect(scene.breaks.length).toBeGreaterThan(0);
@@ -113,5 +241,10 @@ describe("where the chart is torn apart", () => {
     expect(teeth).toContainEqual([x, y + cell / 2, x + depth, y + (3 * cell) / 4, x, y + cell]);
     const facing = state.left[one.left] + state.width[one.left];
     expect(teeth).toContainEqual([facing, y, facing - depth, y + cell / 4, facing, y + cell / 2]);
+    // And along the bottom of an underarm's cast-on, which a sleeve is picked up out of.
+    const under = underarms.find((id) => layout.cells.has(id))!;
+    const [ux, uy] = [state.left[scene.columnOf[under]], state.top[scene.rowOf[under]] + cell];
+    expect(teeth).toContainEqual([ux, uy, ux + cell / 4, uy - depth, ux + cell / 2, uy]);
+    expect(teeth).toContainEqual([ux + cell / 2, uy, ux + (3 * cell) / 4, uy - depth, ux + cell, uy]);
   });
 });
