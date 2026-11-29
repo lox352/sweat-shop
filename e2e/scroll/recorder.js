@@ -25,30 +25,46 @@
    */
   probe.writes = [];
   const caller = () => (new Error().stack ?? "").split("\n").slice(3, 6).map((line) => line.trim().replace(/^at /, "")).join(" < ");
-  // A glide's writes (see glide.ts) are the page's own smooth scroll, a little a frame.
-  const note = (element, what, value) => {
-    if (probe.recording && element.classList?.contains("chart-scroll")) {
-      probe.writes.push({ t: performance.now(), what, value, from: caller(), glide: element.dataset.gliding !== undefined });
-    }
+  const watched = (element) => probe.recording && element.classList?.contains("chart-scroll");
+  // A glide's writes (see TileView.glideTo) are the page's own smooth scroll, a little a frame - or, from afar, the box put a box short at once.
+  const note = (element, what, value, by) => {
+    probe.writes.push({ t: performance.now(), what, value, by, from: caller(), glide: element.dataset.gliding !== undefined });
   };
-  // The browser's own setters, for the fling below, which is the browser's doing and not the page's.
+  // The browser's own setters, for the fling below, which is the browser's doing and not the page's; and its getters.
   const setters = {};
+  const getters = {};
+  /*
+   * Where the box is scrolled to, read either side of a write to say how
+   * far the write moved it at once, across and down: nothing, set going
+   * smoothly. A write lays the page out to know how far it can go, so
+   * reading here costs nothing more.
+   */
+  const scrolledTo = (element) => [getters.scrollLeft.call(element), getters.scrollTop.call(element)];
+  const movedFrom = (element, was) => {
+    const now = scrolledTo(element);
+    return [now[0] - was[0], now[1] - was[1]];
+  };
   for (const name of ["scrollLeft", "scrollTop"]) {
     const own = Object.getOwnPropertyDescriptor(Element.prototype, name);
     setters[name] = own.set;
+    getters[name] = own.get;
     Object.defineProperty(Element.prototype, name, {
       ...own,
       set(value) {
-        note(this, name, value);
+        if (!watched(this)) return own.set.call(this, value);
+        const was = scrolledTo(this);
         own.set.call(this, value);
+        note(this, name, value, movedFrom(this, was));
       },
     });
   }
   for (const name of ["scrollTo", "scrollBy"]) {
     const own = Element.prototype[name];
     Element.prototype[name] = function (...args) {
-      note(this, name, JSON.stringify(args));
-      return own.apply(this, args);
+      if (!watched(this)) return own.apply(this, args);
+      const was = scrolledTo(this);
+      own.apply(this, args);
+      note(this, name, JSON.stringify(args), movedFrom(this, was));
     };
   }
 

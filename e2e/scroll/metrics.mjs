@@ -7,7 +7,9 @@
  * - Motion: each frame, how far the stitches followed moved on screen - the
  *   median of them, so one column opening beside a stitch does not count -
  *   and how much of that the box's scroll does not account for: lines
- *   easing open or closed, the layer sliding, or a jump.
+ *   easing open or closed, the layer sliding, or a jump. Only of stitches
+ *   to be seen: one the scroll took out of the box is not seen to go any
+ *   other way.
  * - Jumps: a frame where what is on screen moves by more than the frames
  *   either side of it lead you to expect, all at once.
  * - Jitter: frame-to-frame wobble in that motion, while it should be smooth.
@@ -52,12 +54,34 @@ const periodOf = (dts) => {
   return plausible.length ? median(plausible) : 16.7;
 };
 
+/** The scrolls the page set itself between one frame's sample and the next, but a glide's: see `measure`. */
+const setBetween = (writes, was, now) => writes.filter((w) => !w.glide && w.t > (was.ts ?? was.t) && w.t <= (now.ts ?? now.t + 1));
+
+/** Whether any of a cell `size` a side, its corner at `x`, `y` on screen, is in a frame's box - what of the box is in the window. */
+const inBox = (frame, x, y, size) => {
+  const { left, top, width, height } = frame.box;
+  return x + size > Math.max(left, 0) && x < Math.min(left + width, frame.vw ?? Infinity) && y + size > Math.max(top, 0) && y < Math.min(top + height, frame.vh ?? Infinity);
+};
+
 /**
  * Each frame's motion on screen: the median, over the stitches followed in
  * both it and the frame before, of how far each moved; and of that, how far
  * the box's own scroll did not move it.
+ *
+ * Only the stitches to be seen. One that is out of the box, and would be
+ * had it gone just as far as the box was scrolled, has gone with the
+ * scroll: where it has got to beyond that, no one sees. The knitting gone
+ * on to a round that begins the far side of the chart, the box is put
+ * there at once (see TileView.glideTo), every line laid out as it shows
+ * there - and the stitches followed, thousands of pixels off by then, are
+ * hundreds further on than the scroll put them, with not one thing in the
+ * box seen to have moved by it. A stitch pushed out of the box with no
+ * scroll to take it is still counted, where the scroll alone would have it
+ * being in the box; and so is one moved by a scroll the page set itself,
+ * which should move nothing (see `measure`): where it would be is reckoned
+ * without that.
  */
-export const motionOf = (frames) => {
+export const motionOf = (frames, writes = []) => {
   const out = [];
   for (let i = 1; i < frames.length; i++) {
     const was = frames[i - 1];
@@ -67,6 +91,11 @@ export const motionOf = (frames) => {
       out.push(undefined);
       continue;
     }
+    // The box's own scroll, and the box itself moving with the page's: both move what is in it, and neither is the chart's doing.
+    const scrollX = now.s.scroll.left - was.s.scroll.left - (now.box.left - was.box.left);
+    const scrollY = now.s.scroll.top - was.s.scroll.top - (now.box.top - was.box.top);
+    // And of that, how far the page set it at once.
+    const set = setBetween(writes, was, now).reduce(([x, y], w) => [x + (w.by?.[0] ?? 0), y + (w.by?.[1] ?? 0)], [0, 0]);
     const before = new Map(was.a.filter((a) => a[1] !== null).map((a) => [a[0], a]));
     const dxs = [];
     const dys = [];
@@ -74,12 +103,10 @@ export const motionOf = (frames) => {
       if (a[1] === null) continue;
       const b = before.get(a[0]);
       if (!b) continue;
+      if (!inBox(now, a[1], a[2], a[3]) && !inBox(now, b[1] - (scrollX - set[0]), b[2] - (scrollY - set[1]), b[3])) continue;
       dxs.push(a[1] - b[1]);
       dys.push(a[2] - b[2]);
     }
-    // The box's own scroll, and the box itself moving with the page's: both move what is in it, and neither is the chart's doing.
-    const scrollX = now.s.scroll.left - was.s.scroll.left - (now.box.left - was.box.left);
-    const scrollY = now.s.scroll.top - was.s.scroll.top - (now.box.top - was.box.top);
     if (dxs.length === 0) {
       out.push({ i, dx: NaN, dy: NaN, scrollX, scrollY, ux: NaN, uy: NaN, n: 0 });
       continue;
@@ -132,11 +159,11 @@ export const gesturesOf = (marks = []) => {
   const spans = [];
   let open;
   for (const { t, what } of marks) {
-    if (/^(swipe|wheel|trackpad|pinch|touch pinch)/.test(what)) open = { from: t, flung: /^swipe/.test(what) && !/no fling/.test(what) };
-    else if (open && (what === "fling done" || (what === "lifted" && !open.flung) || / done$/.test(what))) {
+    // Its end first: a wheel's is "wheel done", which would else be taken for another begun.
+    if (open && (what === "fling done" || (what === "lifted" && !open.flung) || / done$/.test(what))) {
       spans.push([open.from, t]);
       open = undefined;
-    }
+    } else if (/^(swipe|wheel|trackpad|pinch|touch pinch)/.test(what)) open = { from: t, flung: /^swipe/.test(what) && !/no fling/.test(what) };
   }
   if (open) spans.push([open.from, Infinity]);
   return spans;
@@ -240,7 +267,8 @@ export const measure = (recording, { allow = 24 } = {}) => {
   /** A frame whose sample is of the frame as it was drawn: taken soon after it, and before the chart was changed again. */
   const asDrawn = (f) => (f.ts ?? f.t) - f.t <= period * 1.5 && !f.after;
 
-  const motion = motionOf(frames);
+  const writes = recording.writes ?? [];
+  const motion = motionOf(frames, writes);
   /*
    * What the scroll does not account for, as a speed: pixels a frame of the
    * display's. A frame that comes late shows lines easing on by as much
@@ -266,14 +294,14 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * not, but a little each frame, much as the frame before did: measured
    * against the mean of the frames either side, an easing hardly counts.
    */
-  const writes = recording.writes ?? [];
   /*
-   * The scroll writes in a frame, but a glide's (see glide.ts): those are the
-   * page's own smooth scroll, a little a frame, and move what is on screen
-   * as any scroll does - what the scroll does not account for is measured
-   * as it is for a finger's.
+   * The scroll writes in a frame, but a glide's (see TileView.glideTo):
+   * those are the page's own smooth scroll, a little a frame - or the box
+   * put a box short of a stitch far off, at once - and move what is on
+   * screen as any scroll does: what the scroll does not account for is
+   * measured as it is for a finger's.
    */
-  const writesIn = (k) => writes.filter((w) => !w.glide && w.t > (frames[k - 1].ts ?? frames[k - 1].t) && w.t <= (frames[k].ts ?? frames[k].t + 1));
+  const writesIn = (k) => setBetween(writes, frames[k - 1], frames[k]);
   // A frame whose scroll the page set, whose unexplained motion is the scroll's undoing (see fitSheet), and one zoomed in.
   const set = motion.map((m) => (m ? writesIn(m.i).length > 0 : false));
   const zoomed = motion.map((m) => (m ? frames[m.i].s.cell !== frames[m.i - 1].s.cell || frames[m.i].scaled || frames[m.i - 1].scaled : false));

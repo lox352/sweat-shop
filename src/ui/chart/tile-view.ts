@@ -109,12 +109,12 @@ export interface TileContent {
   margin: number;
   /** Close up the rows and columns the box has no need of where it is: see place. */
   collapse?: boolean;
-  /** The stitch to be worked next: outlined, and held still when lines move. */
+  /** The stitch to be worked next: outlined, and kept where it is while the box changes size round it (see keepStill). */
   follow?: number;
   /**
    * Or, where the chart is looked around and not knitted, the stitch to be
    * worked next only outlined: where the knitting has got to, said on the
-   * chart, but nothing held still for it and nothing scrolled to it.
+   * chart, but nothing kept still for it and nothing scrolled to it.
    */
   mark?: number;
   /** The stitch to put on hold next, where that is what is to be done: marked by its bracket, painted in another colour, and nothing outlined. See PaintState.holding. */
@@ -1728,7 +1728,7 @@ export class TileView {
       const easing = axis.moving;
       // Half as far while lines ease, made again every frame.
       const reach = easing ? size / 2 : size;
-      // Still good: the same lines, held the same, and the box well inside the stretch sampled, or that stretch reaching the end.
+      // Still good: the same lines, put by the same place, and the box well inside the stretch sampled, or that stretch reaching the end.
       if (made && !made.easing && made.key === key && (at - made.from >= reach / 2 || made.from <= lowest) && (made.to - at >= reach / 2 || made.to >= highest)) continue;
       const from = Math.max(lowest, at - reach);
       const to = Math.min(highest, at + reach);

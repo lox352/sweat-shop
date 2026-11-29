@@ -216,17 +216,6 @@ export const scenarios = {
   },
   "trackpad up and across": {
     input: "wheel",
-    /*
-     * Known: while the box keeps moving, the sheet keeps the size it had at
-     * rest, so once many columns have opened a scroll across moves the chart
-     * further than the fingers (see TileView.slideAcross) - up to two and a
-     * half times, here - until the box rests and the sheet takes the chart's
-     * width. Its slips, lurches, jitter and shake are measured and reported, but
-     * how many there are turns on when the wheel's events fall between
-     * frames, which differs from one machine to the next: they are not held
-     * to a number until it is fixed. Everything else is.
-     */
-    known: { slips: Infinity, lurches: Infinity, jitter: Infinity, shake: Infinity },
     setup: (page) => open(page, { choices: eachYearOnce }),
     act: async (page) => {
       await trackpad(page, { dy: -1400 });
@@ -237,8 +226,6 @@ export const scenarios = {
   },
   "wheel up the chart": {
     input: "wheel",
-    // As for the trackpad: see there.
-    known: { slips: Infinity, lurches: Infinity, jitter: Infinity, shake: Infinity },
     setup: (page) => open(page, { choices: hamefarin }),
     act: async (page) => {
       await wheelNotches(page, { notches: -12, step: 100, gap: 60 });
@@ -392,14 +379,8 @@ export const scenarios = {
     },
   },
   "fling up the raglan, its markers going by": {
+    // From the neck, a few dozen columns wide, down into a yoke of hundreds.
     input: "touch",
-    /*
-     * From the neck, a few dozen columns wide, down into a yoke of hundreds:
-     * while the box moves the sheet keeps the size it had at rest (see
-     * TileView.fitSheet), and so the scrollbars, which a phone hides, say
-     * less of where the box is than elsewhere.
-     */
-    known: { scrollbars: 0.25 },
     setup: async (page) => {
       await open(page, { choices: klee });
       await toCorner(page, { bottom: false });
