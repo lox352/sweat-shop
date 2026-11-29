@@ -14,7 +14,7 @@ import { scrollAcross, scrollsFromRight } from "./scroll-corner";
 import { type ColumnMap, LiveColumns, type RowMap, everyColumn, everyRow, mapOf, rowsWithin } from "./column-window";
 import type { Palette } from "../../reading/palette";
 import { type Course, type Places, absorb, blockNear, boxAt, middleLine, placeOf, scrollFor, universalOf } from "./scroll-model";
-import { farOff as glideFarOff, glideTime, hermite } from "./glide";
+import { farOff as glideFarOff, glideTime, hermite, least as glideLeast } from "./glide";
 import { onScrollModes, scrollModes, showScrollPanel } from "./scroll-modes";
 import { columnPlaces, rowPlaces } from "./line-places";
 import { type Along, type Box, type Place, PlaceChart, type Span, boxFor, coordOf, dragged, placeFor, placeUnder } from "./place";
@@ -474,6 +474,20 @@ class Axis {
 }
 
 /**
+ * Scrolled by place (see place): the chart as places on it are worked out,
+ * the place under the box, and what the box was when the place was last
+ * brought up to date with it. See TileView's placed.
+ */
+interface Placed {
+  chart: PlaceChart;
+  scene: ChartScene;
+  at: Place;
+  scroll?: { left: number; top: number };
+  box?: Box;
+  slack?: { x: number; y: number };
+}
+
+/**
  * What the scroll harness (e2e/scroll) reads of a view, each frame: see
  * TileView.probe. A page opts in by setting `window.__chartViews` to an
  * array before it loads; then every view puts itself in it while it lives.
@@ -590,6 +604,10 @@ export class TileView {
     time: number;
     last: number;
     frame: number;
+    /** Scrolled by place, setting off from afar: how many frames on it is put a box short of there (see glideByPlace). */
+    wait?: number;
+    /** Scrolled by place: how far the place has been dragged that the box's scroll has yet to take (see glideFrameByPlace). */
+    owed?: { x: number; y: number };
   };
   /** The chart opened out, each way, at the cell size it was made for: see glideTo. */
   private opened?: { cell: number; scene: ChartScene; columns: Places; rows: Places };
@@ -598,9 +616,11 @@ export class TileView {
    * it are worked out; the place under the box; and the box's scroll and its
    * spans when the place was last brought up to date with them - no scroll
    * while the box has been put somewhere by the page, and its scroll is to be
-   * taken as it is found rather than as a drag from where it was.
+   * taken as it is found rather than as a drag from where it was. And the
+   * slack: what of a pixel, each way, the scroll stood off from where the
+   * place puts the box when it last came to rest (see takeSlack).
    */
-  private placed?: { chart: PlaceChart; scene: ChartScene; at: Place; scroll?: { left: number; top: number }; box?: Box };
+  private placed?: Placed;
 
   private hud?: Hud;
   /** How far past the box tiles were last painted, each side: see paintTiles. */
@@ -891,7 +911,7 @@ export class TileView {
     this.rows.reset(rowPlaces(this.rowMap, content.cell));
     this.anchorColumns();
     this.placed = undefined;
-    if (this.placing) this.settlePlace(true);
+    if (this.placing) this.settlePlace();
     else if (content.collapse) this.settle(true);
     this.version++;
   }
@@ -1025,7 +1045,26 @@ export class TileView {
     const since = placed.scroll ? scroll - (across ? placed.scroll.left : placed.scroll.top) : 0;
     const furthest = total + span.far - span.size;
     if (since !== 0 && furthest > 2 - span.near) shows = Math.min(furthest, Math.max(-span.near, shows + since));
-    return onSheet - shows;
+    return onSheet - shows - (across ? (placed.slack?.x ?? 0) : (placed.slack?.y ?? 0));
+  }
+
+  /**
+   * Scrolled by place, at rest: what of a pixel the box's scroll stands off
+   * from where the place puts the box - a scroll is set only to the screen's
+   * own pixels, and a drag across lines closed up costs a part of one (see
+   * place's fold) - is taken as slack, the layer put as if the scroll did not
+   * stand off at all. So at rest the layer lies at the sheet's corner, and
+   * the place is left exactly as it was: moved to make the part of a pixel
+   * up, it was a little further on at every rest, and a way there and back
+   * with rests on it ended short of where it began. Not a whole pixel or
+   * more, which is a scroll the box did not take: the layer stays where the
+   * place puts it.
+   */
+  private takeSlack(placed: Placed) {
+    const scroll = placed.scroll ?? this.scrolledTo();
+    placed.slack = undefined;
+    const off = { x: this.slideByPlace(this.columns.places, scroll.left, true), y: this.slideByPlace(this.rows.places, scroll.top, false) };
+    placed.slack = { x: Math.abs(off.x) < 1 ? off.x : 0, y: Math.abs(off.y) < 1 ? off.y : 0 };
   }
 
   /** The scrolls at which the layer, slid by place, begins or stops going with the box: where the box comes to an edge of the chart. For the browser's keyframes: see slideWithScroll. */
@@ -1046,29 +1085,32 @@ export class TileView {
    * Scrolled by place: the place brought up to date with the box's scroll -
    * dragged as far as the scroll has gone since (see dragged) - and the lines
    * with the place, those the box shows from it sent for (see
-   * PlaceChart.screen). `fresh` lays them out at once. Says which changed,
-   * and whether the place went further than the box is long, when easing the
-   * lines would only sweep them across it.
+   * PlaceChart.screen), or laid out at once on a new chart. Says which
+   * changed, and whether the place went further than the box is long, when
+   * easing the lines would only sweep them across it.
    */
-  private settlePlace(fresh: boolean): { columns: boolean; rows: boolean; far: boolean } {
+  private settlePlace(): { columns: boolean; rows: boolean; far: boolean } {
     const content = this.content!;
     const box = this.placeBox();
     const scroll = this.scrolledTo();
     let placed = this.placed;
+    let fresh = false;
     if (!placed || placed.scene !== content.scene) {
-      // A new chart: at the corner the box is scrolled from, until it is sent somewhere.
+      // A new chart: at the corner the box is scrolled from - or wherever along it the box already stands (see placeAtScroll) - until it is sent somewhere.
       const { columns, rows } = content.scene.layout;
       const corner: Place = { column: box.across.home ? { line: 0, part: 1 } : { line: columns + 1, part: 0 }, row: { line: rows + 1, part: 0 } };
       placed = this.placed = { chart: new PlaceChart(content.scene), scene: content.scene, at: corner };
+      if (scroll.left !== 0 || scroll.top !== 0) placed.at = this.placeAtScroll(placed, box, scroll);
       fresh = true;
     }
     let far = false;
     const was = placed.box;
-    if (!fresh && was && was.cell === box.cell && (was.across.size !== box.across.size || was.down.size !== box.down.size)) {
+    if (was && was.cell === box.cell && (was.across.size !== box.across.size || was.down.size !== box.down.size)) {
       // The box another size, showing what it showed from where it was: the place is whatever is now where it stands.
       const view = this.showing(true);
       placed.at = { column: placeUnder(this.columns.target, view.x, box.across), row: placeUnder(this.rows.target, view.y, box.down) };
-    } else if (!fresh && placed.scroll) {
+      placed.slack = undefined;
+    } else if (placed.scroll) {
       const [dx, dy] = [scroll.left - placed.scroll.left, scroll.top - placed.scroll.top];
       if (dx !== 0 || dy !== 0) placed.at = dragged(placed.chart, box, placed.at, dx, dy);
       far = Math.abs(dx) > box.across.size || Math.abs(dy) > box.down.size;
@@ -1092,6 +1134,29 @@ export class TileView {
   }
 
   /**
+   * Scrolled by place: the place of a box found already scrolled along its
+   * sheet, a view made anew under it - taken as at rest there, the sheet the
+   * chart's size and the layer at its corner. Found by going round: the
+   * lines that show from a place decide how far along them the box is, as
+   * far as it is scrolled from the corner it is scrolled from, and so the
+   * place under it.
+   */
+  private placeAtScroll(placed: Placed, box: Box, scroll: { left: number; top: number }): Place {
+    let at = placed.at;
+    for (let round = 0; round < 12; round++) {
+      const screen = placed.chart.screen(at.column.line, at.row.line, box);
+      const { across, down } = box;
+      // Where the box shows the chart from: scrolled from the right, as far short of the furthest it goes as it is scrolled.
+      const x = across.home ? screen.across.start[0] + across.far - across.size + scroll.left : scroll.left - across.near;
+      const next: Place = { column: placeUnder(screen.across, x, across), row: placeUnder(screen.down, scroll.top - down.near, down) };
+      const settled = next.column.line === at.column.line && next.row.line === at.row.line;
+      at = next;
+      if (settled) break;
+    }
+    return at;
+  }
+
+  /**
    * Scrolled by place: the box put, at once, where the point `point` of the
    * chart stands `inBox` - a stitch gone straight to, the point a zoom was
    * about - with the lines it shows there laid out and the sheet the chart's
@@ -1101,22 +1166,26 @@ export class TileView {
   private putPlace(point: Place, inBox: { x: number; y: number }): { x: number; y: number } {
     const content = this.content!;
     const box = this.placeBox();
-    if (!this.placed || this.placed.scene !== content.scene) this.settlePlace(true);
+    if (!this.placed || this.placed.scene !== content.scene) this.settlePlace();
     const placed = this.placed!;
     placed.at = placeFor(placed.chart, box, point, inBox);
     placed.scroll = undefined;
+    placed.slack = undefined;
     placed.box = box;
     const screen = placed.chart.screen(placed.at.column.line, placed.at.row.line, box);
     this.columnMap = screen.columns;
     this.rowMap = screen.rows;
+    const was = { across: this.columns.places, down: this.rows.places };
     this.columns.reset(screen.across);
     this.rows.reset(screen.down);
+    // Only the tiles whose lines are put elsewhere are painted again: those painted ahead for a glide from afar, the lines there as they were, are kept (see warm).
+    this.movedOn(was.across, this.columns.places, true);
+    this.movedOn(was.down, this.rows.places, false);
     const size = this.size();
     this.sheet.style.width = `${size.width}px`;
     this.sheet.style.height = `${size.height}px`;
     for (const axis of [this.columns, this.rows]) axis.shift = axis.targetShift = 0;
     this.shiftLayer(0, 0);
-    this.version++;
     this.onMove?.();
     this.schedule();
     return { x: coordOf(screen.across, point.column, box.across), y: coordOf(screen.down, point.row, box.down) };
@@ -1131,6 +1200,7 @@ export class TileView {
   private scrollAnother() {
     const content = this.content;
     if (!content?.collapse) return;
+    this.stopGlide();
     if (scrollModes.scroll !== "place") {
       this.reset(content);
       return;
@@ -1621,7 +1691,9 @@ export class TileView {
        * then: a stitch or a point held to let go of, or the sheet. A finger
        * still down looks again itself when it lifts.
        */
-      const owed = shifted || width !== wanted.width || height !== wanted.height || this.target !== undefined || this.point;
+      // Scrolled by place, a part of a pixel too: it is taken up at rest (see takeSlack).
+      const slack = this.placing && (this.columns.shift !== 0 || this.rows.shift !== 0);
+      const owed = shifted || slack || width !== wanted.width || height !== wanted.height || this.target !== undefined || this.point;
       if (!this.touching && owed) this.schedule();
       return false;
     }
@@ -1629,7 +1701,15 @@ export class TileView {
     this.stillFor = undefined;
     this.aimed = undefined;
     this.point = undefined;
-    if (!shifted && width === wanted.width && height === wanted.height) return false;
+    const placed = this.placing ? this.placed : undefined;
+    if (!shifted && width === wanted.width && height === wanted.height) {
+      if (placed && (this.columns.shift !== 0 || this.rows.shift !== 0)) {
+        this.takeSlack(placed);
+        // Looked at once more: what could not be taken up is the scroll's to make.
+        this.schedule();
+      }
+      return false;
+    }
     /*
      * Read before the sheet shrinks, which may cut the box's scroll back to
      * fit. Scrolled from its right-hand edge, the box keeps its place as the
@@ -1652,11 +1732,21 @@ export class TileView {
     style.height = `${wanted.height}px`;
     const x = this.columns.rebase(keepColumns);
     const y = this.rows.rebase(keepRows);
+    /*
+     * Scrolled by place: the same place, at the scroll the box is about to
+     * have - said before the layer is put, which is put for every scroll
+     * round about (see slideWithScroll): made for the scroll as it was, the
+     * layer stood, for the frame until it was put again, as far from where
+     * it goes as the scroll had been moved.
+     */
+    if (placed) placed.scroll = { left: Math.abs(x) >= 0.5 ? left - x : left, top: Math.abs(y) >= 0.5 ? top - y : top };
     this.shiftLayer(0, 0);
     if (Math.abs(x) >= 0.5) this.scroller.scrollLeft = left - x;
-    if (this.placing ? Math.abs(y) >= 0.5 : y) this.scroller.scrollTop = top - y;
-    // Scrolled by place: the same place, at the scroll the box now has.
-    if (this.placed) this.placed.scroll = this.scrolledTo();
+    if (placed ? Math.abs(y) >= 0.5 : y) this.scroller.scrollTop = top - y;
+    if (placed) {
+      placed.scroll = this.scrolledTo();
+      this.takeSlack(placed);
+    }
     return shifted;
   }
 
@@ -1675,7 +1765,7 @@ export class TileView {
     let settled = false;
     const sheetWas = `${this.sheet.style.width}|${this.sheet.style.height}|${this.sheet.offsetLeft}`;
     if (this.placing) {
-      const changed = this.settlePlace(false);
+      const changed = this.settlePlace();
       settled = changed.columns || changed.rows;
       const now = changed.far || this.cost > budget || reducedMotion();
       for (const [axis, across, sent] of [[this.columns, true, changed.columns], [this.rows, false, changed.rows]] as const) {
@@ -2566,11 +2656,11 @@ export class TileView {
   glideTo(id: number, inBox: { x: number; y: number }, smooth = true) {
     const content = this.content;
     if (!content?.collapse || !content.scene.rowOf[id]) return;
-    this.stopGlide();
     if (this.placing) {
       this.glideByPlace(id, inBox, smooth);
       return;
     }
+    this.stopGlide();
     const open = this.openLines();
     const view = this.showing();
     const now = performance.now();
@@ -2591,43 +2681,94 @@ export class TileView {
    * Scrolled by place, the stitch `id` glided to `inBox`, or put there at
    * once: the place dragged, frame by frame, by some of how far the stitch
    * has yet to go on screen, with the lines as they are that frame - so what
-   * opens on the way is taken in as it opens - and the layer put for it, the
-   * box's own scroll left alone until rest, when the sheet takes the chart's
-   * size and the scroll what the layer moved (see fitSheet). Sent by the
-   * box's scroll, columns opening on the way between the place and the
-   * chart's right-hand edge carried that edge past the end of the sheet,
-   * where the scroll could not follow until rest, and the stitch came to
-   * rest as far short of where it goes. Further than a box and a half off,
-   * it is put a box short at once, and glides in from there: see setOff, in
-   * glide.
+   * opens on the way is taken in as it opens - and the box's scroll sent
+   * after it as far as the sheet lets it go, the layer making up the rest
+   * until the sheet takes the chart's size, at rest (see fitSheet). It is
+   * the place that is sent, never the scroll: sent by the box's scroll,
+   * columns opening on the way between the place and the chart's right-hand
+   * edge carried that edge past the end of the sheet, where the scroll could
+   * not follow until rest, and the stitch came to rest as far short of
+   * where it goes. Further than a box and a half off,
+   * it is put a box short at once - the lines laid out as they show there,
+   * and the box scrolled there - in the frame after the one the tap is seen
+   * in, and glides in from there: see setOff and waiting, in glide. Sent
+   * again to the same stitch on the way, it goes on as it was going.
    */
   private glideByPlace(id: number, within: { x: number; y: number }, smooth: boolean) {
     const { scene } = this.content!;
     // Down the box, where it goes is counted as for a jump (see jumpTo): from the sheet's own top.
     const inBox = { x: within.x, y: within.y + this.sheet.offsetTop };
-    const point: Place = { column: { line: scene.columnOf[id], part: 0 }, row: { line: scene.rowOf[id], part: 0 } };
-    this.target = undefined;
-    this.stillFor = undefined;
-    if (!this.placed || this.placed.scene !== scene) this.settlePlace(true);
-    const placed = this.placed!;
-    if (!smooth) {
-      const at = this.putPlace(point, inBox);
-      this.scroller.scrollLeft = this.sheet.offsetLeft + at.x - inBox.x;
-      this.scroller.scrollTop = this.sheet.offsetTop + at.y - inBox.y;
+    if (smooth && this.glide?.id === id) {
+      // On its way there already, and sent again - the box another size, for the panel below it: it goes on from where it has got to, as fast as it was going, to where the stitch now goes.
+      this.glide.inBox = inBox;
+      // Said on the box still: the page, stopping a glide of its own before it sends this, says otherwise.
+      this.scroller.dataset.gliding = "";
       return;
     }
     const now = performance.now();
-    const box = placed.box ?? this.placeBox();
-    let away = this.awayFrom(point, inBox);
-    const short = (by: number, size: number) => (Math.abs(by) > size * glideFarOff ? by - Math.sign(by) * size : 0);
-    const [jx, jy] = [short(away.x, box.across.size), short(away.y, box.down.size)];
-    if (jx !== 0 || jy !== 0) {
-      placed.at = dragged(placed.chart, box, placed.at, jx, jy);
-      away = { x: away.x - jx, y: away.y - jy };
+    /*
+     * On its way to another stitch - the knitting gone on a stitch before
+     * the box has caught up - it goes on from where it has got to, as fast
+     * as the box was going and for as long as it had left, as the page's own
+     * glide does (see Glide.to): set off again from a standstill at every
+     * stitch, it went in fits and starts. A stitch gliding in the box goes
+     * the other way from the box under it.
+     */
+    const going = smooth ? this.glide : undefined;
+    const speed = going ? { x: going.anchor.x === undefined ? going.speed.x : -going.speed.x, y: going.anchor.y === undefined ? going.speed.y : -going.speed.y } : { x: 0, y: 0 };
+    this.stopGlide();
+    this.target = undefined;
+    this.stillFor = undefined;
+    if (!this.placed || this.placed.scene !== scene) this.settlePlace();
+    const point = this.pointOf(id);
+    if (!smooth) {
+      this.putInBox(point, inBox);
+      return;
     }
-    this.glide = { id, inBox, at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, anchor: {}, start: now, time: glideTime(Math.hypot(away.x, away.y)), last: now, frame: 0 };
+    const away = this.awayFrom(point, inBox);
+    const wait = this.farOff(away) ? 2 : 0;
+    const time = going && !going.wait ? Math.max(glideLeast, going.time - (now - going.start)) : glideTime(Math.hypot(away.x, away.y));
+    this.glide = { id, inBox, at: { x: 0, y: 0 }, speed, anchor: {}, start: now, time, last: now, frame: 0, wait };
     this.scroller.dataset.gliding = "";
-    this.glideFrameByPlace(now);
+    if (wait) this.glide.frame = requestAnimationFrame(this.glideFrameByPlace);
+    else this.glideFrameByPlace(now);
+  }
+
+  /** The stitch `id` as a point of the chart: the corner of its cell that places are counted from. */
+  private pointOf(id: number): Place {
+    const { scene } = this.content!;
+    return { column: { line: scene.columnOf[id], part: 0 }, row: { line: scene.rowOf[id], part: 0 } };
+  }
+
+  /** Scrolled by place: the box put at once where a point of the chart stands `inBox` (see putPlace), and scrolled there. */
+  private putInBox(point: Place, inBox: { x: number; y: number }) {
+    const at = this.putPlace(point, inBox);
+    this.scroller.scrollLeft = this.sheet.offsetLeft + at.x - inBox.x;
+    this.scroller.scrollTop = this.sheet.offsetTop + at.y - inBox.y;
+  }
+
+  /** Whether the box has further to go, either way, than a glide goes all the way: see setOff, in glide. */
+  private farOff(away: { x: number; y: number }): boolean {
+    const box = this.placed?.box ?? this.placeBox();
+    return Math.abs(away.x) > box.across.size * glideFarOff || Math.abs(away.y) > box.down.size * glideFarOff;
+  }
+
+  /**
+   * Scrolled by place, a glide setting off from afar: the box put, at once,
+   * a box short of where the point goes each way it is far off, and left
+   * where it is the other way. Says how far it then has to go.
+   */
+  private setOffByPlace(point: Place, inBox: { x: number; y: number }): { x: number; y: number } {
+    const away = this.awayFrom(point, inBox);
+    if (!this.farOff(away)) return away;
+    const box = this.placed?.box ?? this.placeBox();
+    const view = this.showing();
+    const spot = (far: number, size: number, goes: number, drawn: number) => (Math.abs(far) > size * glideFarOff ? goes + Math.sign(far) * size : drawn);
+    this.putInBox(point, {
+      x: spot(away.x, box.across.size, inBox.x, coordOf(this.columns.places, point.column, box.across) - view.x),
+      y: spot(away.y, box.down.size, inBox.y, coordOf(this.rows.places, point.row, box.down) - view.y),
+    });
+    return this.awayFrom(point, inBox);
   }
 
   /** Scrolled by place: how far the box has yet to go, across and down, for a point of the chart to stand `inBox` - or as near there as the box can be put - with the lines as they are drawn now. */
@@ -2646,6 +2787,18 @@ export class TileView {
   private readonly glideFrameByPlace = (now: number) => {
     const glide = this.glide;
     if (!glide || !this.content) return;
+    if (glide.wait) {
+      if (--glide.wait > 0) {
+        glide.frame = requestAnimationFrame(this.glideFrameByPlace);
+        return;
+      }
+      if (!this.placing || !this.placed) return this.stopGlide();
+      const left = this.setOffByPlace(this.pointOf(glide.id), glide.inBox);
+      // From a standstill there, however it was going before.
+      glide.speed = { x: 0, y: 0 };
+      glide.start = glide.last = now;
+      glide.time = glideTime(Math.hypot(left.x, left.y));
+    }
     if (this.frame) {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
@@ -2655,22 +2808,78 @@ export class TileView {
     this.update();
     const placed = this.placed;
     if (!placed?.box || !this.placing) return this.stopGlide();
-    const { scene } = this.content;
-    const point: Place = { column: { line: scene.columnOf[glide.id], part: 0 }, row: { line: scene.rowOf[glide.id], part: 0 } };
+    const point = this.pointOf(glide.id);
     const away = this.awayFrom(point, glide.inBox);
     const dt = Math.max(0, now - glide.last);
     glide.last = now;
-    const left = Math.max(120, glide.time - (now - glide.start));
-    const [mx, sx] = hermite(0, glide.speed.x, away.x, left, dt);
-    const [my, sy] = hermite(0, glide.speed.y, away.y, left, dt);
-    glide.speed = { x: sx, y: sy };
-    if (mx !== 0 || my !== 0) placed.at = dragged(placed.chart, placed.box, placed.at, mx, my);
+    const left = Math.max(glideLeast, glide.time - (now - glide.start));
+    const view = this.showing();
+    const by = { x: 0, y: 0 };
+    let there = true;
+    for (const [axis, places, at, span, size] of [
+      ["x", this.columns.places, point.column, placed.box.across, view.width],
+      ["y", this.rows.places, point.row, placed.box.down, view.height],
+    ] as const) {
+      /*
+       * Out of the box this way, the box is carried towards where the stitch
+       * goes. In it, the stitch is: it glides to its place, as fast as it
+       * was coming, and each frame the place is dragged by however far the
+       * stitch is drawn from where it has got to - so that what opens and
+       * closes on the way moves what is round the stitch, and the stitch
+       * goes straight there. Never back out: once in, it is what glides.
+       */
+      const drawn = coordOf(places, at, span) - view[axis];
+      if (glide.anchor[axis] === undefined && drawn > -placed.box.cell && drawn < size) {
+        glide.anchor[axis] = drawn;
+        glide.speed[axis] = -glide.speed[axis];
+      }
+      const anchor = glide.anchor[axis];
+      if (anchor !== undefined) {
+        // Where it goes, as near as the box can be put: where it is drawn, less how far the box has yet to go.
+        const goes = drawn - away[axis];
+        const [moved, speed] = hermite(0, glide.speed[axis], goes - anchor, left, dt);
+        glide.speed[axis] = speed;
+        glide.anchor[axis] = anchor + moved;
+        by[axis] = drawn - (anchor + moved);
+        if (Math.abs(goes - anchor - moved) > 0.5 || Math.abs(speed) > 0.01) there = false;
+        continue;
+      }
+      const [moved, speed] = hermite(0, glide.speed[axis], away[axis], left, dt);
+      glide.speed[axis] = speed;
+      by[axis] = moved;
+      if (Math.abs(away[axis] - moved) > 0.5 || Math.abs(speed) > 0.01) there = false;
+    }
+    if (by.x !== 0 || by.y !== 0) placed.at = dragged(placed.chart, placed.box, placed.at, by.x, by.y);
+    /*
+     * And the box's scroll as far as the place was dragged, so that the
+     * scrollbars say where the box is on its way, and a glide stopped part
+     * way leaves the box where its scroll says. What the scroll does not
+     * take - held at the sheet's end, or the part of a pixel it is not set
+     * by - the layer makes up (see slideByPlace), and the scroll is owed,
+     * to take when it can. Only as far as the place was dragged, never by
+     * what the layer is moved for: while lines ease open the sheet is ahead
+     * of them, the layer moved to make up for it, and the scroll sent after
+     * that wandered along the sheet with nothing on screen moving. The
+     * place is said to be at the scroll set, or it would be dragged on by
+     * it.
+     */
+    const owed = (glide.owed ??= { x: 0, y: 0 });
+    owed.x += by.x;
+    owed.y += by.y;
+    if (Math.abs(owed.x) >= 0.5 || Math.abs(owed.y) >= 0.5) {
+      const was = this.scrolledTo();
+      if (Math.abs(owed.x) >= 0.5) this.scroller.scrollLeft = was.left + owed.x;
+      if (Math.abs(owed.y) >= 0.5) this.scroller.scrollTop = was.top + owed.y;
+      const set = this.scrolledTo();
+      owed.x -= set.left - was.left;
+      owed.y -= set.top - was.top;
+      placed.scroll = set;
+    }
     this.columns.follow();
     this.rows.follow();
     const [px, py] = this.onPixels(this.columns.shift, this.rows.shift);
     this.shiftLayer(px, py);
     this.onMove?.(true);
-    const there = Math.abs(away.x - mx) <= 0.5 && Math.abs(away.y - my) <= 0.5 && Math.abs(sx) <= 0.01 && Math.abs(sy) <= 0.01;
     // There, and the lines come to rest, which may yet carry the stitch on; or, whatever happens, a few seconds on.
     if ((there && !this.columns.moving && !this.rows.moving) || now - glide.start >= glide.time + 3000) {
       this.stopGlide();
