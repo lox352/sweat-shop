@@ -12,11 +12,11 @@ import type { MarkerLine, MarkerRow } from "../../reading/view";
  * what is on screen, whatever the size of the sweater, where the chart drawn
  * whole as vectors costs the whole chart every time anything about it changes.
  *
- * Nothing here assumes a column is where its layout put it. Each column's
- * left edge and width come in with the state, so the same painting serves a
- * chart with every column showing and one with the columns no row on screen
- * has a stitch in closed up; see column-window. A closed column has no width
- * and nothing in it is painted.
+ * Nothing here assumes a column or a row is where its layout put it. Each
+ * column's left edge and width, and each row's top and height, come in with
+ * the state, so the same painting serves a chart with every line showing
+ * and one with the lines the box has no need of closed up; see place. A
+ * line closed up has no size and nothing in it is painted.
  *
  * The layers are those ChartSvg draws, in its order: the yarns, the rules
  * between cells, the marks, the veil over work done, the hatching of rows

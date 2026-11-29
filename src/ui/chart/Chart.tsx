@@ -140,10 +140,10 @@ interface ChartProps {
  * the whole of it, which for a sweater's forty thousand stitches is most of
  * a second on a phone. The tiles repaint only what a stitch changes.
  *
- * The columns no row in view has a stitch in close up, so that what is on
- * screen stands side by side as it does on the needles, and so do the rows
- * no column on screen has a stitch in: see column-window. Zooming changes
- * only what is inside the window, never the page.
+ * A row or a column with no stitch on screen closes up where that brings
+ * together stitches the knitting has side by side, so that what is on
+ * screen stands as it does on the needles: see place. Zooming changes only
+ * what is inside the window, never the page.
  */
 const Chart: React.FC<ChartProps> = ({
   stitches,

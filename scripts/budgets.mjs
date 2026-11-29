@@ -58,7 +58,9 @@ const kb = 1024;
  * the way it scrolls now (see place, in ui/chart) - a place kept and moved
  * by the scroll, what the box shows worked out from it, rows closed up as
  * well as columns - brings it to 240KB, three hundred bytes over: 250KB.
- * Whichever way of scrolling is kept, the other goes, and its weight with it.
+ * Whichever way of scrolling is kept, the other goes, and its weight with it:
+ * scrolled by place alone, the page is 234KB, a little less than before
+ * there were two. 240KB again.
  */
 // A frozen edition of the largest size is 19KB.
 /*
@@ -68,7 +70,7 @@ const kb = 1024;
  * eight sizes' tables of room kept as each depth's difference from the one
  * above (6KB; written out whole they were 18KB): 110KB.
  */
-const budgets = { page: 250 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 110 * kb, settling: 20 * kb };
+const budgets = { page: 240 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 110 * kb, settling: 20 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

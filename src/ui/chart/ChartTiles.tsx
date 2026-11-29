@@ -3,9 +3,7 @@ import { TileView, type TileContent } from "./tile-view";
 
 /** What the chart asks of the tiles, where the columns and rows may not be where the layout put them. */
 export interface TilesHandle {
-  /** Where a stitch's cell is on the sheet, as the chart is drawn now. */
-  place(id: number): { x: number; y: number } | undefined;
-  /** And on what floats over the tiles, moving with them: see TileView.afloat. */
+  /** Where a stitch's cell is on what floats over the tiles, moving with them, as the chart is drawn now: see TileView.afloat. */
   placeAfloat(id: number): { x: number; y: number } | undefined;
   /** How far what floats over the tiles is put along the sheet now. */
   afloatShift(): { x: number; y: number };
@@ -32,8 +30,8 @@ interface ChartTilesProps extends TileContent {
 
 /**
  * The chart on canvas tiles: see TileView, which also outlines the stitch to
- * be worked next and, when asked, closes up the columns no row in view has a
- * stitch in and the rows no column on screen has.
+ * be worked next and, when asked, closes up the rows and columns the box
+ * has no need of where it is.
  */
 const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onAway, children, ...content }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,7 +69,6 @@ const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onAway, c
   });
 
   useImperativeHandle(ref, () => ({
-    place: (id) => viewRef.current?.place(id),
     placeAfloat: (id) => viewRef.current?.placeAfloat(id),
     afloatShift: () => viewRef.current?.afloatShift() ?? { x: 0, y: 0 },
     stitchAt: (x, y) => viewRef.current?.stitchAt(x, y),

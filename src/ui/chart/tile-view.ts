@@ -107,7 +107,7 @@ export interface TileContent {
   colours: ChartColours;
   /** How far left of the chart's own left edge there is room to draw: a join's arrow reaches into it. */
   margin: number;
-  /** Close up the columns no row in view has a stitch in, and the rows no column on screen has. */
+  /** Close up the rows and columns the box has no need of where it is: see place. */
   collapse?: boolean;
   /** The stitch to be worked next: outlined, and held still when lines move. */
   follow?: number;
