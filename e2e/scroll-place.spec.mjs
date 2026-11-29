@@ -57,6 +57,8 @@ const seen = (page, ids) =>
   }, ids);
 
 test("scrolled by place, the chart comes back to just where it was by the way it went", async ({ page, context }) => {
+  // A dozen scrolls, each let come to rest: a quarter of a minute here, and more on a slower machine.
+  test.setTimeout(120_000);
   await instrument(context);
   // Set to scroll by place, as the panel leaves it on a device: read as the page loads.
   await context.addInitScript(() => {
