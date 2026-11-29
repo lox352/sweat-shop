@@ -506,7 +506,8 @@ const Chart: React.FC<ChartProps> = ({
        * TileView.jumpTo).
        */
       // However it is set to follow the knitting, to compare (see scroll-modes).
-      const how = scrollModes.glide;
+      // Scrolled by place, the view carries the stitch there itself, however it is set to follow otherwise: see TileView.glideTo.
+      const how = scrollModes.scroll === "place" ? "universal" : scrollModes.glide;
       if (!afresh && how === "universal") {
         glide.current?.stop();
         aimedAt.current = undefined;

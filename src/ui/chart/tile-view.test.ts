@@ -5,6 +5,7 @@ import { sceneOf } from "./chart-scene";
 import { defaultColours, gutter } from "./chart-painter";
 import { LiveColumns, mapOf } from "./column-window";
 import { TileView, type TileContent, tileSize, along, type Places, Reach, reach } from "./tile-view";
+import { setScrollMode } from "./scroll-modes";
 import { testSweater } from "../../compiler/engine/test-sweater";
 import type { Palette } from "../../reading/palette";
 
@@ -1029,6 +1030,177 @@ describe("the chart on tiles, closed up", () => {
       expect(container.querySelector<HTMLElement>(".chart-layer")!.style.transform).toBe("");
       view.destroy();
     });
+  });
+});
+
+describe("the chart on tiles, scrolled by place", () => {
+  const { rows } = layout;
+  const cell = 40;
+  const narrow = 6 * cell;
+  const topFor = (first: number) => (rows - first - 4) * cell;
+  let now = 0;
+
+  beforeEach(() => {
+    painted = [];
+    now = 1000;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => context() as unknown as CanvasRenderingContext2D);
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    setScrollMode("scroll", "place");
+  });
+  afterEach(() => {
+    setScrollMode("scroll", "pivot");
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** A box six stitches wide, scrolled from the right, half way across the chart with rows `start` to `start` + 4 in it. */
+  const half = (start: number) => {
+    const made = scrollingBox(narrow, 200);
+    const { scroller, sheet, container, scrollTo } = made;
+    scroller.style.direction = "rtl";
+    Object.defineProperty(sheet, "offsetLeft", { get: () => narrow - (parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollWidth", { get: () => Math.max(narrow, parseFloat(sheet.style.width) || 0) });
+    Object.defineProperty(scroller, "scrollHeight", { get: () => Math.max(200, parseFloat(sheet.style.height) || 0) });
+    const view = new TileView(container, scroller, sheet);
+    view.show(content({ collapse: true }));
+    const rest = () => {
+      for (let frame = 0; frame < 3; frame++) {
+        now += 200;
+        view.update();
+      }
+    };
+    rest();
+    scrollTo(0, topFor(start));
+    rest();
+    scrollTo(-((parseFloat(sheet.style.width) || 0) - narrow) / 2, scroller.scrollTop);
+    rest();
+    const frames = (count: number) => {
+      for (let frame = 0; frame < count; frame++) {
+        now += 16;
+        view.update();
+      }
+    };
+    return { ...made, view, rest, frames };
+  };
+
+  it("comes back to just where it was by the way it went, whatever opened and closed on the way, a finger on it throughout", () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const { scroller, sheet, view, scrollTo, touch, frames } = half(2 + (seed % 3));
+      const ids = idsIn(2 + (seed % 3) + 2).filter((id) => view.cellOnSheet(id) !== undefined);
+      expect(ids.length).toBeGreaterThan(0);
+      const where = () => ids.map((id) => [sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, view.place(id)!.y - scroller.scrollTop]);
+      const was = where();
+      const place = view.probe().place;
+      touch("touchstart", 1);
+      let random = seed;
+      const next = () => (random = (random * 1103515245 + 12345) % 2147483648) / 2147483648;
+      // There: across and up and down by turns, now and then before the lines have got where they were going.
+      const stops: [number, number][] = [[scroller.scrollLeft, scroller.scrollTop]];
+      for (let move = 0; move < 30; move++) {
+        const [left, top] = stops[stops.length - 1];
+        const to: [number, number] = [Math.min(-40, Math.max(-(scroller.scrollWidth - narrow) + 40, left + Math.round((next() - 0.5) * 300))), Math.min(scroller.scrollHeight - 240, Math.max(40, top + Math.round((next() - 0.5) * 240)))];
+        stops.push(to);
+        scrollTo(...to);
+        frames(Math.floor(next() * 12));
+      }
+      // And back by the same stops.
+      for (let k = stops.length - 2; k >= 0; k--) {
+        scrollTo(...stops[k]);
+        frames(Math.floor(next() * 12));
+      }
+      frames(15);
+      where().forEach(([x, y], k) => {
+        expect(x, `seed ${seed}, stitch ${ids[k]} across`).toBeCloseTo(was[k][0], 6);
+        expect(y, `seed ${seed}, stitch ${ids[k]} down`).toBeCloseTo(was[k][1], 6);
+      });
+      expect(view.probe().place!.column.line + view.probe().place!.column.part).toBeCloseTo(place!.column.line + place!.column.part, 6);
+      expect(view.probe().place!.row.line + view.probe().place!.row.part).toBeCloseTo(place!.row.line + place!.row.part, 6);
+      touch("touchend", 0);
+      view.destroy();
+    }
+  });
+
+  it("and with the box come to rest at every stop, the sheet taking the chart's size each time", () => {
+    for (const seed of [6, 7, 8]) {
+      const { scroller, sheet, view, scrollTo, rest } = half(2 + (seed % 3));
+      const ids = idsIn(2 + (seed % 3) + 2).filter((id) => view.cellOnSheet(id) !== undefined);
+      const where = () => ids.map((id) => [sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft, view.place(id)!.y - scroller.scrollTop]);
+      const was = where();
+      let random = seed;
+      const next = () => (random = (random * 1103515245 + 12345) % 2147483648) / 2147483648;
+      // Each leg as far as the scroll goes from where the last rest left it: a rest moves the scroll, never the chart.
+      const legs: [number, number][] = [];
+      for (let move = 0; move < 12; move++) {
+        const leg: [number, number] = [Math.round((next() - 0.5) * 200), Math.round((next() - 0.5) * 160)];
+        const to: [number, number] = [scroller.scrollLeft + leg[0], scroller.scrollTop + leg[1]];
+        // Kept clear of the chart's edges, where a leg is stopped short and has no way back.
+        if (to[0] > -60 || to[0] < -(scroller.scrollWidth - narrow) + 60 || to[1] < 60 || to[1] > scroller.scrollHeight - 260) continue;
+        legs.push(leg);
+        scrollTo(...to);
+        rest();
+      }
+      for (let k = legs.length - 1; k >= 0; k--) {
+        scrollTo(scroller.scrollLeft - legs[k][0], scroller.scrollTop - legs[k][1]);
+        rest();
+      }
+      where().forEach(([x, y], k) => {
+        // To the part of a pixel a scroll can't make up at rest.
+        expect(Math.abs(x - was[k][0]), `seed ${seed}, stitch ${ids[k]} across`).toBeLessThan(1);
+        expect(Math.abs(y - was[k][1]), `seed ${seed}, stitch ${ids[k]} down`).toBeLessThan(1);
+      });
+      view.destroy();
+    }
+  });
+
+  it("opens and closes columns about what is under the middle of the box, which stays where it is", () => {
+    const { scroller, sheet, view, scrollTo, touch, frames } = half(1);
+    touch("touchstart", 1);
+    const showing = () => view.probe().columnsShowing;
+    // The stitch whose cell the middle of the box is in, across, in a row in view: found by where it is drawn.
+    const under = () => {
+      for (let row = 1; row <= rows; row++) {
+        for (const id of idsIn(row)) {
+          const at = view.cellOnSheet(id);
+          if (!at) continue;
+          const x = sheet.offsetLeft + view.place(id)!.x - scroller.scrollLeft;
+          const y = view.place(id)!.y - scroller.scrollTop;
+          if (x <= narrow / 2 && x + cell > narrow / 2 && y >= 0 && y < 200) return { id, x };
+        }
+      }
+      return undefined;
+    };
+    // Up the chart a row at a time, the columns showing changing on the way: each time, what was under the middle has not moved across.
+    let changes = 0;
+    let top = scroller.scrollTop;
+    for (let step = 0; step < rows - 6; step++) {
+      const [columns, was] = [showing(), under()];
+      top -= cell;
+      scrollTo(scroller.scrollLeft, top);
+      frames(20);
+      if (showing() === columns || !was) continue;
+      changes++;
+      const at = view.place(was.id);
+      // Still drawn, it is where it was.
+      if (view.cellOnSheet(was.id)) expect(sheet.offsetLeft + at!.x - scroller.scrollLeft, `step ${step}`).toBeCloseTo(was.x, 6);
+    }
+    expect(changes).toBeGreaterThan(0);
+    touch("touchend", 0);
+    view.destroy();
+  });
+
+  it("never sets the box's scroll while a finger is on it", () => {
+    const { scroller, view, scrollTo, touch, frames, writes } = half(2);
+    writes.length = 0;
+    touch("touchstart", 1);
+    for (let step = 1; step <= 6; step++) {
+      scrollTo(scroller.scrollLeft - 30, scroller.scrollTop - cell);
+      frames(4);
+    }
+    expect(writes).toEqual([]);
+    touch("touchend", 0);
+    view.destroy();
   });
 });
 

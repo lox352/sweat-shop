@@ -81,7 +81,7 @@ export interface Screen {
 }
 
 /** A run of lines closed up with no room between drags as this many pixels, so that every place in it is somewhere: far less than can be seen. */
-const fold = 0.25;
+const fold = 0.05;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
