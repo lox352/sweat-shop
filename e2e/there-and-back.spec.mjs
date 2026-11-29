@@ -1,13 +1,13 @@
 /**
- * The chart scrolled by place (see ui/chart/place, and scroll-modes): a way
- * there and back by the same scrolls ends with the chart just where it
- * began, whatever closed up and opened on the way.
+ * Where the box is on the chart is a place (see ui/chart/place): a way there
+ * and back by the same scrolls ends with the chart just where it began,
+ * whatever closed up and opened on the way.
  *
- * As the chart scrolls now it need not. Down Hamefarin's body past the
- * underarm and back - the stitches left out of the Body view closing up on
- * the way down, and opening again on the way back - it came to rest 190
- * pixels to one side of where it set off, which is what scrolling by place
- * was made to put right.
+ * While the box's scroll alone said where it was, it need not have. Down
+ * Hamefarin's body past the underarm and back - the stitches left out of
+ * the Body view closing up on the way down, and opening again on the way
+ * back - it came to rest 190 pixels to one side of where it set off, which
+ * is what the place was made to put right.
  */
 import { test, expect } from "playwright/test";
 import { cellOnScreen, hamefarin, instrument, open, settled } from "./scroll/scenarios.mjs";
@@ -52,22 +52,13 @@ const seen = (page, ids) =>
         return cell ? [sheet.left + cell.x, sheet.top + cell.y] : null;
       }),
       lines: `${probe.columnsShowing}x${probe.rowsShowing}`,
-      place: probe.place,
     };
   }, ids);
 
-test("scrolled by place, the chart comes back to just where it was by the way it went", async ({ page, context }) => {
+test("the chart comes back to just where it was by the way it went, whatever closed up on the way", async ({ page, context }) => {
   // A dozen scrolls, each let come to rest: a quarter of a minute here, and more on a slower machine.
   test.setTimeout(120_000);
   await instrument(context);
-  // Set to scroll by place, as the panel leaves it on a device: read as the page loads.
-  await context.addInitScript(() => {
-    try {
-      localStorage.setItem("sweat-shop-scroll-modes", JSON.stringify({ scroll: "place" }));
-    } catch {
-      // No storage: the chart scrolls as it does now, and the test says so below.
-    }
-  });
   // Where the body is joined in the round: the sleeves' stitches, left out of the Body view, are a tear down the yoke above the underarm.
   await open(page, { choices: hamefarin, progress: 21900, knitting: true });
   // The tear put across the middle of the box, the underarm's cast-on just below its top: what closes on the way down then closes about the middle.
@@ -79,7 +70,6 @@ test("scrolled by place, the chart comes back to just where it was by the way it
     await scrollBy(page, dx, dy);
   }
   const start = await seen(page);
-  expect(start.place, "scrolling by place").toBeTruthy();
   expect(start.ids.length, "stitches to watch").toBeGreaterThanOrEqual(3);
 
   let closed = 0;

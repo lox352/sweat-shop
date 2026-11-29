@@ -3,7 +3,8 @@ import { buildSweater } from "../../compiler/engine/engine";
 import { layOut, layOutSweater } from "../../reading/layout";
 import { numberedRows, sceneOf } from "./chart-scene";
 import { type Ctx2D, type PaintState, defaultColours, laidOutPlaces, laidOutRows, markerRowsChanging, paintRegion } from "./chart-painter";
-import { LiveColumns, mapOf, placeFrom } from "./column-window";
+import { columnsWhere } from "./column-window";
+import { columnPlaces } from "./line-places";
 import { holdsIn, joinIn, needleChangesIn, turnsIn } from "./chart-marks";
 import { raglanLine, testBandedSweater, testSweater, testSweaterWithMarkers } from "../../compiler/engine/test-sweater";
 import { viewAt } from "../../reading/view";
@@ -154,23 +155,21 @@ describe("the chart painted a piece at a time", () => {
   });
 });
 
+/** Where a chart's columns go with only those that have a stitch in rows first to last showing, closed up. */
+const closedUp = (scene: ReturnType<typeof sceneOf>, first: number, last: number) => {
+  const stitched = new Set(scene.index.column.subarray(scene.index.start[first], scene.index.start[last + 1]));
+  const map = columnsWhere(scene.layout.columns, (column) => stitched.has(column));
+  const { start: left, size: width } = columnPlaces(map, cell);
+  return { map, left, width };
+};
+
 describe("the chart with its empty columns closed up", () => {
   const built = buildSweater(testSweater, "one");
   const layout = layOutSweater(built.stitches, built.rounds, built.roundKinds, built.roundPieces);
   const scene = sceneOf(layout, built.stitches, built.rounds);
-  /** Where the columns go with rows first to last in view, closed up. */
-  const closedUp = (first: number, last: number) => {
-    const live = new LiveColumns(scene.index);
-    live.moveTo(first, last);
-    const map = mapOf(live);
-    const left = placeFrom(map, map.order[0], 0, cell);
-    const width = new Float64Array(left.length);
-    for (let c = 1; c < width.length - 1; c++) width[c] = map.shows[c] ? cell : 0;
-    return { map, left, width };
-  };
 
   it("paints the neck's stitches side by side, with no gap between them", () => {
-    const { map, left, width } = closedUp(1, 2);
+    const { map, left, width } = closedUp(scene, 1, 2);
     const paint = recorder();
     paintRegion(paint.ctx, { x: 0, y: (layout.rows - 2) * cell, width: map.count * cell, height: 2 * cell }, scene, stateFor(layout, { left, width }));
     const row1 = paint.rects.filter((one) => !one.path && yarns.has(one.fill) && one.y === (layout.rows - 1) * cell);
@@ -179,7 +178,7 @@ describe("the chart with its empty columns closed up", () => {
   });
 
   it("draws a heavy line only between two showing columns that are neighbours on the chart as well", () => {
-    const { map, left, width } = closedUp(1, 2);
+    const { map, left, width } = closedUp(scene, 1, 2);
     const paint = recorder();
     paintRegion(paint.ctx, { x: 0, y: (layout.rows - 1) * cell, width: map.count * cell, height: cell }, scene, stateFor(layout, { left, width }));
     const heavyDown = paint.rects.filter((one) => one.fill === defaultColours.heavy && one.h === cell);
@@ -210,12 +209,7 @@ describe("a fork across an increase's two loops, its columns closed up", () => {
     const kfb = built.rounds[raglan].find((id) => built.stitches[id].type === "kfb")!;
     const row = scene.rowOf[kfb];
     // With only this row and the one below in view, the loops are side by side on screen.
-    const live = new LiveColumns(scene.index);
-    live.moveTo(row - 1, row);
-    const map = mapOf(live);
-    const left = placeFrom(map, map.order[0], 0, cell);
-    const width = new Float64Array(left.length);
-    for (let c = 1; c < width.length - 1; c++) width[c] = map.shows[c] ? cell : 0;
+    const { left, width } = closedUp(scene, row - 1, row);
     const centre = (c: number) => left[c] + width[c] / 2;
     const mark = scene.markOf(kfb, centre, cell)!;
     const x = left[scene.columnOf[kfb]];

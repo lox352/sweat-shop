@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
 import { layOutSweater } from "../../reading/layout";
-import { LiveColumns, columnAt, everyColumn, indexRows, mapOf, placeFrom, rowsWithin } from "./column-window";
+import { columnsWhere, everyColumn, indexRows, rowsWithin } from "./column-window";
 import { testSweater } from "../../compiler/engine/test-sweater";
 import { sweaters } from "../../compiler/designs";
-import hamefarin from "../../compiler/designs/hamefarin";
 
 const laidOut = (design: Parameters<typeof buildSweater>[0], size: string) => {
   const built = buildSweater(design, size);
@@ -75,63 +74,18 @@ describe.each(sweaters.map((sweater) => [sweater.name, sweater] as const))("%s's
   }, 180_000);
 });
 
-describe("the columns showing, as the view moves", () => {
-  const { layout } = laidOut(hamefarin, "m");
-  const index = indexRows(layout);
-
-  it("are those with a stitch in a row in view, however the view got there", () => {
-    const live = new LiveColumns(index);
-    // A walk up the chart a row at a time, then jumps about it.
-    const windows: [number, number][] = [];
-    for (let first = 1; first + 35 <= index.rows; first++) windows.push([first, first + 35]);
-    windows.push([200, 219], [1, 10], [50, 60], [55, 120], [1, 219], [219, 219], [100, 99]);
-    for (const [first, last] of windows) {
-      const before = new Set(Array.from({ length: index.columns }, (_, i) => i + 1).filter((column) => live.has(column)));
-      const changed = live.moveTo(first, last);
-      const want = occupied(index, Math.max(1, first), Math.min(index.rows, last));
-      const now = new Set(Array.from({ length: index.columns }, (_, i) => i + 1).filter((column) => live.has(column)));
-      expect(now, `${first}-${last}`).toEqual(want);
-      expect(live.live).toBe(want.size);
-      expect(changed, `${first}-${last}`).toBe(before.size !== now.size || [...now].some((column) => !before.has(column)));
-    }
-  });
-
-  it("close up at the neck: the rib's stitches side by side, until the first increase round comes into view", () => {
-    const widthOf = (row: number) => index.start[row + 1] - index.start[row];
-    const increase = Array.from({ length: index.rows }, (_, i) => i + 1).find((row) => widthOf(row) > widthOf(1))!;
-    const live = new LiveColumns(index);
-    // Up to the round before it, every column showing is a neck stitch's, side by side.
-    live.moveTo(1, increase - 1);
-    expect(mapOf(live).count).toBe(widthOf(1));
-    // And with it in view, its new stitches part the columns either side of them.
-    live.moveTo(1, increase);
-    expect(mapOf(live).count).toBe(widthOf(increase));
-  });
-});
-
 describe("where the columns go", () => {
   it("is where the layout puts them when every column shows", () => {
     const map = everyColumn(5);
     expect(Array.from(map.leftOf)).toEqual([5, 4, 3, 2, 1, 0, 0]);
     expect(Array.from(map.order)).toEqual([5, 4, 3, 2, 1]);
-    expect(columnAt(map, 0, 10)).toBe(5);
-    expect(columnAt(map, 49, 10)).toBe(1);
-    expect(columnAt(map, 50, 10)).toBeUndefined();
   });
 
-  it("holds the anchor still and lays the rest out from it, a closed column at the edge it would open from", () => {
-    const live = new LiveColumns(indexRows(laidOut(testSweater, "one").layout));
-    live.moveTo(1, 2);
-    const map = mapOf(live);
-    const left = placeFrom(map, map.order[3], 100, 8);
-    expect(left[map.order[3]]).toBe(100);
-    expect(left[map.order[4]]).toBe(108);
-    expect(left[map.order[2]]).toBe(92);
-    // A column with no stitch in view stands at the left edge of the next showing column to its right.
-    const closed = Array.from({ length: map.shows.length - 2 }, (_, i) => i + 1).find((column) => !map.shows[column])!;
-    let right = closed - 1;
-    while (right > 0 && !map.shows[right]) right--;
-    expect(left[closed]).toBe(left[right]);
+  it("is as many cells in as there are columns showing to the left, a closed column where it would open from", () => {
+    const map = columnsWhere(6, (column) => column !== 3 && column !== 4);
+    expect(map.count).toBe(4);
+    expect(Array.from(map.order)).toEqual([6, 5, 2, 1]);
+    // Columns 4 and 3, closed, stand where column 2 does: at the left-hand edge of the next column showing to their right.
+    expect(Array.from(map.leftOf)).toEqual([4, 3, 2, 2, 2, 1, 0, 0]);
   });
 });
-

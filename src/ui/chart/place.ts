@@ -2,8 +2,7 @@ import { type Stitch, worksInto } from "../../pattern/Stitch";
 import type { ChartLayout } from "../../reading/layout";
 import { type Break, sideBySide } from "./breaks";
 import { type ColumnMap, type RowIndex, type RowMap, columnsWhere, everyColumn, everyRow, rowsWhere } from "./column-window";
-import { columnPlaces, rowPlaces } from "./line-places";
-import type { Places } from "./scroll-model";
+import { type Places, columnPlaces, rowPlaces } from "./line-places";
 
 /**
  * The chart hung from a place.
@@ -218,8 +217,13 @@ export class PlaceChart {
   private kept = new Map<number, Screen>();
   private keptFor?: Box;
   private opened?: { cell: number; across: Places; down: Places };
+  private whole?: { cell: number; screen: Screen };
 
-  constructor(scene: { layout: ChartLayout; index: RowIndex; stitches: Stitch[]; breaks: Break[] }) {
+  /** `closing` up the lines the box has no need of where it is; or, not, every line showing wherever it is. */
+  constructor(
+    scene: { layout: ChartLayout; index: RowIndex; stitches: Stitch[]; breaks: Break[] },
+    private readonly closing = true,
+  ) {
     const { layout, index, stitches } = scene;
     this.columns = layout.columns;
     this.rows = layout.rows;
@@ -290,6 +294,7 @@ export class PlaceChart {
    * two differ the screen with more stitches on it is the one shown.
    */
   screen(column: number, row: number, box: Box): Screen {
+    if (!this.closing) return this.everything(box.cell);
     const was = this.keptFor;
     const same = (a: Span, b: Span) => a.size === b.size && a.near === b.near && a.far === b.far && a.home === b.home;
     if (!was || was.cell !== box.cell || !same(was.across, box.across) || !same(was.down, box.down)) {
@@ -307,6 +312,15 @@ export class PlaceChart {
       this.kept.set(key, found);
     }
     return found;
+  }
+
+  /** What the box shows of a chart not closed up, wherever it is: every line. */
+  private everything(cell: number): Screen {
+    if (this.whole?.cell !== cell) {
+      const { across, down } = this.open(cell);
+      this.whole = { cell, screen: { columns: everyColumn(this.columns), rows: everyRow(this.rows), across, down, stitches: 0 } };
+    }
+    return this.whole.screen;
   }
 
   /** The lines of `places` any part of which the box shows, with the place anywhere in `line`. */

@@ -11,17 +11,7 @@ export interface TilesHandle {
   afloatShift(): { x: number; y: number };
   /** The stitch at a point on screen. */
   stitchAt(clientX: number, clientY: number): number | undefined;
-  /** Hold a stitch still while the chart scrolls to it. */
-  hold(id: number | undefined): void;
-  /** The box scrolled by the page this frame, and how far it was moved on for what was held: see TileView.scrolled. */
-  scrolled(): { left: number; top: number } | undefined;
-  /** Where the stitch the box is going to will come to rest worked out again: see TileView.aimAgain. */
-  aimAgain(): void;
-  /** The box about to be sent straight to a stitch: see TileView.jumpTo. */
-  jumpTo(id: number, inBox: { x: number; y: number }): { x: number; y: number } | undefined;
-  /** Where to send the box for a stitch to come to rest in it: see TileView.aimTo. */
-  aimTo(id: number, inBox: { x: number; y: number }): { left: number; top: number } | undefined;
-  /** Glide a stitch into place about the chart opened out, or put it there at once: see TileView.glideTo. */
+  /** Glide a stitch into place in the box, or put it there at once: see TileView.glideTo. */
   glideTo(id: number, inBox: { x: number; y: number }, smooth: boolean): void;
   /** Stop such a glide where the box is. */
   stopGlide(): void;
@@ -34,10 +24,6 @@ export interface TilesHandle {
 interface ChartTilesProps extends TileContent {
   /** Told whenever the columns or rows move, for anything placed over them. */
   onMove?: (now?: boolean) => void;
-  /** Told how far the stitch being scrolled to has moved across: see TileView.onTargetMoved. */
-  onTargetMoved?: (by: number) => void;
-  /** Told where to send the box instead, for the stitch it is going to: see TileView.onAim. */
-  onAim?: (to: { left: number; top: number }) => void;
   /** Told which way the stitch being followed is, left out of sight, and when it is not: see TileView.onAway. */
   onAway?: (towards: number | undefined) => void;
   /** What floats over the tiles, placed by placeAfloat, and carried with them as they slide. */
@@ -49,7 +35,7 @@ interface ChartTilesProps extends TileContent {
  * be worked next and, when asked, closes up the columns no row in view has a
  * stitch in and the rows no column on screen has.
  */
-const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onTargetMoved, onAim, onAway, children, ...content }, ref) => {
+const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onAway, children, ...content }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const afloatRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
@@ -80,8 +66,6 @@ const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onTargetM
     const view = viewRef.current;
     if (!view) return;
     view.onMove = onMove;
-    view.onTargetMoved = onTargetMoved;
-    view.onAim = onAim;
     view.onAway = onAway;
     view.show(content);
   });
@@ -91,11 +75,6 @@ const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onTargetM
     placeAfloat: (id) => viewRef.current?.placeAfloat(id),
     afloatShift: () => viewRef.current?.afloatShift() ?? { x: 0, y: 0 },
     stitchAt: (x, y) => viewRef.current?.stitchAt(x, y),
-    hold: (id) => viewRef.current?.hold(id),
-    scrolled: () => viewRef.current?.scrolled(),
-    aimAgain: () => viewRef.current?.aimAgain(),
-    jumpTo: (id, inBox) => viewRef.current?.jumpTo(id, inBox),
-    aimTo: (id, inBox) => viewRef.current?.aimTo(id, inBox),
     glideTo: (id, inBox, smooth) => viewRef.current?.glideTo(id, inBox, smooth),
     stopGlide: () => viewRef.current?.stopGlide(),
     warm: (id, inBox) => viewRef.current?.warm(id, inBox),

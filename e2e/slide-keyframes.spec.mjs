@@ -54,7 +54,7 @@ test("the layer's keyframes put it where the view does, at every scroll two boxe
         const along = (s) => (fromRight ? highest - s : s - lowest) / (highest - lowest);
         for (let d = -2 * size; d <= 2 * size; d += 4) {
           const s = Math.min(highest, Math.max(lowest, now + d));
-          const goes = (name === "across" ? view.slideAcross(axis.places, s) : view.slideDown(axis.places, s)) + axis.held;
+          const goes = view.slideFor(axis.places, s, name === "across");
           worst[name] = Math.max(worst[name], Math.abs(at(frames, along(s)) - goes));
         }
       }

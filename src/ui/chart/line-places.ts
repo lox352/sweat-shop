@@ -1,6 +1,5 @@
 import type { Break } from "./breaks";
 import type { ColumnMap, RowMap } from "./column-window";
-import type { Places } from "./scroll-model";
 import { torn } from "./zoom";
 
 /**
@@ -9,6 +8,15 @@ import { torn } from "./zoom";
  * rows one under another. What the tiles are painted by (see tile-view), and
  * what a place on the chart is measured along (see place).
  */
+
+/**
+ * Each line's leading edge from the chart's own top left corner - a
+ * column's left, a row's top - and its size: a cell, or none closed up.
+ */
+export interface Places {
+  start: Float64Array;
+  size: Float64Array;
+}
 
 /** Lines laid out side by side, each as many cells in as there are lines showing before it. */
 const placesFrom = (before: Int32Array, shows: Uint8Array, cell: number): Places => {

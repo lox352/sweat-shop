@@ -1330,26 +1330,31 @@ test("the Body view tears the yoke apart either side of each underarm, where a s
   expect(await notes.count()).toBeGreaterThanOrEqual(2);
 });
 
-test("closed up, every row takes its height wherever the box is along the chart, and the chart keeps its bottom", async ({ page }) => {
+test("closed up, the chart keeps its bottom wherever the box is along it, the sheet as tall as the rows showing", async ({ page }) => {
   await start(page);
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
   const tiles = page.locator(".chart-tiles");
   const scroller = page.locator(".chart-scroll");
   const rows = Number(await tiles.getAttribute("data-rows"));
+  // How far the box is from the sheet's foot, and how much taller the sheet is than the rows that show.
   const gaps = () => scroller.evaluate(box => ({
     bottom: Math.round(box.scrollHeight - box.clientHeight - box.scrollTop),
-    showing: Number(box.querySelector(".chart-tiles").dataset.rowsShowing),
+    over: box.querySelector(".chart-sheets").offsetHeight - Number(box.querySelector(".chart-tiles").dataset.rowsShowing) * 16,
   }));
   await expect.poll(async () => (await gaps()).bottom).toBe(0);
   // Along the bottom of the chart from its right edge, a few hundred pixels at a time, each let come to rest.
   const width = await scroller.evaluate(box => box.scrollWidth);
+  const showing = new Set();
   for (let across = 0; across <= width; across += 300) {
     // Scrolled from the right, leftwards is less than nought.
     await scroller.evaluate((box, across) => { box.scrollLeft = -across; }, across);
-    // Over the sleeves, where the body goes on further, its rounds are paper: every row shows, and the box stays at the bottom.
-    await expect.poll(gaps).toEqual({ bottom: 0, showing: rows });
+    // Whatever rows close up or open for what is on screen there, the box stays at the bottom.
+    await expect.poll(gaps).toEqual({ bottom: 0, over: 0 });
+    showing.add(Number(await tiles.getAttribute("data-rows-showing")));
   }
-  expect(await page.locator(".chart-sheets").evaluate(sheet => sheet.offsetHeight)).toBe(rows * 16);
+  // Never more rows than the chart has, and never none.
+  expect(Math.max(...showing)).toBeLessThanOrEqual(rows);
+  expect(Math.min(...showing)).toBeGreaterThan(0);
 });
 
 test("closed up, along the top of the chart onto a sleeve and back, nothing in the box moves up or down", async ({ page }) => {
@@ -1363,8 +1368,11 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
    * At the top of the chart, from its right-hand edge leftwards over the body
    * and on over a sleeve, whose rounds go on past the body's, and back, a
    * frame at a time: the sleeve's rounds are paper over the body, there all
-   * the way. Every frame, a stitch in the box is where it was up and down,
-   * the box scrolled only across.
+   * the way - nothing is worked into the body's last round for closing them
+   * to bring it together with. Rows do close up as the box goes, out of it
+   * below, where a column in the box passes straight through one. Every
+   * frame, a stitch in the box is where it was up and down, the box scrolled
+   * only across.
    */
   const { most, showing, rows } = await page.locator(".chart-scroll").evaluate(async (box) => {
     const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -1410,7 +1418,7 @@ test("closed up, along the top of the chart onto a sleeve and back, nothing in t
     }
     return { most, showing: [...showing], rows: Number(tiles.dataset.rows) };
   });
-  expect(showing).toEqual([rows]);
+  expect(Math.max(...showing)).toBeLessThanOrEqual(rows);
   expect(most).toBeLessThan(1);
 });
 

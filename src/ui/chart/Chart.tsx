@@ -18,8 +18,6 @@ import { keyEntryAt } from "../../reading/stitch-key";
 import { useSettings } from "../../projects/settings";
 import type { Design } from "../../pattern/design";
 import { usePinchZoom } from "./usePinchZoom";
-import { Glide } from "./glide";
-import { scrollModes } from "./scroll-modes";
 import { leastCell, maxCell, minCell, stepCell } from "./zoom";
 import Button from "../components/ui/Button";
 import "./Chart.css";
@@ -419,154 +417,39 @@ const Chart: React.FC<ChartProps> = ({
     opened.current = true;
     scroller.scrollLeft = scrollAcross(scroller)[1];
     scroller.scrollTop = scroller.scrollHeight;
-    const sheet = sheetRef.current;
-    if (openAt === undefined || !sheet) return;
+    if (openAt === undefined) return;
     const cell = cellNow.current;
     const inBox = { x: scroller.clientWidth / 2 - cell / 2, y: scroller.clientHeight - lift(scroller.clientHeight, cell) - cell };
-    const placed = tilesRef.current?.jumpTo(openAt, inBox);
-    if (!placed) return;
-    scroller.scrollTo({ left: sheet.offsetLeft + placed.x - inBox.x, top: Math.max(placed.y - inBox.y, 0), behavior: "instant" });
+    tilesRef.current?.glideTo(openAt, inBox, false);
     // Once, as it opens: see opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const at = nextId === undefined ? undefined : layout.cells.get(nextId);
 
-  /*
-   * Keep the stitch being worked in the middle, sideways, so the chart follows
-   * the knitter rather than having to be hunted for, and up and down too, in
-   * the same call: its round a few rows up from the bottom edge. A smooth
-   * scroll of a box cancels any other still under way in it, so the two
-   * directions cannot be sent separately. The round only changes once a
-   * round, so within one this moves only sideways.
-   */
-  const aimedAt = useRef<{ left: number; top: number; behavior: ScrollBehavior }>();
-  /** How it was last sent to the stitch, whichever carries it there - the page's glide or the view's own: for a resize to send it on the same way. */
+  /** How the box was last sent to the stitch: for a resize to send it on the same way. */
   const aimedHow = useRef<ScrollBehavior>();
-  /*
-   * A smooth aim glides there, the scroll written frame by frame from here
-   * rather than left to the browser, whose smooth scroll is carried off by
-   * the columns opening on the way: see glide.
-   */
-  const glide = useRef<Glide>();
-  useEffect(() => {
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    const made = new Glide(scroller, () => {
-      // What was held taken into the scroll as it glides (see TileView.absorb): the way there, and where it goes, moved on by as much.
-      const by = tilesRef.current?.scrolled();
-      if (!by || (!by.left && !by.top)) return;
-      made.shift(by);
-      const aimed = aimedAt.current;
-      if (aimed) aimedAt.current = { ...aimed, left: aimed.left + by.left, top: aimed.top + by.top };
-      tilesRef.current?.aimAgain();
-    });
-    glide.current = made;
-    return () => {
-      made.destroy();
-      glide.current = undefined;
-    };
-  }, []);
-  /** The box sent where it was last aimed: gliding, or there at once. */
-  const send = useCallback(() => {
-    const scroller = scrollRef.current;
-    const aimed = aimedAt.current;
-    if (!scroller || !aimed) return;
-    if (aimed.behavior === "smooth" && glide.current) glide.current.to(aimed);
-    else {
-      glide.current?.stop();
-      scroller.scrollTo({ left: aimed.left, top: aimed.top, behavior: "instant" });
-    }
-  }, []);
   /**
-   * Where the box can go of `to`: aimed past an end, a glide would go
-   * straight there across and up the chart together, and the box, held at
-   * the end, go on only up - turning a corner, a round's first stitch at the
-   * chart's edge a row further up.
+   * The box sent to the stitch being worked, gliding there or there at once:
+   * the stitch in the middle, sideways, so the chart follows the knitter
+   * rather than having to be hunted for, and up and down too, its round a
+   * few rows up from the bottom edge. The round only changes once a round,
+   * so within one this moves only sideways. The view carries it (see
+   * TileView.glideTo), not a scroll set from here: where the box is on a
+   * chart closed up is the view's to say, and its scroll follows.
    */
-  const reachable = useCallback((to: { left: number; top: number }) => {
-    const scroller = scrollRef.current;
-    if (!scroller) return to;
-    const [lowest, highest] = scrollAcross(scroller);
-    const deepest = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-    return { left: Math.min(highest, Math.max(lowest, to.left)), top: Math.min(deepest, Math.max(0, to.top)) };
-  }, []);
   const aim = useCallback(
-    (behavior: ScrollBehavior, afresh = false) => {
+    (behavior: ScrollBehavior) => {
       const scroller = scrollRef.current;
-      const sheet = sheetRef.current;
-      if (!scroller || !sheet || nextId === undefined || !at) return;
+      if (!scroller || nextId === undefined || !at) return;
       aimedHow.current = behavior;
       const cell = cellNow.current;
       // Where in the box the stitch goes: the middle across, its round a little up from the foot.
       const inBox = { x: scroller.clientWidth / 2 - cell / 2, y: scroller.clientHeight - lift(scroller.clientHeight, cell, followAt) - cell };
-      /*
-       * Sent where the stitch will come to rest: where it is drawn now if on
-       * screen, held still there as the lines move, and where it will be
-       * once there if out of sight, the lines then showing laid out as they
-       * will be (see TileView.aimTo); or, sent straight to a chart laid out
-       * afresh, laid out first as the box needs it there (see
-       * TileView.jumpTo).
-       */
-      // However it is set to follow the knitting, to compare (see scroll-modes).
-      // Scrolled by place, the view carries the stitch there itself, however it is set to follow otherwise: see TileView.glideTo.
-      const how = scrollModes.scroll === "place" ? "universal" : scrollModes.glide;
-      if (!afresh && how === "universal") {
-        glide.current?.stop();
-        aimedAt.current = undefined;
-        tilesRef.current?.glideTo(nextId, inBox, behavior === "smooth");
-        return;
-      }
-      tilesRef.current?.stopGlide();
-      if (!afresh && how === "hold") {
-        // As before #80: the stitch held still however far out of sight, the box sent to where it is drawn now.
-        tilesRef.current?.hold(nextId);
-        const placed = tilesRef.current?.place(nextId);
-        if (!placed) return;
-        aimedAt.current = { left: sheet.offsetLeft + placed.x - inBox.x, top: Math.max(placed.y - inBox.y, 0), behavior };
-        send();
-        return;
-      }
-      if (!afresh) {
-        const to = tilesRef.current?.aimTo(nextId, inBox);
-        if (!to) return;
-        aimedAt.current = { ...reachable(to), behavior };
-        send();
-        return;
-      }
-      const placed = tilesRef.current?.jumpTo(nextId, inBox);
-      if (!placed) return;
-      aimedAt.current = {
-        // From the same edge as the sheet's offset in the box, whichever it is scrolled from: see scroll-corner.
-        left: sheet.offsetLeft + placed.x - inBox.x,
-        top: Math.max(placed.y - inBox.y, 0),
-        behavior,
-      };
-      send();
+      tilesRef.current?.glideTo(nextId, inBox, behavior === "smooth");
     },
-    [at, followAt, nextId, reachable, send],
+    [at, followAt, nextId],
   );
-  /*
-   * Where the box was last sent, and sent on from there when the stitch it
-   * was sent to is moved across on the way: by the columns being kept from
-   * carrying the chart's right-hand edge into the box, which outranks holding
-   * the stitch still. See TileView.keepColumnsInBox. Told of nothing moved,
-   * the sheet having grown under a glide, there is nothing to do: the glide
-   * writes the scroll afresh every frame.
-   */
-  /** Sent instead where the stitch it is going to is now found to come to rest: see TileView.aimTo. */
-  const aimMoved = useCallback((to: { left: number; top: number }) => {
-    const aimed = aimedAt.current;
-    if (!aimed) return;
-    aimedAt.current = { ...aimed, ...reachable(to) };
-    send();
-  }, [reachable, send]);
-  const targetMoved = useCallback((by: number) => {
-    const aimed = aimedAt.current;
-    if (!aimed || (by === 0 && glide.current?.going)) return;
-    aimedAt.current = { ...aimed, left: aimed.left + by };
-    send();
-  }, [send]);
   /*
    * The first aim, as the chart opens - on a view of its own after the
    * knitting moves to another - goes straight there: there is nothing on
@@ -575,15 +458,13 @@ const Chart: React.FC<ChartProps> = ({
    * So does the first on a chart laid out afresh - cut at a new beginning
    * of the round, or turned over for a short row - where the box's scroll
    * was a place on the chart as it was, and gliding on from it would go
-   * from nowhere on this one. Either way the chart is laid out first as
-   * the box will need it there, so that it is not sent past the chart's
-   * edge (see TileView.jumpTo).
+   * from nowhere on this one. Either way the chart is laid out at once as
+   * the box needs it there (see TileView.glideTo).
    */
   const aimedOn = useRef<ChartLayout>();
   useEffect(() => {
     if (!at) return;
-    const afresh = aimedOn.current !== layout;
-    aim(reducedMotion() || aimedOn.current !== layout ? "auto" : "smooth", afresh);
+    aim(reducedMotion() || aimedOn.current !== layout ? "auto" : "smooth");
     aimedOn.current = layout;
   }, [aim, at, layout]);
   /*
@@ -612,19 +493,11 @@ const Chart: React.FC<ChartProps> = ({
     return () => clearTimeout(warm);
   }, [nextRound, progress, followAt]);
 
-  /*
-   * When the knitting stops, the box is no longer being sent anywhere: the
-   * stitch it was sent to is let go of at once, not at rest, so that columns
-   * opening as you scroll straight away can't send the box back to it.
-   */
+  /* When the knitting stops, the box is no longer being sent anywhere: a glide under way stops where it is. */
   useEffect(() => {
     if (at) return;
     aimedHow.current = undefined;
     tilesRef.current?.stopGlide();
-    if (!aimedAt.current) return;
-    aimedAt.current = undefined;
-    glide.current?.stop();
-    tilesRef.current?.hold(undefined);
   }, [at]);
 
   /*
@@ -793,8 +666,6 @@ const Chart: React.FC<ChartProps> = ({
             collapse
             // Placed again in the same frame as the tiles, or it would lag them a frame as lines open and close.
             onMove={picked !== undefined ? (now) => (now ? flushSync(moved) : moved()) : undefined}
-            onTargetMoved={targetMoved}
-            onAim={aimMoved}
             onAway={backable ? setAway : undefined}
           >
             {picked !== undefined && (
