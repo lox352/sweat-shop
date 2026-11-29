@@ -441,8 +441,6 @@ const Chart: React.FC<ChartProps> = ({
    * round, so within one this moves only sideways.
    */
   const aimedAt = useRef<{ left: number; top: number; behavior: ScrollBehavior }>();
-  /** How it was last sent to the stitch, whichever carries it there - the page's glide or the view's own: for a resize to send it on the same way. */
-  const aimedHow = useRef<ScrollBehavior>();
   /*
    * A smooth aim glides there, the scroll written frame by frame from here
    * rather than left to the browser, whose smooth scroll is carried off by
@@ -496,7 +494,6 @@ const Chart: React.FC<ChartProps> = ({
       const scroller = scrollRef.current;
       const sheet = sheetRef.current;
       if (!scroller || !sheet || nextId === undefined || !at) return;
-      aimedHow.current = behavior;
       const cell = cellNow.current;
       // Where in the box the stitch goes: the middle across, its round a little up from the foot.
       const inBox = { x: scroller.clientWidth / 2 - cell / 2, y: scroller.clientHeight - lift(scroller.clientHeight, cell, followAt) - cell };
@@ -509,8 +506,7 @@ const Chart: React.FC<ChartProps> = ({
        * TileView.jumpTo).
        */
       // However it is set to follow the knitting, to compare (see scroll-modes).
-      // Scrolled by place, the view carries the stitch there itself, however it is set to follow otherwise: see TileView.glideTo.
-      const how = scrollModes.scroll === "place" ? "universal" : scrollModes.glide;
+      const how = scrollModes.glide;
       if (!afresh && how === "universal") {
         glide.current?.stop();
         aimedAt.current = undefined;
@@ -619,7 +615,6 @@ const Chart: React.FC<ChartProps> = ({
    */
   useEffect(() => {
     if (at) return;
-    aimedHow.current = undefined;
     tilesRef.current?.stopGlide();
     if (!aimedAt.current) return;
     aimedAt.current = undefined;
@@ -696,7 +691,7 @@ const Chart: React.FC<ChartProps> = ({
          * smoothly to where the stitch now is, rather than being cut short
          * by a jump there.
          */
-        aimRef.current(aimedHow.current === "smooth" && !reducedMotion() ? "smooth" : "auto");
+        aimRef.current(aimedAt.current?.behavior === "smooth" && !reducedMotion() ? "smooth" : "auto");
       } else {
         scroller.scrollLeft = scrollAcross(scroller)[1] - right;
         scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight - bottom;

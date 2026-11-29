@@ -182,8 +182,7 @@ export interface ColumnMap {
   order: Int32Array;
 }
 
-/** The chart with only the columns that `shows` says show. */
-export const columnsWhere = (columns: number, shows: (column: number) => boolean): ColumnMap => {
+const mapFrom = (columns: number, shows: (column: number) => boolean): ColumnMap => {
   const flags = new Uint8Array(columns + 2);
   const leftOf = new Int32Array(columns + 2);
   let count = 0;
@@ -201,7 +200,7 @@ export const columnsWhere = (columns: number, shows: (column: number) => boolean
 };
 
 /** The chart with only the columns that have a stitch in a row in view. */
-export const mapOf = (live: LiveColumns): ColumnMap => columnsWhere(live.index.columns, (column) => live.has(column));
+export const mapOf = (live: LiveColumns): ColumnMap => mapFrom(live.index.columns, (column) => live.has(column));
 
 /**
  * Where each row goes, as a column map: a row standing as many cells down as
@@ -217,17 +216,16 @@ export interface RowMap {
   order: Int32Array;
 }
 
-/** The chart with only the rows that `shows` says show. */
-export const rowsWhere = (rows: number, shows: (row: number) => boolean): RowMap => {
-  const map = columnsWhere(rows, shows);
+const rowMapFrom = (rows: number, shows: (row: number) => boolean): RowMap => {
+  const map = mapFrom(rows, shows);
   return { shows: map.shows, count: map.count, above: map.leftOf, order: map.order };
 };
 
 /** The chart with every row. */
-export const everyRow = (rows: number): RowMap => rowsWhere(rows, () => true);
+export const everyRow = (rows: number): RowMap => rowMapFrom(rows, () => true);
 
 /** The chart with every column, as it is laid out. */
-export const everyColumn = (columns: number): ColumnMap => columnsWhere(columns, () => true);
+export const everyColumn = (columns: number): ColumnMap => mapFrom(columns, () => true);
 
 /** The column showing at a point so many pixels from the chart's left edge, if any. */
 export const columnAt = (map: ColumnMap, x: number, cell: number): number | undefined => {
