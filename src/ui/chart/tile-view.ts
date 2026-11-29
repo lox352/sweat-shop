@@ -56,6 +56,12 @@ export { columnPlaces } from "./line-places";
  * the box has come to rest, the sheet takes the chart's size, the layer goes
  * back to its corner and the box is scrolled to match, in the same frame, so
  * nothing on screen moves, and every edge is in reach.
+ *
+ * Or, to try (see scroll-modes): scrolled by place. Then where the box is on
+ * the chart is a place kept from frame to frame (see place) and moved by its
+ * scroll; rows close up as well as columns; the layer is put where the place
+ * says, and between one layout of the lines and the next does not slide at
+ * all; and nothing is held but the place. See settlePlace and slideByPlace.
  */
 
 /** A tile's side, in CSS pixels. */
@@ -1584,6 +1590,25 @@ export class TileView {
         style.height = `${wanted.height}px`;
         this.rows.limit(this.rows.targetShift);
         this.onTargetMoved?.(0);
+      }
+      if (width > 0 && this.placing) {
+        /*
+         * Scrolled by place, the layer stays where the place puts it as
+         * lines open, and the chart may come to lie past the sheet's far
+         * edges - its left, scrolled from the right, and its foot - where
+         * the box's scroll would stop short of it until rest. So the sheet
+         * grows that way, under the layer, which moves nothing and never
+         * the scroll. Past its other edges it can't, and what lies there is
+         * out of reach until rest; and it never shrinks while the box
+         * moves, so that past the chart's edge the box scrolls on with the
+         * chart still.
+         */
+        const now = parseFloat(style.width) || 0;
+        const tall = parseFloat(style.height) || 0;
+        const past = scrollsFromRight(this.scroller) ? -this.columns.targetShift : this.columns.targetShift + wanted.width - now;
+        if (past > 0.5) this.sheetWidth(now + Math.ceil(past), true);
+        const below = this.rows.targetShift + wanted.height - tall;
+        if (below > 0.5) style.height = `${tall + Math.ceil(below)}px`;
       }
       /*
        * Otherwise the sheet keeps its size until rest, whatever opens and
