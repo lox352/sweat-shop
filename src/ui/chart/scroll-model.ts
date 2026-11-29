@@ -194,7 +194,7 @@ export const along = (rest: Places, places: Places, part: number, size: number, 
 
 /**
  * The line to hold still for lines that would otherwise shove what is in the
- * box (see TileView.sendColumns): the one showing, before and after, nearest
+ * box (see TileView.sendLines): the one showing, before and after, nearest
  * the point `at` along the lines as they were - the middle of the box.
  */
 export const middleLine = (was: Places, to: Places, at: number): number | undefined => {
@@ -220,10 +220,12 @@ export const middleLine = (was: Places, to: Places, at: number): number | undefi
  * is beyond it in the box along at once (see along). At an end of the chart
  * the pivot is the box's edge, and a block opening there shoved everything:
  * flung down a raglan from its neck, the columns its increases open beyond
- * the round's first went by in a frame. Lines opening here and there, as a
- * yoke's make-ones do a stitch apart, are no block: they open about the
- * pivot, an edge the box is at kept at its own. Nor is one further off,
- * which the pivot leaves the box alone for. See TileView.sendColumns.
+ * the round's first went by in a frame; along the chart's foot, past the
+ * short rows at the back of the neck, the yoke went up and down the box.
+ * Lines opening here and there, as a yoke's make-ones do a stitch apart, are
+ * no block: they open about the pivot, an edge the box is at kept at its
+ * own. Nor is one further off, which the pivot leaves the box alone for. See
+ * TileView.sendLines.
  */
 export const blockNear = (was: Places, to: Places, from: number, size: number, block: number): boolean => {
   const [near, far] = [from - size / 2, from + size + size / 2];

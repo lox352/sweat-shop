@@ -296,7 +296,7 @@ const idsIn = (row: number) => Array.from(scene.index.id.subarray(scene.index.st
 describe("the chart on tiles, closed up", () => {
   const { rows } = layout;
   const cell = 40;
-  /** Wide enough for every column: the rows' own tests are below. */
+  /** Wide enough for every column, so every row has a stitch on screen and none closes up: the rows' own tests are below. */
   const wide = 4000;
   // Five rows in view: the box `top` down the chart shows rows first to first + 4.
   const topFor = (first: number) => (rows - first - 4) * cell;
@@ -608,7 +608,7 @@ describe("the chart on tiles, closed up", () => {
          * Before rest, the finger still down, the box scrolled to either end
          * of the sheet shows no blank paper past that edge of the chart. A
          * block of columns opening beside the box is held off the screen,
-         * nothing in the box shoved along for it (see sendColumns), and may
+         * nothing in the box shoved along for it (see sendLines), and may
          * leave the edge out of reach until rest; lines opening here and
          * there leave it where the scroll puts it.
          */
@@ -933,99 +933,241 @@ describe("the chart on tiles, closed up", () => {
   });
 
   describe("its rows", () => {
-    // A box 300 wide shows eight columns' worth: the top row has no stitch in some eight together.
-    const across = 8;
-    /** How far across the chart's top the box is over columns the top row has no stitch in, every column showing there. */
-    const gapAt = () => {
-      const live = new LiveColumns(scene.index);
-      live.moveTo(rows - 4, rows);
-      const { order } = mapOf(live);
-      const top = new Set(idsIn(rows).map((id) => scene.columnOf[id]));
-      for (let k = 0; k + across <= order.length; k++) {
-        if (Array.from(order.subarray(k, k + across)).every((column) => !top.has(column))) return k * cell;
-      }
-      throw new Error("no gap");
-    };
-    /** The box at the chart's top over that gap, where the top row has no stitch on screen. */
-    const atGap = () => {
-      const box = scrollingBox(300, 200);
-      box.scrollTo(gapAt(), 0);
+    /*
+     * The same sweater with a band of short rows in it: rows 7 to 10 worked
+     * over the right-hand half of the chart only, as the short rows at the
+     * back of a neck are over part of the round. Over the left-hand half
+     * they have no stitch - between the yoke below them and the top row, the
+     * body's, above. And the top row has none over the sleeves, where
+     * nothing is above it.
+     */
+    const band = [7, 8, 9, 10];
+    const short = sceneOf(
+      { ...layout, cells: new Map([...layout.cells].filter(([, at]) => !band.includes(at.row) || at.column <= layout.columns / 2)) },
+      built.stitches,
+      built.rounds,
+    );
+    const stitchesIn = (row: number) => Array.from(short.index.id.subarray(short.index.start[row], short.index.start[row + 1]));
+    const shown = (change: Partial<TileContent> = {}) => content({ scene: short, collapse: true, ...change });
+    /** The box, `height` tall, over the chart's left-hand edge and `top` down it, where the band has no stitch and the top row has. */
+    const overLeft = (change: Partial<TileContent> = {}, height = 200, top = 0) => {
+      const box = scrollingBox(300, height);
+      box.scrollTo(0, top);
       const view = new TileView(box.container, box.scroller, box.sheet);
       now += 200;
-      view.show(content({ collapse: true }));
+      view.show(shown(change));
       return { ...box, view };
     };
-
-    it("are every one of them wherever the box is, a row with no stitch on screen showing as paper", () => {
-      const { scroller, sheet, container, scrollTo, view } = atGap();
-      expect(container.dataset.rows).toBe(String(rows));
-      expect(container.dataset.rowsShowing).toBe(String(rows));
-      expect(sheet.style.height).toBe(`${rows * cell}px`);
-      for (let row = 1; row <= rows; row++) {
-        for (const id of idsIn(row)) expect(view.place(id)!.y).toBe((rows - row) * cell);
-      }
-
-      // Over the columns at the chart's left edge, where the top row has stitches: nothing opens, and nothing moves.
-      const middle = idsIn(rows - 3)[0];
-      const was = view.place(middle)!.y - scroller.scrollTop;
-      scrollTo(0, 0);
-      for (let frame = 0; frame < 4; frame++) {
+    /** How far across the chart, as it is closed up now, a column of the band's is: the first from the left. */
+    const bandAt = (view: TileView) => Math.min(...stitchesIn(band[0]).map((id) => view.place(id)!.x));
+    const frames = (view: TileView, count: number, each?: () => void) => {
+      for (let frame = 0; frame < count; frame++) {
         now += 16;
         view.update();
-        expect(view.place(middle)!.y - scroller.scrollTop).toBe(was);
+        each?.();
       }
+    };
+
+    it("closes up the rows no column on screen has a stitch in, between two that have, the sheet as tall as the rest", () => {
+      const { scroller, sheet, container, scrollTo, view } = overLeft();
+      expect(container.dataset.rows).toBe(String(rows));
+      expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+      expect(sheet.style.height).toBe(`${(rows - band.length) * cell}px`);
+      // The top row straight on the yoke's last, the band's stitches nowhere to be seen.
+      for (const id of stitchesIn(rows)) expect(view.place(id)!.y).toBe(0);
+      for (let row = 1; row < band[0]; row++) {
+        for (const id of stitchesIn(row)) expect(view.place(id)!.y).toBe((rows - band.length - row) * cell);
+      }
+      for (const row of band) for (const id of stitchesIn(row)) expect(view.cellOnSheet(id)).toBeUndefined();
+
+      /*
+       * Along to where the band is worked: it opens, a block of rows at
+       * once, about the row in the middle of the box, which stays where it
+       * is with all below it; the top row is carried up out of the box,
+       * there to scroll to.
+       */
+      const middle = stitchesIn(5)[0];
+      const was = view.place(middle)!.y - scroller.scrollTop;
+      scrollTo(bandAt(view), 0);
+      frames(view, 12, () => expect(view.place(middle)!.y - scroller.scrollTop).toBeCloseTo(was, 6));
       expect(container.dataset.rowsShowing).toBe(String(rows));
-      now += 200;
+      now += 400;
       view.update();
       expect(sheet.style.height).toBe(`${rows * cell}px`);
-      expect(scroller.scrollTop).toBe(0);
-      view.destroy();
-    });
-
-    it("leaves some columns showing, even with the box off the chart", () => {
-      const { container, scrollTo, view } = atGap();
-      // Far past the chart's bottom left, as a fling might take a box whose sheet is still large: the columns nearest it show.
-      scrollTo(-5000, 5000);
-      now += 16;
-      view.update();
-      expect(Number(container.dataset.columnsShowing)).toBeGreaterThan(0);
-      // And zoomed out from there, the old scroll past the new chart's edge.
-      scrollTo(gapAt(), 0);
-      now += 200;
-      view.update();
-      view.show(content({ collapse: true, cell: 8 }));
-      expect(Number(container.dataset.columnsShowing)).toBeGreaterThan(0);
-      view.destroy();
-    });
-
-    it("finds the stitch at a point in any row, paper beside it or not", () => {
-      const { view } = atGap();
+      expect(scroller.scrollTop).toBe(band.length * cell);
+      expect(view.place(middle)!.y - scroller.scrollTop).toBeCloseTo(was, 6);
       for (let row = 1; row <= rows; row++) {
-        for (const id of idsIn(row)) {
-          const { x, y } = view.place(id)!;
-          expect(view.stitchAt(x + cell / 2, y + cell / 2)).toBe(id);
-        }
+        for (const id of stitchesIn(row)) expect(view.place(id)!.y).toBe((rows - row) * cell);
       }
       view.destroy();
     });
 
-    it("zooms about the row a point is in, every row at the new size", () => {
-      const { scroller, sheet, container, scrollTo, view } = atGap();
-      const id = idsIn(rows - 2).find((one) => Math.abs(view.place(one)!.x - scroller.scrollLeft) < 1)!;
-      const point = { x: view.place(id)!.x + 10, y: view.place(id)!.y + 10 };
-      const screen = { x: point.x - scroller.scrollLeft, y: point.y - scroller.scrollTop };
-      view.show(content({ collapse: true, cell: 20 }));
-      const placed = view.zoomedTo(point.x, point.y, screen.x, screen.y)!;
-      expect(placed.x).toBeCloseTo(view.place(id)!.x + 5, 6);
-      expect(placed.y).toBeCloseTo(view.place(id)!.y + 5, 6);
-      expect(sheet.style.height).toBe(`${rows * 20}px`);
-      // Scrolled to put the point back: nothing moves.
-      scrollTo(placed.x - screen.x, placed.y - screen.y);
-      now += 16;
+    it("leaves as paper the rows past every row with a stitch on screen: nothing is beyond them to bring up", () => {
+      // A box eight rows tall, so the yoke under the band is in view from the chart's top, and its columns open.
+      const { scroller, sheet, container, scrollTo, view } = overLeft({}, 8 * cell);
+      expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+      // Over a sleeve's columns, where the top row - the body's - has no stitch, nor has the band: only the yoke.
+      const topColumns = new Set(stitchesIn(rows).map((id) => short.columnOf[id]));
+      const yoke = stitchesIn(6).filter((id) => !topColumns.has(short.columnOf[id]) && short.columnOf[id] > layout.columns / 2);
+      expect(yoke.length).toBeGreaterThanOrEqual(8);
+      const leftmost = () => Math.min(...yoke.map((id) => view.place(id)!.x));
+      scrollTo(leftmost(), 0);
+      frames(view, 12);
+      now += 400;
+      view.update();
+      scrollTo(leftmost(), scroller.scrollTop);
+      frames(view, 12);
+      now += 400;
+      view.update();
+      // Every row shows: the band and the top row are paper over the yoke's last, with nothing above them on screen.
+      expect(container.dataset.rowsShowing).toBe(String(rows));
+      expect(sheet.style.height).toBe(`${rows * cell}px`);
+      for (const id of yoke) expect(view.place(id)!.y).toBe((rows - 6) * cell);
+
+      // A column of the body's back in the box, the top row has a stitch on screen: the band is between it and the yoke, and closes.
+      scrollTo(leftmost() - 2 * cell, scroller.scrollTop);
+      frames(view, 12);
+      expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+      view.destroy();
+    });
+
+    it("holds the stitch being worked still on screen as the rows ease to their new places", () => {
+      // A stitch of the yoke's last row, three columns short of the band's.
+      const edge = Math.max(...stitchesIn(band[0]).map((id) => short.columnOf[id]));
+      const follow = stitchesIn(6).find((id) => short.columnOf[id] === edge + 3)!;
+      const { scroller, container, writes, scrollTo, view } = overLeft({ follow });
+      const onScreen = () => ({ x: view.place(follow)!.x - scroller.scrollLeft, y: view.place(follow)!.y - scroller.scrollTop });
+      // The box with the stitch three columns from its right-hand edge, the band's columns just past it: closed up.
+      scrollTo(view.place(follow)!.x + 3 * cell - 300, 0);
+      frames(view, 12);
+      now += 400;
+      view.update();
+      expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+      const held = onScreen();
+      writes.length = 0;
+
+      // Two columns on, the band's first are in the box: it opens above the stitch, over the next frames.
+      scrollTo(scroller.scrollLeft + 2 * cell, 0);
+      const tops: number[] = [];
+      frames(view, 8, () => {
+        expect(onScreen().y).toBeCloseTo(held.y, 6);
+        tops.push(view.place(stitchesIn(rows)[0])!.y);
+      });
+      expect(container.dataset.rowsShowing).toBe(String(rows));
+      expect(new Set(tops).size).toBeGreaterThan(1);
+      // At rest, the layer goes back to the sheet's edge and the box is scrolled once to match, down and - for the columns the band's rows opened - across: nothing moves.
+      now += 400;
+      view.update();
+      expect(writes.filter((write) => write.startsWith("top"))).toEqual([`top ${band.length * cell}`]);
+      expect(onScreen().x).toBeCloseTo(held.x - 2 * cell, 6);
+      expect(onScreen().y).toBeCloseTo(held.y, 6);
+      expect(container.querySelector<HTMLElement>(".chart-layer")!.style.transform).toBe("");
+      view.destroy();
+    });
+
+    it("keeps the chart's top out of the box as rows close between it and what is held", () => {
+      // Over the band's columns, half a row down from the chart's top: every row open, the band in view.
+      const { scroller, sheet, container, scrollTo, view } = overLeft();
+      scrollTo(bandAt(view), 0);
+      frames(view, 12);
+      now += 400;
+      view.update();
+      scrollTo(scroller.scrollLeft, cell / 2);
+      frames(view, 2);
+      now += 400;
       view.update();
       expect(container.dataset.rowsShowing).toBe(String(rows));
-      expect(view.place(id)!.x + 5).toBeCloseTo(placed.x, 6);
-      expect(view.place(id)!.y + 5).toBeCloseTo(placed.y, 6);
+      // Back off the band: it closes above the yoke's rows in the middle of the box, and would bring the chart's top down into it.
+      const top = stitchesIn(rows).find((id) => short.columnOf[id] > layout.columns / 2)!;
+      scrollTo(scroller.scrollLeft - 8 * cell, cell / 2);
+      frames(view, 12, () => expect(view.place(top)!.y - scroller.scrollTop).toBeLessThanOrEqual(1e-6));
+      expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+      // No gap above the chart, and none at rest.
+      const above = view.place(top)!.y - scroller.scrollTop;
+      now += 400;
+      view.update();
+      expect(scroller.scrollTop).toBeGreaterThanOrEqual(0);
+      expect(view.place(top)!.y - scroller.scrollTop).toBeCloseTo(above, 6);
+      expect(sheet.style.height).toBe(`${(rows - band.length) * cell}px`);
+      view.destroy();
+    });
+
+    it("keeps the chart's bottom at the box's when rows open over a box at the bottom", () => {
+      /** The box `height` tall at the chart's bottom, the band closed up; then along to the band's columns. */
+      const opening = (height: number) => {
+        const closed = (rows - band.length) * cell;
+        const { scroller, container, scrollTo, view } = overLeft({}, height, Math.max(0, closed - height));
+        expect(container.dataset.rowsShowing).toBe(String(rows - band.length));
+        const low = stitchesIn(2)[0];
+        const was = view.place(low)!.y - scroller.scrollTop;
+        scrollTo(bandAt(view), scroller.scrollTop);
+        frames(view, 15);
+        expect(container.dataset.rowsShowing).toBe(String(rows));
+        now += 400;
+        view.update();
+        const result = { low: view.place(low)!.y - scroller.scrollTop - was, bottom: rows * cell - scroller.scrollTop - height };
+        view.destroy();
+        return result;
+      };
+      // The band opening above a box all the way down the chart: the bottom stays where it is, and what is in the box.
+      expect(opening(5 * cell)).toEqual({ low: 0, bottom: 0 });
+      // In a box ten rows tall the whole chart fitted, with paper under it, and the box had nowhere to scroll: opened, a row taller than the box, the chart fills it to its foot.
+      expect(opening(10 * cell).bottom).toBeCloseTo(0, 6);
+    });
+
+    it("never closes up everything, even with the box off the chart", () => {
+      const { container, scrollTo, view } = overLeft();
+      // Far past the chart's bottom left, as a fling might take a box whose sheet is still large: the lines nearest it show.
+      scrollTo(-5000, 5000);
+      frames(view, 1);
+      expect(Number(container.dataset.rowsShowing)).toBeGreaterThan(0);
+      expect(Number(container.dataset.columnsShowing)).toBeGreaterThan(0);
+      // And zoomed out from there, the old scroll past the new chart's edge.
+      scrollTo(0, 0);
+      now += 200;
+      view.update();
+      view.show(shown({ cell: 8 }));
+      expect(Number(container.dataset.rowsShowing)).toBeGreaterThan(0);
+      expect(Number(container.dataset.columnsShowing)).toBeGreaterThan(0);
+      view.destroy();
+    });
+
+    it("finds the stitch at a point with rows closed up, and none of a row closed", () => {
+      const { view } = overLeft();
+      for (let row = 1; row <= rows; row++) {
+        if (band.includes(row)) continue;
+        for (const id of stitchesIn(row)) {
+          const at = view.cellOnSheet(id);
+          // A stitch whose column is closed up is nowhere either.
+          if (at) expect(view.stitchAt(at.x + cell / 2, at.y + cell / 2)).toBe(id);
+        }
+      }
+      // Where the top row meets the yoke's last, either side of the band closed between them, is one or the other.
+      const top = stitchesIn(rows)[0];
+      const { x, y } = view.place(top)!;
+      expect(view.stitchAt(x + cell / 2, y + cell - 1)).toBe(top);
+      expect(short.rowOf[view.stitchAt(x + cell / 2, y + cell + 1)!]).toBe(band[0] - 1);
+      view.destroy();
+    });
+
+    it("zooms about the row a point is in, laying out at once the rows the box needs at the new size", () => {
+      const { scroller, sheet, container, scrollTo, view } = overLeft();
+      const id = stitchesIn(5).find((one) => Math.abs(view.place(one)!.x - scroller.scrollLeft) < 1)!;
+      const point = { x: view.place(id)!.x + 10, y: view.place(id)!.y + 10 };
+      const screen = { x: point.x - scroller.scrollLeft, y: point.y - scroller.scrollTop };
+      // Zoomed out, twice as many rows in view and more than twice the columns on screen, the band's among them: it opens.
+      view.show(shown({ cell: 10 }));
+      const placed = view.zoomedTo(point.x, point.y, screen.x, screen.y)!;
+      expect(placed.x).toBeCloseTo(view.place(id)!.x + 2.5, 6);
+      expect(placed.y).toBeCloseTo(view.place(id)!.y + 2.5, 6);
+      expect(container.dataset.rowsShowing).toBe(String(rows));
+      expect(sheet.style.height).toBe(`${rows * 10}px`);
+      // Scrolled to put the point back: nothing more opens or closes, and nothing moves.
+      scrollTo(placed.x - screen.x, placed.y - screen.y);
+      frames(view, 1);
+      expect(container.dataset.rowsShowing).toBe(String(rows));
+      expect(view.place(id)!.x + 2.5).toBeCloseTo(placed.x, 6);
+      expect(view.place(id)!.y + 2.5).toBeCloseTo(placed.y, 6);
       expect(container.querySelector<HTMLElement>(".chart-layer")!.style.transform).toBe("");
       view.destroy();
     });

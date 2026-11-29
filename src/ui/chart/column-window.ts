@@ -2,7 +2,8 @@ import type { ChartLayout } from "../../reading/layout";
 
 /**
  * Which of the chart's columns have a stitch in the rows on screen, and where
- * each column goes when the ones that do not are closed up.
+ * each column goes when the ones that do not are closed up - and the same
+ * the other way, for the rows with no stitch in the columns on screen.
  *
  * A chart laid out stitch over stitch has empty columns wherever a stitch is
  * yet to be made or has been taken in: under every make-one, all the way down
@@ -14,11 +15,13 @@ import type { ChartLayout } from "../../reading/layout";
  * has a stitch in it, and scrolling a make-one's row into view parts the
  * columns either side of it.
  *
- * Rows are never closed up. A row with no stitch on screen - a short row at
- * the back of the neck, seen from the front; a sleeve's rounds past the
- * body's, seen over the body - is paper, as on a chart printed whole. Closed
- * up, a band of them came and went all at once as the box went along the
- * chart, and everything in the box went up or down for it.
+ * A row closes up likewise, while no column on screen has a stitch in it -
+ * but only between two rows that do, which closing it brings together: the
+ * short rows at the back of the neck, seen from the front, where the round
+ * below them is worked into by the round above. A row beyond every row with
+ * a stitch on screen has nothing the other side of it to bring up: a
+ * sleeve's rounds past the body's, seen over the body, are the paper above
+ * its hem, and stay (see rowMapOf).
  *
  * Nothing here touches the page: these are the sums a view does as it scrolls,
  * kept cheap enough to do on every frame of a fling on a phone. A row coming
@@ -73,8 +76,8 @@ export const indexRows = (layout: ChartLayout): RowIndex => {
 /**
  * The rows any part of which is drawn between `y0` and `y1` down the chart,
  * each row `top[row]` down and `height[row]` tall: the first and last,
- * counted from 1 at the bottom. Empty, last before first, when no row is
- * there.
+ * counted from 1 at the bottom. A row closed up counts only between two that
+ * show. Empty, last before first, when no row is there.
  */
 export const rowsWithin = (
   top: ArrayLike<number>,
@@ -164,6 +167,111 @@ export class LiveColumns {
 }
 
 /**
+ * Each column's stitches by row, as one array for the whole chart: column c's
+ * rows are from start[c] to start[c + 1], from the bottom up.
+ */
+export interface ColumnIndex {
+  columns: number;
+  rows: number;
+  start: Int32Array;
+  row: Int32Array;
+}
+
+/** The chart's stitches, column by column: the rows index turned on its side. */
+export const indexColumns = (index: RowIndex): ColumnIndex => {
+  const { rows, columns } = index;
+  const start = new Int32Array(columns + 3);
+  for (let k = 0; k < index.column.length; k++) start[index.column[k] + 1]++;
+  for (let c = 1; c <= columns + 2; c++) start[c] += start[c - 1];
+  const fill = start.slice();
+  const row = new Int32Array(index.column.length);
+  // Row by row from the bottom, so each column's rows come out in order.
+  for (let r = 1; r <= rows; r++) {
+    for (let k = index.start[r]; k < index.start[r + 1]; k++) row[fill[index.column[k]]++] = r;
+  }
+  return { columns, rows, start, row };
+};
+
+/**
+ * How many of the columns on screen have a stitch in each row, kept up as the
+ * view moves rather than counted afresh: a row shows only while one does.
+ */
+export class LiveRows {
+  readonly count: Int32Array;
+  /** How many rows have a stitch in the columns on screen. */
+  live = 0;
+  /** The lowest and highest numbered columns on screen; none while high is below low. */
+  low = 1;
+  high = 0;
+  private on: Uint8Array;
+  private stamp: Int32Array;
+  private now = 0;
+  private columns: number[] = [];
+
+  constructor(readonly index: ColumnIndex) {
+    this.count = new Int32Array(index.rows + 2);
+    this.on = new Uint8Array(index.columns + 2);
+    this.stamp = new Int32Array(index.columns + 2);
+  }
+
+  get lines() {
+    return this.index.rows;
+  }
+
+  /** Whether a row has a stitch in a column on screen. */
+  has(row: number): boolean {
+    return this.count[row] > 0;
+  }
+
+  /**
+   * Bring the columns on screen to these, and say whether that changed which
+   * rows have a stitch in them. As with the columns, those coming on screen
+   * are counted in before those leaving are counted out.
+   */
+  moveTo(columns: ArrayLike<number>): boolean {
+    this.now++;
+    let changed = false;
+    const next: number[] = [];
+    let low = this.index.columns + 1;
+    let high = 0;
+    for (let i = 0; i < columns.length; i++) {
+      const c = columns[i];
+      low = Math.min(low, c);
+      high = Math.max(high, c);
+      this.stamp[c] = this.now;
+      next.push(c);
+      if (!this.on[c]) {
+        this.on[c] = 1;
+        changed = this.add(c, 1) || changed;
+      }
+    }
+    for (const c of this.columns) {
+      if (this.stamp[c] === this.now) continue;
+      this.on[c] = 0;
+      changed = this.add(c, -1) || changed;
+    }
+    this.columns = next;
+    this.low = low;
+    this.high = high;
+    return changed;
+  }
+
+  private add(c: number, by: 1 | -1): boolean {
+    const { start, row } = this.index;
+    let crossed = false;
+    for (let k = start[c]; k < start[c + 1]; k++) {
+      const before = this.count[row[k]];
+      this.count[row[k]] = before + by;
+      if (before === 0 || before + by === 0) {
+        crossed = true;
+        this.live += by;
+      }
+    }
+    return crossed;
+  }
+}
+
+/**
  * Where each column goes with the empty ones closed up.
  *
  * Measured from the chart's left edge, which is its highest column, in cells:
@@ -202,10 +310,17 @@ const mapFrom = (columns: number, shows: (column: number) => boolean): ColumnMap
 /** The chart with only the columns that have a stitch in a row in view. */
 export const mapOf = (live: LiveColumns): ColumnMap => mapFrom(live.index.columns, (column) => live.has(column));
 
+/** Whether two maps show the same lines. */
+export const sameShows = (a: { shows: Uint8Array }, b: { shows: Uint8Array }): boolean => {
+  if (a.shows.length !== b.shows.length) return false;
+  for (let line = 0; line < a.shows.length; line++) if (a.shows[line] !== b.shows[line]) return false;
+  return true;
+};
+
 /**
- * Where each row goes, as a column map: a row standing as many cells down as
- * there are rows above it. Row 0 and the one past the last stand for the
- * chart's bottom and top edges.
+ * Where each row goes with the empty ones closed up: as a column map, a row
+ * standing as many cells down as there are rows showing above it. Row 0 and
+ * the one past the last stand for the chart's bottom and top edges.
  */
 export interface RowMap {
   shows: Uint8Array;
@@ -219,6 +334,21 @@ export interface RowMap {
 const rowMapFrom = (rows: number, shows: (row: number) => boolean): RowMap => {
   const map = mapFrom(rows, shows);
   return { shows: map.shows, count: map.count, above: map.leftOf, order: map.order };
+};
+
+/**
+ * The chart with the rows that have a stitch in a column on screen, and
+ * those below the lowest of them and above the highest: a row closes up
+ * only between two that show stitches, which it then brings together. With
+ * no stitch on screen at all, every row.
+ */
+export const rowMapOf = (live: LiveRows): RowMap => {
+  const rows = live.lines;
+  let lowest = 1;
+  while (lowest <= rows && !live.has(lowest)) lowest++;
+  let highest = rows;
+  while (highest >= lowest && !live.has(highest)) highest--;
+  return rowMapFrom(rows, (row) => row < lowest || row > highest || live.has(row));
 };
 
 /** The chart with every row. */
