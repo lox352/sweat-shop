@@ -32,25 +32,43 @@ const neighbours = (stitches: Stitch[], a: number, b: number): boolean => {
   return at === first;
 };
 
+/**
+ * What two stitches side by side in a row of a chart are to each other:
+ * "neighbours", worked one straight after the other; "pieces", of different
+ * pieces or rounds, which the chart only lays side by side; "apart", of one
+ * round with every stitch worked between them left out of the chart, however
+ * many `between`; or "ends", a round's own two ends with the rest of it
+ * drawn elsewhere between them, as a short row's are, its turn between.
+ */
+export const sideBySide = (
+  stitches: Stitch[],
+  layout: ChartLayout,
+  a: number,
+  b: number,
+): { are: "neighbours" | "pieces" | "apart" | "ends"; between: number } => {
+  const [one, other] = [layout.cells.get(a), layout.cells.get(b)];
+  if (!one || !other || one.round !== other.round || one.piece !== other.piece) return { are: "pieces", between: 0 };
+  if (neighbours(stitches, a, b)) return { are: "neighbours", between: 0 };
+  let between = 0;
+  let drawn = false;
+  for (let id = Math.min(a, b) + 1; id < Math.max(a, b) && !drawn; id++) {
+    if (!isFabric(stitches[id])) continue;
+    between++;
+    drawn = layout.cells.has(id);
+  }
+  if (drawn) return { are: "ends", between };
+  return between === 0 ? { are: "neighbours", between } : { are: "apart", between };
+};
+
 export const breaksIn = (index: RowIndex, layout: ChartLayout, stitches: Stitch[]): Break[] => {
   const found: Break[] = [];
   const open = new Map<string, Break>();
   for (let row = 1; row <= index.rows; row++) {
     for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
-      const [a, b] = [index.id[k], index.id[k + 1]];
-      const [one, other] = [layout.cells.get(a), layout.cells.get(b)];
-      if (!one || !other || one.round !== other.round || one.piece !== other.piece) continue;
-      if (neighbours(stitches, a, b)) continue;
-      const [right, left] = [index.column[k], index.column[k + 1]];
       // Only where every stitch between them is left out of this chart: a short row's two ends, its turn between, are not torn apart.
-      let between = 0;
-      let drawn = false;
-      for (let id = Math.min(a, b) + 1; id < Math.max(a, b) && !drawn; id++) {
-        if (!isFabric(stitches[id])) continue;
-        between++;
-        drawn = layout.cells.has(id);
-      }
-      if (drawn || between === 0) continue;
+      const { are, between } = sideBySide(stitches, layout, index.id[k], index.id[k + 1]);
+      if (are !== "apart") continue;
+      const [right, left] = [index.column[k], index.column[k + 1]];
       const key = `${right}:${left}`;
       const known = open.get(key);
       if (known && known.to === row - 1) {
