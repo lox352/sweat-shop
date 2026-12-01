@@ -1357,6 +1357,110 @@ for (const atTheEnd of [false, true]) {
   });
 }
 
+/*
+ * Lifted, the chart comes to rest: the layer goes back to the sheet's edge
+ * and the box is scrolled by as much, so that nothing on screen moves. But
+ * an iPhone still scrolling the box itself - the last few pixels of a
+ * fling, further apart than the chart waits for - keeps its own scroll
+ * over one set meanwhile, and the scroll set at rest was lost: the layer
+ * moved back for a scroll that never came, and the whole chart jumped by
+ * as much, a moment after it had stopped. Put back like that here, the
+ * layer is put back too, and the box is put right again at the next rest.
+ */
+test("closed up, a scroll set as the chart comes to rest that the phone puts back moves nothing on screen, and is set again at the next rest", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.waitForTimeout(600);
+  const rested = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const view = window.__chartViews.at(-1);
+    const rect = box.getBoundingClientRect();
+    const height = Math.min(rect.bottom, innerHeight) - rect.top;
+    localStorage.removeItem("sweat-shop-scroll-undone");
+    // Up the yoke away from the round's start, as above: the columns opening between the finger and it carry it on past the sheet.
+    box.scrollLeft = -Math.round(rect.width * 2);
+    await rest(700);
+    const at = { x: rect.left + rect.width * 0.75, y: rect.top + height * 0.15 };
+    let id;
+    for (let y = at.y; id === undefined && y < rect.top + height * 0.5; y += 4) id = view.stitchAt(at.x, (at.y = y));
+    const onScreen = () => {
+      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+      const [place, { shift }] = [view.place(id), view.probe()];
+      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+    };
+    // The first scroll across set from now on, put back by the phone straight after, as an iPhone still scrolling the box does.
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, "scrollLeft");
+    const sets = [];
+    let armed = false;
+    Object.defineProperty(box, "scrollLeft", {
+      configurable: true,
+      get: () => own.get.call(box),
+      set: (value) => {
+        const was = own.get.call(box);
+        own.set.call(box, value);
+        sets.push(value);
+        if (!armed) return;
+        armed = false;
+        setTimeout(() => own.set.call(box, was), 0);
+      },
+    });
+    const finger = (down) => [new Touch({ identifier: 0, target: box, clientX: at.x, clientY: at.y + down })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    send("touchstart", finger(0));
+    const [step, steps] = [6, 48];
+    for (let k = 1; k <= steps; k++) {
+      send("touchmove", finger(step * k));
+      box.scrollBy(0, -step);
+      await frame();
+      await frame();
+    }
+    const held = onScreen();
+    const scroll = own.get.call(box);
+    armed = true;
+    send("touchend", [], finger(step * steps));
+    // Every frame from the finger lifting to well after rest: how far the stitch is from where it was.
+    const strayed = [];
+    const start = performance.now();
+    while (performance.now() - start < 1500) {
+      await frame();
+      const now = onScreen();
+      strayed.push(Math.max(Math.abs(now[0] - held[0]), Math.abs(now[1] - held[1])));
+    }
+    delete box.scrollLeft;
+    return {
+      id,
+      strayed,
+      sets: sets.map((value) => value - scroll),
+      scrolled: own.get.call(box) - scroll,
+      shift: view.probe().shift.x,
+      noted: JSON.parse(localStorage.getItem("sweat-shop-scroll-undone") ?? "[]"),
+    };
+  });
+  expect(rested.id).toBeDefined();
+  // The scroll was set at rest, by a good way, and put back; then set again, the same.
+  expect(rested.sets.length).toBe(2);
+  expect(Math.abs(rested.sets[0])).toBeGreaterThan(100);
+  expect(rested.sets[1]).toBeCloseTo(rested.sets[0], 0);
+  expect(rested.scrolled).toBeCloseTo(rested.sets[0], 0);
+  /*
+   * Nothing on screen moved for any of it: but for a frame at most, as the
+   * scroll put back is seen before the layer is put back for it in the same
+   * frame - which may yet show on a phone, for that frame. Then the stitch
+   * is where it was, and at rest the layer is back at the sheet's edge.
+   */
+  expect(rested.strayed.filter((off) => off >= 1.5).length, JSON.stringify(rested.strayed)).toBeLessThanOrEqual(1);
+  expect(rested.strayed.at(-1)).toBeLessThan(1.5);
+  expect(Math.abs(rested.shift)).toBeLessThan(0.5);
+  // The scroll put back is noted on the device, for the debug panel.
+  expect(rested.noted).toHaveLength(1);
+  expect(rested.noted[0].way).toBe("across");
+});
+
 test("closed up, a finger panned off the neck's short rows and back has the chart as it was, the stitch it came down on under it all the way", async ({ page }) => {
   await page.addInitScript(() => {
     window.__chartViews = [];

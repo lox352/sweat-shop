@@ -17,7 +17,7 @@ import type { Palette } from "../../reading/palette";
 import { torn } from "./zoom";
 import { type Course, type Places, absorb, blockNear, boxAt, middleLine, placeOf, scrollFor, universalOf } from "./scroll-model";
 import { farOff as glideFarOff, glideTime, hermite } from "./glide";
-import { onScrollModes, scrollModes, showScrollPanel } from "./scroll-modes";
+import { noteUndone, onScrollModes, scrollModes, showScrollPanel } from "./scroll-modes";
 export { type Places, Reach, along, reach } from "./scroll-model";
 
 /**
@@ -95,6 +95,20 @@ const easing = 150;
 const frameTime = 1000 / 60;
 /** How long after the box last moved it counts as at rest. */
 const settling = 150;
+/**
+ * Where the browser tells when a scroll has ended, how long after the box
+ * last moved by a scroll the knitter set going it is waited for, before
+ * the box counts as at rest without being told: see TileView.scrolling.
+ */
+const endAfter = 1000;
+/**
+ * How long after the box is put right at rest the browser may yet be found
+ * to have put it back: a frame or two, as an iPhone does at its next move of
+ * the box. A scroll after that is somebody's own. See TileView.checkPutRight.
+ */
+const putRightFor = 150;
+/** Whether the browser tells when a scroll has ended: Safari since 26.2, Chrome since 114. */
+const scrollEnds = () => typeof window !== "undefined" && "onscrollend" in window;
 /**
  * Painting slower than this a frame, lines are moved at once rather than
  * eased: two frames' worth, so only a phone that can't ease them at all
@@ -752,6 +766,27 @@ export class TileView {
     seen?: string;
   };
   private movedAt = 0;
+  /**
+   * A scroll the knitter set going - a finger, a wheel - where the browser
+   * tells when one has ended: whether one is under way, whether it has
+   * moved the box and not ended yet, fling and all, and when it last moved
+   * it. An iPhone goes on scrolling the box itself after a fling seems to
+   * have stopped, its last few pixels further apart than `settling`, and
+   * keeps its own scroll over one set meanwhile (see checkPutRight); so
+   * where the browser can say, the box is at rest only once it has said
+   * so. See fitSheet.
+   */
+  private gesture = false;
+  private scrolling = false;
+  private scrolledAt = 0;
+  /**
+   * The box's scroll as it was when it was put right at rest, and by how
+   * much each way, until the browser is seen to have kept it, or not: see
+   * checkPutRight. Only when a finger has been on the box since it was last
+   * at rest: only then can the browser have a scroll of its own going on.
+   */
+  private putRight?: { time: number; left: number; top: number; x: number; y: number };
+  private touched = false;
   /** What painting the tiles in view costs a frame while lines move, smoothed; easing stops while it is over budget. */
   private cost = 0;
   /** Where the box showed the chart when the tiles were last painted, and which way it was last seen going, and when. */
@@ -863,10 +898,42 @@ export class TileView {
     if (this.keepingTiles === "moving") this.container.classList.add("chart-tiles-keep");
     this.schedule();
   };
-  /** Any scroll of the knitter's own stops a glide where it is. */
-  private readonly onOwnInput = () => this.stopGlide();
+  /** The box scrolled, by whatever: by a scroll the knitter set going, it is not at rest until the browser says that has ended. */
+  private readonly onScrolled = () => {
+    if (this.gesture) {
+      this.scrolling = true;
+      this.scrolledAt = performance.now();
+    }
+    this.checkPutRight();
+    this.onScroll();
+  };
+  /** The browser says a scroll has ended, fling and all. */
+  private readonly onScrollEnd = () => {
+    this.scrolling = false;
+    this.gesture = this.touching;
+    this.schedule();
+  };
+  /** A wheel sets a scroll going, as a finger does. */
+  private readonly onWheel = () => {
+    this.gesture = scrollEnds();
+    this.onScroll();
+  };
+  /**
+   * Any scroll of the knitter's own stops a glide where it is. And the box
+   * is theirs: whatever it does now is not the browser putting back a
+   * scroll put right at rest.
+   */
+  private readonly onOwnInput = () => {
+    this.putRight = undefined;
+    this.stopGlide();
+  };
   private readonly onTouch = (event: TouchEvent) => {
     this.touching = event.touches.length > 0;
+    // A finger sets a scroll going, whose end the browser may tell; lifted without having moved the box, it set none.
+    if (event.type === "touchstart") {
+      this.gesture = scrollEnds();
+      this.touched = true;
+    } else if (!this.touching && !this.scrolling) this.gesture = false;
     this.onFinger(event);
     // A finger takes the chart from whatever it was being sent to, or held still for: see fingerHold.
     if (event.type === "touchstart" && this.finger) this.target = this.stillFor = this.aimed = undefined;
@@ -916,8 +983,9 @@ export class TileView {
     this.next.className = "chart-next";
     this.next.hidden = true;
     this.layer.appendChild(this.next);
-    scroller.addEventListener("scroll", this.onScroll, { passive: true });
-    scroller.addEventListener("wheel", this.onScroll, { passive: true });
+    scroller.addEventListener("scroll", this.onScrolled, { passive: true });
+    scroller.addEventListener("scrollend", this.onScrollEnd, { passive: true });
+    scroller.addEventListener("wheel", this.onWheel, { passive: true });
     scroller.addEventListener("touchstart", this.onTouch, { passive: true });
     scroller.addEventListener("touchmove", this.onFinger, { passive: true });
     for (const event of ["touchstart", "wheel", "pointerdown", "keydown"]) scroller.addEventListener(event, this.onOwnInput, { passive: true });
@@ -1896,7 +1964,9 @@ export class TileView {
       style.height = `${wanted.height}px`;
       return false;
     }
-    const still = !this.touching && !this.columns.moving && !this.rows.moving && time - this.movedAt >= settling;
+    // Where the browser tells when a scroll the knitter set going has ended, not until it has, or a while has gone by without.
+    const ended = !this.scrolling || time - this.scrolledAt >= endAfter;
+    const still = !this.touching && !this.columns.moving && !this.rows.moving && time - this.movedAt >= settling && ended;
     const width = parseFloat(style.width) || 0;
     const height = parseFloat(style.height) || 0;
     // Moved by a hundredth of a pixel or more: the sums of where the scroll puts the layer may come to less.
@@ -1948,6 +2018,8 @@ export class TileView {
     this.stillFor = undefined;
     this.aimed = undefined;
     this.point = undefined;
+    const touched = this.touched;
+    this.touched = false;
     if (!shifted && width === wanted.width && height === wanted.height) return false;
     /*
      * Read before the sheet shrinks, which may cut the box's scroll back to
@@ -1956,7 +2028,8 @@ export class TileView {
      * sheetWidth): it is only scrolled across by however far the layer had
      * moved beyond that - nothing, when the columns that closed were all to
      * the left of the line held, as they most often are. A scroll set here
-     * can be lost on a phone scrolling the box itself; one not set cannot.
+     * can be lost on a phone scrolling the box itself; one not set cannot -
+     * and one lost is found out, and made up for (see checkPutRight).
      * It is what is held taken into the scroll, as a glide takes it each
      * frame (see absorb), where the lines the scroll is measured along are
      * made those showing: then the scroll puts the box just as far along as
@@ -1974,7 +2047,54 @@ export class TileView {
     this.shiftLayer(0, 0);
     if (Math.abs(x) >= 0.5) this.scroller.scrollLeft = left - x;
     if (y) this.scroller.scrollTop = top - y;
+    // Checked at once, and as the browser tells of the scroll for a moment after.
+    this.putRight = touched ? { time: performance.now(), left, top, x: Math.abs(x) >= 0.5 ? x : 0, y } : undefined;
+    this.checkPutRight();
     return shifted;
+  }
+
+  /**
+   * The scroll put right at rest (see fitSheet), checked against what the
+   * browser has made of it: at once, and each time it tells of the scroll
+   * for a moment after. An iPhone still scrolling the box itself keeps its
+   * own scroll over one set meanwhile (WebKit's bug 187449), and the layer,
+   * put back at the sheet's edge for a scroll that never came, would leave
+   * everything in the box that far off: the whole chart jumping, a moment
+   * after it seemed to have come to rest. So where the scroll is nearer
+   * where it was than where it was put, the layer is put back off the
+   * sheet's edge by as much as the scroll is short, nothing on screen
+   * moving for it, and the box is put right again once it has been still
+   * a while more: not straight away, the browser keeping its own a moment
+   * longer, as an iPhone does after a long pinch. Noted on the device: see
+   * noteUndone. Only a pixel or more: a part of one is the browser's own
+   * rounding.
+   */
+  private checkPutRight() {
+    const put = this.putRight;
+    if (!put) return;
+    if (performance.now() - put.time > putRightFor) {
+      this.putRight = undefined;
+      return;
+    }
+    const box = this.scroller;
+    const now = this.scrolledTo();
+    const ways = [
+      { axis: this.columns, from: put.left, by: put.x, at: now.left, range: scrollAcross(box), across: true },
+      { axis: this.rows, from: put.top, by: put.y, at: now.top, range: [0, box.scrollHeight - box.clientHeight], across: false },
+    ];
+    for (const { axis, from, by, at, range, across } of ways) {
+      // Where it was put, as far as the box can be scrolled, where it can be: past an end, the browser holds it at the end.
+      const [low, high] = range;
+      const to = high > low ? Math.min(high, Math.max(low, from - by)) : from - by;
+      if (Math.abs(from - to) < 1 || Math.abs(at - from) >= Math.abs(at - to)) continue;
+      axis.anchor(axis.shift + at - to);
+      if (across) put.x = 0;
+      else put.y = 0;
+      noteUndone(across ? "across" : "down", from - to);
+      this.movedAt = performance.now();
+      this.schedule();
+    }
+    if (Math.abs(put.x) < 1 && Math.abs(put.y) < 1) this.putRight = undefined;
   }
 
   /**
@@ -2804,6 +2924,7 @@ export class TileView {
    * stitch comes into the box, the box is sent on (see onAim).
    */
   aimTo(id: number, inBox: { x: number; y: number }): { left: number; top: number } | undefined {
+    this.putRight = undefined;
     this.target = id;
     this.stillFor = undefined;
     this.movedAt = performance.now();
@@ -2889,6 +3010,7 @@ export class TileView {
    * with the stitch where it goes, however the lines opened on the way.
    */
   glideTo(id: number, inBox: { x: number; y: number }, smooth = true) {
+    this.putRight = undefined;
     const content = this.content;
     if (!content?.collapse || !content.scene.rowOf[id]) return;
     this.stopGlide();
@@ -3001,6 +3123,7 @@ export class TileView {
   hold(id: number | undefined) {
     // Let go of, the stitch being worked as the knitting closed stays held until rest: see show.
     if (id === undefined && this.stillFor !== undefined && this.target === this.stillFor) return;
+    this.putRight = undefined;
     this.target = id;
     this.stillFor = undefined;
     this.aimed = undefined;
@@ -3014,6 +3137,7 @@ export class TileView {
    * tells of the scroll, and the box counts as moving.
    */
   scrolled(): { left: number; top: number } {
+    this.putRight = undefined;
     this.movedAt = performance.now();
     if (this.frame) {
       cancelAnimationFrame(this.frame);
@@ -3131,6 +3255,7 @@ export class TileView {
    * the box a chart's width past the chart's edge, blank, until rest.
    */
   jumpTo(id: number, inBox: { x: number; y: number }): { x: number; y: number } | undefined {
+    this.putRight = undefined;
     const content = this.content;
     if (!content) return undefined;
     const { cell, scene } = content;
@@ -3311,8 +3436,9 @@ export class TileView {
     clearTimeout(this.warming);
     // Whatever shows the way back is told there is none, rather than left showing it for a view that is gone.
     this.tellAway(undefined);
-    this.scroller.removeEventListener("scroll", this.onScroll);
-    this.scroller.removeEventListener("wheel", this.onScroll);
+    this.scroller.removeEventListener("scroll", this.onScrolled);
+    this.scroller.removeEventListener("scrollend", this.onScrollEnd);
+    this.scroller.removeEventListener("wheel", this.onWheel);
     this.scroller.removeEventListener("touchstart", this.onTouch);
     this.scroller.removeEventListener("touchmove", this.onFinger);
     this.scroller.removeEventListener("touchend", this.onTouch);

@@ -463,6 +463,93 @@ describe("the chart on tiles, closed up", () => {
     view.destroy();
   });
 
+  it("where the browser tells when a scroll has ended, is put right at rest only once it has said so, or a second after the box last moved without", () => {
+    // As Safari has since 26.2, and Chrome: see scrollEnds.
+    vi.stubGlobal("onscrollend", null);
+    const { first, id } = heldStitch();
+    for (const told of [true, false]) {
+      const { scroller, sheet, container, writes, scrollTo } = scrollingBox(wide, 200);
+      const view = new TileView(container, scroller, sheet);
+      view.show(content({ collapse: true, follow: id }));
+      scrollTo(0, topFor(first));
+      now += 200;
+      view.update();
+      const onScreen = () => view.place(id)!.x - scroller.scrollLeft;
+      const held = onScreen();
+      writes.length = 0;
+      // A wheel scrolls the box a row up the chart, and the columns ease to their new places about the stitch being worked.
+      scroller.dispatchEvent(new Event("wheel"));
+      scrollTo(scroller.scrollLeft, topFor(first + 1));
+      for (let frame = 0; frame < 30; frame++) {
+        now += 16;
+        view.update();
+      }
+      // Long after the box last moved, the browser has not said the scroll has ended: an iPhone's may be going on by itself.
+      expect(writes).toEqual([]);
+      expect(onScreen()).toBeCloseTo(held, 6);
+      if (told) scroller.dispatchEvent(new Event("scrollend"));
+      else now += 1000 - 30 * 16;
+      now += 16;
+      view.update();
+      // Then put right, once, with nothing moving on screen.
+      expect(writes, `told ${told}`).toHaveLength(1);
+      expect(onScreen()).toBeCloseTo(held, 6);
+      view.destroy();
+    }
+  });
+
+  it("puts the layer back when the browser puts back the scroll put right at rest, nothing on screen moving, and puts it right again at the next rest", () => {
+    window.localStorage.removeItem("sweat-shop-scroll-undone");
+    const { first, id, other } = heldStitch();
+    const { scroller, sheet, container, writes, scrollTo, touch } = scrollingBox(wide, 200);
+    const view = new TileView(container, scroller, sheet);
+    view.show(content({ collapse: true, follow: id }));
+    scrollTo(0, topFor(first));
+    now += 200;
+    view.update();
+    const onScreen = (stitch: number) => view.place(stitch)!.x - scroller.scrollLeft;
+    const layer = container.querySelector<HTMLElement>(".chart-layer")!;
+    const held = onScreen(id);
+    writes.length = 0;
+    // Touched, and on a row further up the chart as if flung, the columns easing to their new places about the stitch, and on to rest: the scroll put right.
+    touch("touchstart", 2);
+    touch("touchend", 0);
+    scrollTo(scroller.scrollLeft, topFor(first + 1));
+    let was = scroller.scrollLeft;
+    for (let frame = 0; frame < 30 && writes.length === 0; frame++) {
+      was = scroller.scrollLeft;
+      now += 16;
+      view.update();
+    }
+    expect(writes).toHaveLength(1);
+    const put = scroller.scrollLeft;
+    expect(Math.abs(put - was)).toBeGreaterThanOrEqual(cell - 1e-6);
+    const rested = onScreen(other);
+    // The browser puts the scroll back where it was, as an iPhone still scrolling the box does: the layer is put back by as much.
+    now += 16;
+    scrollTo(was, scroller.scrollTop);
+    view.update();
+    expect(onScreen(id)).toBeCloseTo(held, 6);
+    expect(onScreen(other)).toBeCloseTo(rested, 6);
+    expect(layer.style.transform).not.toBe("");
+    // Noted on the device, for the panel.
+    const noted = JSON.parse(window.localStorage.getItem("sweat-shop-scroll-undone") ?? "[]");
+    expect(noted).toHaveLength(1);
+    expect(noted[0]).toMatchObject({ way: "across", by: Math.round(was - put) });
+    // At the next rest the scroll is put right again, which the browser keeps this time.
+    for (let frame = 0; frame < 30 && writes.length === 1; frame++) {
+      now += 16;
+      view.update();
+    }
+    expect(writes).toHaveLength(2);
+    expect(scroller.scrollLeft).toBeCloseTo(put, 6);
+    expect(onScreen(id)).toBeCloseTo(held, 6);
+    expect(onScreen(other)).toBeCloseTo(rested, 6);
+    expect(layer.style.transform).toBe("");
+    window.localStorage.removeItem("sweat-shop-scroll-undone");
+    view.destroy();
+  });
+
   it("opens and closes its columns about the column under a finger on the chart, whatever stitch is being worked", () => {
     const { first, id, other } = heldStitch();
     const box = fromRight(wide, 200);
