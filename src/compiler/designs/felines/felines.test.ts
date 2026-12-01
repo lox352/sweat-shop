@@ -438,19 +438,25 @@ describe.each([raglan, yoke].map((design) => [design.id, design] as const))("%s"
       const lastRound = c.bodyRounds - (placed.band ? hemBand.length : 6) - placed.below - 1;
       expect(lastRound - (placed.height - 1)).toBe(-placed.inYoke);
       const slotOf = ["A", "B", "C"];
+      const w = placed.width;
+      const left = Math.floor((c.half - w) / 2);
+      const slotsOf = (round: number) => body[round].map((id) => built.stitches[id].slot);
       for (const r of [first, Math.floor((first + placed.height) / 2), placed.height - 1]) {
-        const round = body[r - placed.inYoke];
-        expect(round.length).toBe(n);
-        const slots = round.map((id) => built.stitches[id].slot);
-        const left = Math.floor((c.half - placed.width) / 2);
+        const slots = slotsOf(r - placed.inYoke);
+        expect(slots.length).toBe(n);
         // The front, between the two underarms.
         const frontAt = c.half / 2 + c.underarm + left;
-        expect(slots.slice(frontAt, frontAt + placed.width), `front, row ${r}`).toEqual(front[r].map((v) => slotOf[v]));
-        // The back, its left half seen from outside ending the round and its right beginning it.
+        expect(slots.slice(frontAt, frontAt + w), `front, row ${r}`).toEqual(front[r].map((v) => slotOf[v]));
+        // The back, its left half seen from outside ending the round, and its right half beginning the next: the helix's last stitch of a round sits level with the first of the next.
+        const next = slotsOf(r - placed.inYoke + 1);
         const backAt = n - c.half / 2 + left;
-        const backRow = Array.from({ length: placed.width }, (_x, x) => slots[(backAt + x) % n]);
+        const backRow = Array.from({ length: w }, (_x, x) => (x < w / 2 ? slots : next)[(backAt + x) % n]);
         expect(backRow, `back, row ${r}`).toEqual(back[r].map((v) => slotOf[v]));
       }
+      // So the back's right half runs a round past its left, into the ground below it.
+      const below = slotsOf(lastRound + 1);
+      expect(below.slice(0, w / 2), "the back's right half, its last row").toEqual(back[placed.height - 1].slice(w / 2).map((v) => slotOf[v]));
+      expect(new Set(below.slice(n - w / 2)), "under the back's left half").toEqual(new Set(["A"]));
     });
   });
 });

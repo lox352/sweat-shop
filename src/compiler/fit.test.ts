@@ -809,6 +809,6 @@ describe("what the planner answers is what a link names", () => {
       await named("feline-raglan", "m", { tension: tighter }),
       await named("feline-yoke", "m", { tension: tighter }),
       await named("paul-klee", "m1", { tension: { stitchesPer10cm: 24.5, roundsPer10cm: 36 } }),
-    ]).toEqual(["81931a19db70", "ac2fe9e2dba3", "82d7a5fe0dca", "7b877d54b2f2"]);
+    ]).toEqual(["81931a19db70", "8f4ab025c73c", "57288d076425", "7b877d54b2f2"]);
   }, 600000);
 });
