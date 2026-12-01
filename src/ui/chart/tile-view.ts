@@ -2091,6 +2091,8 @@ export class TileView {
       if (across) put.x = 0;
       else put.y = 0;
       noteUndone(across ? "across" : "down", from - to);
+      // The box is still the browser's own: the scroll put right again at the next rest is checked as this one was.
+      this.touched = true;
       this.movedAt = performance.now();
       this.schedule();
     }
