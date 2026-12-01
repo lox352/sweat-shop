@@ -24,6 +24,10 @@
  *     back against the finger now and then.
  * - Whether the tiles near the box are kept ready for Safari (#78):
  *   `moving`, as the box moves; `always`; `off`, as before #78.
+ *
+ * The panel also shows the scrolls set as the chart came to rest that the
+ * browser put back, as noted on the device whenever it happens: see
+ * noteUndone.
  */
 
 export type GlideMode = "hold" | "ahead" | "absorb" | "universal";
@@ -100,6 +104,39 @@ export const onScrollModes = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** A scroll put right at rest that the browser put back, as noted on the device: see noteUndone. */
+interface Undone {
+  at: string;
+  way: "across" | "down";
+  by: number;
+}
+
+const undoneKey = "sweat-shop-scroll-undone";
+
+const undone = (): Undone[] => {
+  try {
+    const kept: unknown = JSON.parse(window.localStorage.getItem(undoneKey) ?? "[]");
+    return Array.isArray(kept) ? (kept as Undone[]) : [];
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * A scroll put right at rest that the browser put back (see
+ * TileView.checkPutRight), noted on the device, the last twenty. Nothing
+ * on screen moves for it, so the panel, opened any time after, is where
+ * it can be seen to have happened at all.
+ */
+export const noteUndone = (way: Undone["way"], by: number) => {
+  try {
+    const kept = [...undone(), { at: new Date().toISOString(), way, by: Math.round(by) }].slice(-20);
+    window.localStorage.setItem(undoneKey, JSON.stringify(kept));
+  } catch {
+    // Not noted, then.
+  }
+};
+
 let panel: HTMLElement | undefined;
 
 /**
@@ -138,5 +175,14 @@ export const showScrollPanel = () => {
     row.append(name, select);
     panel.appendChild(row);
   }
+  // And the scrolls put right at rest that the browser put back, as noted on the device: the last few.
+  const seen = undone();
+  const note = document.createElement("div");
+  note.style.cssText = "opacity:.75;white-space:pre-line";
+  note.textContent =
+    seen.length === 0
+      ? "No scroll put back by the browser"
+      : [`Scrolls put back by the browser: ${seen.length}`, ...seen.slice(-3).reverse().map((one) => `${new Date(one.at).toLocaleString()} · ${one.way} ${one.by}px`)].join("\n");
+  panel.appendChild(note);
   document.body.appendChild(panel);
 };

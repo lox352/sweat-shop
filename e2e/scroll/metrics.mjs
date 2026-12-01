@@ -283,8 +283,25 @@ export const measure = (recording, { allow = 24 } = {}) => {
   const writesIn = (k) => writes.filter((w) => !w.glide && w.t > (frames[k - 1].ts ?? frames[k - 1].t) && w.t <= (frames[k].ts ?? frames[k].t + 1));
   // A frame whose scroll the page set, whose unexplained motion is the scroll's undoing (see fitSheet), and one zoomed in.
   const set = motion.map((m) => (m ? writesIn(m.i).length > 0 : false));
+  /*
+   * And a frame, a few at most after one whose scroll the page set, whose
+   * scroll the browser has put back - nearer where it was than where it was
+   * set - as an iPhone still scrolling the box itself does, and the
+   * recorder's fling (see its `fling`). Nothing on screen should move by
+   * that either: the chart puts its layer back for it (see
+   * TileView.checkPutRight), where everything in the box would otherwise
+   * jump by as much, with the scroll's seeming to account for it.
+   */
+  const apart = (a, b) => hypot(a.left - b.left, a.top - b.top);
+  const putBack = motion.map((m, k) => {
+    if (!m || set[k]) return false;
+    const wrote = [k - 1, k - 2, k - 3].find((j) => j >= 0 && set[j] && motion[j]);
+    if (wrote === undefined) return false;
+    const [before, after, now] = [frames[motion[wrote].i - 1].s.scroll, frames[motion[wrote].i].s.scroll, frames[m.i].s.scroll];
+    return apart(before, after) >= 1 && apart(now, before) < apart(now, after);
+  });
   const zoomed = motion.map((m) => (m ? frames[m.i].s.cell !== frames[m.i - 1].s.cell || frames[m.i].scaled || frames[m.i - 1].scaled : false));
-  const usable = (k) => motion[k] && Number.isFinite(motion[k].ux) && !set[k] && !zoomed[k];
+  const usable = (k) => motion[k] && Number.isFinite(motion[k].ux) && !set[k] && !putBack[k] && !zoomed[k];
   const easing = (i) => {
     const [a, b] = [frames[i - 1].s.moving, frames[i].s.moving];
     return a.columns || a.rows || b.columns || b.rows;
@@ -295,13 +312,14 @@ export const measure = (recording, { allow = 24 } = {}) => {
     if (!m || !Number.isFinite(m.dx) || zoomed[k]) continue;
     let off;
     let kind;
-    if (set[k]) {
+    if (set[k] || putBack[k]) {
       /*
        * A scroll the page set: at once, nothing on screen should move by it
        * - it puts the box back under a layer that has moved, at rest - but
        * the box keeping a corner as it changes size, which moves what is on
        * screen as much as the box changed. Set going smoothly, it is the
-       * browser's to move, a little a frame, and no jump.
+       * browser's to move, a little a frame, and no jump. Nor by the
+       * browser putting it back.
        */
       const now = frames[m.i].s.scroll;
       /*
@@ -314,7 +332,7 @@ export const measure = (recording, { allow = 24 } = {}) => {
       const before = frames[m.i - 1].after && frames[m.i - 2]?.s ? frames[m.i - 2] : frames[m.i - 1];
       const was = before.s.scroll;
       const resized = hypot(now.clientWidth - was.clientWidth, now.clientHeight - was.clientHeight);
-      const instant = writesIn(m.i).some((w) => !String(w.value).includes('"smooth"'));
+      const instant = putBack[k] || writesIn(m.i).some((w) => !String(w.value).includes('"smooth"'));
       // As far as the box changed size is the box's keeping its corner; any further is a jump.
       off = instant ? Math.max(0, hypot(m.dx, m.dy) - resized) : 0;
       kind = "set";
@@ -338,6 +356,7 @@ export const measure = (recording, { allow = 24 } = {}) => {
         scrollY: round(m.scrollY),
         unexplained: round(hypot(m.ux, m.uy)),
         writes: writesIn(m.i),
+        ...(putBack[k] ? { putBack: true } : {}),
       });
     }
   }
