@@ -1329,6 +1329,108 @@ test("closed up, a finger panning the chart keeps the stitch under it, the colum
   expect(Math.abs(panned.lifted[1])).toBeLessThan(1.5);
 });
 
+test("closed up, a finger panned off the neck's short rows and back has the chart as it was, the stitch it came down on under it all the way", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.getByRole("tab", { name: /^Body/ }).click();
+  await page.waitForTimeout(800);
+  /*
+   * As a knitter did, at the foot of the Body view: the short rows at the
+   * back of the neck open while their stitches are on screen, and a finger
+   * on the yoke above them. Panned along until they leave the box, they
+   * close - between the finger and the chart's foot, which comes up the
+   * box - and panned back, they open again. The foot kept at the box's
+   * instead, the yoke was slid down under the finger; the rows then opened
+   * about the row the finger had come to be on, the rib was pushed off the
+   * foot of the box, and the chart ended six rows from where it began.
+   */
+  const looped = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    const showing = () => Number(tiles.dataset.rowsShowing);
+    // Along the chart's foot from the round's beginning, at rest each step, to where the short rows close: and back a little, where they are open.
+    box.scrollTop = 1e7;
+    box.scrollLeft = 0;
+    await rest(700);
+    const open = showing();
+    let closes = 0;
+    for (let across = 40; across < box.scrollWidth && showing() === open; across += 40) {
+      box.scrollLeft = -across;
+      box.scrollTop = 1e7;
+      await rest(400);
+      closes = across;
+    }
+    for (let pass = 0; pass < 2; pass++) {
+      box.scrollLeft = -(closes - 120);
+      box.scrollTop = 1e7;
+      await rest(600);
+    }
+    const rect = box.getBoundingClientRect();
+    const height = Math.min(rect.bottom, innerHeight) - rect.top;
+    // A stitch at a height of the box, the nearest to a point across it.
+    const near = (x, y) => {
+      for (let dx = 0; dx < rect.width / 2; dx += 4) {
+        for (const at of [x + dx, x - dx]) {
+          const id = view.stitchAt(at, y);
+          if (id !== undefined) return id;
+        }
+      }
+    };
+    const at = { x: rect.left + rect.width * 0.4, y: rect.top + height * 0.15 };
+    const ids = { held: view.stitchAt(at.x, at.y) ?? near(at.x, at.y), rib: near(at.x, rect.top + height - 24), top: near(at.x, rect.top + 12) };
+    const onScreen = (id) => {
+      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+      const [place, { shift }] = [view.place(id), view.probe()];
+      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+    };
+    const drawn = () => ({ rows: showing(), columns: Number(tiles.dataset.columnsShowing), held: onScreen(ids.held), rib: onScreen(ids.rib), top: onScreen(ids.top) });
+    const finger = (along) => [new Touch({ identifier: 0, target: box, clientX: at.x + along, clientY: at.y })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    const before = drawn();
+    let strayed = 0;
+    let closed = 0;
+    send("touchstart", finger(0));
+    const [step, steps] = [8, 30];
+    for (const way of [1, -1]) {
+      for (let k = 1; k <= steps; k++) {
+        const along = (way > 0 ? k : steps - k) * step;
+        send("touchmove", finger(along));
+        box.scrollBy(-way * step, 0);
+        await frame();
+        await frame();
+        const now = onScreen(ids.held);
+        strayed = Math.max(strayed, Math.abs(now[0] - before.held[0] - along), Math.abs(now[1] - before.held[1]));
+        closed = Math.max(closed, before.rows - showing());
+      }
+      await rest(400);
+    }
+    const back = drawn();
+    send("touchend", [], finger(0));
+    await rest(900);
+    return { ids, before, back, rested: drawn(), strayed, closed };
+  });
+  expect(looped.ids.held).toBeDefined();
+  expect(looped.ids.rib).toBeDefined();
+  // The short rows did close on the way, and the stitch stayed under the finger.
+  expect(looped.closed).toBeGreaterThan(2);
+  expect(looped.strayed).toBeLessThan(1.5);
+  // Back where it began, the finger still down, and at rest once it lifts: the chart as it was.
+  for (const then of [looped.back, looped.rested]) {
+    expect(then.rows).toBe(looped.before.rows);
+    expect(then.columns).toBe(looped.before.columns);
+    for (const stitch of ["held", "rib", "top"]) {
+      expect(Math.abs(then[stitch][0] - looped.before[stitch][0]), stitch).toBeLessThan(1);
+      expect(Math.abs(then[stitch][1] - looped.before[stitch][1]), stitch).toBeLessThan(1);
+    }
+  }
+});
+
 test("zoomed out as far as it goes, the chart's whole width fits the box, and it zooms back in as it went", async ({ page }) => {
   await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();

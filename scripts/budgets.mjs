@@ -57,7 +57,8 @@ const kb = 1024;
  * out, to 231KB: 240KB. It has since grown to 235KB, and rows closing up
  * again, between two that show stitches, bring it to 236KB; the chart torn
  * wherever a stitch's neighbour is left out, its lines closing only between
- * stitches that touch, and a finger its pivot, to 237KB.
+ * stitches that touch, and a finger its pivot, to 237KB; the finger keeping
+ * hold of the stitch it came down on, to 238KB.
  */
 // A frozen edition of the largest size is 19KB.
 /*
