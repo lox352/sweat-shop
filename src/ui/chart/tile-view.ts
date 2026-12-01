@@ -59,11 +59,14 @@ export { type Places, Reach, along, reach } from "./scroll-model";
  * nothing on screen moves, and every edge is in reach.
  *
  * But for a finger on the chart, which has hold of the stitch it came down
- * on until it lifts: that stitch stays under it, the lines open and close
- * about it, and where the chart is and which of its lines show are worked
- * out from it and where the finger is alone - so a finger brought back to
- * where it was has the chart back as it was (see fingerHold). Flung, the
- * chart goes as above from where the finger left it.
+ * on until it lifts: that stitch stays under it, and the lines open and
+ * close about it - save as the box nears the ends it is scrolled from, the
+ * top and the side it is scrolled across from, where the chart is caught up
+ * with the end so that its edge is there. Where the chart is and which of
+ * its lines show are worked out from the stitch held and where the finger
+ * is alone, so a finger brought back to where it was has the chart back as
+ * it was (see fingerHold). Flung, the chart goes as above from where the
+ * finger left it.
  */
 
 /** A tile's side, in CSS pixels. */
@@ -312,6 +315,23 @@ let placesCount = 0;
 /** Nought for what the sums of a slide come to by way of rounding: far less than a pixel. */
 const clean = (shift: number) => (Math.abs(shift) < 1e-6 ? 0 : shift);
 
+/**
+ * How far from the end of the scroll it is scrolled from a chart's edge,
+ * `past` that end, is caught up with it (see caughtUp), the box `size`
+ * long: a box, or twice as far as it is past where that is further.
+ */
+const catchUpZone = (past: number, size: number) => Math.max(size, 2 * past);
+
+/**
+ * How much of `past` - how far a chart's edge is past the end of the scroll
+ * it is scrolled from - is caught up with the box `from` that end along its
+ * scroll and `size` long: all of it at the end, none of it from catchUpZone
+ * on, and as much as lies between in between. Taken out of how far a finger
+ * moves the chart, at most half of it again: see TileView.catchUpOf.
+ */
+const caughtUp = (past: number, from: number, size: number) =>
+  past <= 0 ? 0 : past * Math.max(0, 1 - Math.max(0, from) / catchUpZone(past, size));
+
 /** Whether the same lines show, by the flags of each. */
 const sameLines = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((shows, line) => shows === b[line]);
 
@@ -353,8 +373,19 @@ class Axis {
   private speed?: { lines: Places; held: number };
   /** The line held still while the lines ease, and where on the sheet: see retarget. */
   private kept?: { line: number; at: number };
-  /** The line a finger has hold of, and where on the sheet, for as long as it has: see grab. */
-  private grabbed?: { line: number; at: number };
+  /**
+   * The line a finger has hold of, and where on the sheet, for as long as it
+   * has: see grab. And whether the chart is caught up with the end of the
+   * scroll it is scrolled from, as the box nears it (see catchUp).
+   */
+  private grabbed?: { line: number; at: number; catching: boolean };
+  /**
+   * How far the layer goes on from `shift`, where a finger has it, with
+   * lines laid out `places` and the box `at` along its scroll that way - the
+   * box's scroll as it is, unless told: to catch the chart up with the end
+   * of the scroll it is scrolled from. See TileView.catchUpOf.
+   */
+  catchUp: (places: Places, shift: number, at?: number) => number = () => 0;
 
   constructor(places: Places) {
     this.places = this.target = this.rest = this.ref = places;
@@ -378,8 +409,8 @@ class Axis {
    */
   follow() {
     if (this.grabbed) {
-      this.shift = clean(this.shiftBy(this.places));
-      this.targetShift = clean(this.shiftBy(this.target));
+      this.shift = clean(this.grabShift(this.places));
+      this.targetShift = clean(this.grabShift(this.target));
       this.held = this.shift - this.slide(this.places);
       this.targetHeld = this.targetShift - this.slide(this.target);
       return;
@@ -398,7 +429,14 @@ class Axis {
    * over from it.
    */
   grab(line: number) {
-    this.grabbed = { line, at: this.at(line) };
+    /*
+     * Not caught up, this time, where that would move the chart as the
+     * finger comes down: its edge left past the end of the scroll by a touch
+     * or a fling before, which the chart has not come to rest from yet. It
+     * is in reach once it has.
+     */
+    const catching = Math.abs(this.catchUp(this.places, this.shift)) < 0.5;
+    this.grabbed = { line, at: this.at(line), catching };
     this.kept = undefined;
     this.follow();
   }
@@ -413,6 +451,18 @@ class Axis {
     return grabbed.at - places.start[grabbed.line];
   }
 
+  /** And on from there, caught up with the end of the scroll it is scrolled from, the box `at` along it (see catchUp): where the layer goes. */
+  grabShift(places: Places, at?: number): number {
+    const by = this.shiftBy(places);
+    return this.grabbed!.catching ? by + this.catchUp(places, by, at) : by;
+  }
+
+  /** What the keyframes the browser slides the layer by are made for, with a finger on the chart: the line it has, where, and the lines. See TileView.slideWithScroll. */
+  get grabKey(): string {
+    const grabbed = this.grabbed;
+    return grabbed ? `${grabbed.line}@${grabbed.at}${grabbed.catching ? "+" : ""}` : "";
+  }
+
   /**
    * Let go of: the layer goes where the scroll puts it again, from where it
    * is, the difference held. Lines still on their way arrive with the line
@@ -423,7 +473,8 @@ class Axis {
     if (!grabbed) return;
     this.grabbed = undefined;
     this.hold(this.shift, this.targetShift);
-    if (this.ease) this.kept = grabbed;
+    // Where it is drawn now, caught up or not.
+    if (this.ease) this.kept = { line: grabbed.line, at: this.at(grabbed.line) };
     // What is held was made up every frame to keep the line, and went no way of its own: from here it sets off from rest.
     if (this.speed) this.speed = { lines: this.speed.lines, held: 0 };
   }
@@ -835,6 +886,8 @@ export class TileView {
   ) {
     this.columns.slide = (places) => this.slideAcross(places);
     this.rows.slide = (places) => this.slideDown(places);
+    this.columns.catchUp = (places, shift, at = this.scrolledTo().left) => this.catchUpOf(true, places, shift, at);
+    this.rows.catchUp = (places, shift, at = this.scrolledTo().top) => this.catchUpOf(false, places, shift, at);
     this.layer = document.createElement("div");
     this.layer.className = "chart-layer";
     container.appendChild(this.layer);
@@ -1175,11 +1228,16 @@ export class TileView {
    * edge of the chart in view bring that edge into the box, paper past it,
    * until they open again or the finger lifts, when the chart is eased back
    * to its edge (see letGo). And the box's scroll is not where the chart is
-   * shown from until then: an edge may be out of the scroll's reach, where
-   * the sheet cannot be grown to it (see growSheet). Lifted, flung or
-   * still, the layer slides with the scroll again as it did, from where
-   * the finger left it, the difference held (see Axis.held) and taken into
-   * the scroll at rest.
+   * shown from until then. Lines opening between the finger and an edge
+   * carry that edge on past the sheet: at the foot and the side the box is
+   * not scrolled from, the sheet grows to it (see growSheet); at the top and
+   * the side it is scrolled from, where growing would mean moving the box's
+   * scroll, the chart is caught up with the end of the scroll instead as
+   * the box nears it, and its edge is there at the end (see catchUpOf) -
+   * the one place the stitch under the finger may slip from it. Lifted,
+   * flung or still, the layer slides with the scroll again as it did, from
+   * where the finger left it, the difference held (see Axis.held) and taken
+   * into the scroll at rest.
    */
   private fingerHold() {
     const on = this.touching && !!this.finger && !!this.content?.collapse && !this.glide && !this.point && this.target === undefined;
@@ -1204,6 +1262,52 @@ export class TileView {
       columns: { map: this.columnMap!, places: this.columns.target },
       rows: { map: this.rowMap!, places: this.rows.target },
     };
+  }
+
+  /**
+   * How far the layer goes on from `shift`, where a finger has it, with
+   * lines laid out `places` and the box `at` along its scroll that way: the
+   * chart caught up with the end of the scroll it is scrolled from - the
+   * top, and the right-hand side, from which the box is scrolled across (see
+   * scroll-corner) - where lines opening between the finger and that end
+   * have put the chart's edge past it. The sheet can't grow that way while
+   * the finger is down: it would have to move the box's scroll by as much,
+   * and on an iPhone the next move of the finger puts the scroll back. So
+   * as the box nears that end the chart is caught up instead, a part of how
+   * far it is past at a time (see caughtUp), and at the end its edge is
+   * there: never out of reach, and never paper past it on that account. A
+   * function of the lines and the scroll alone, as the rest is under a
+   * finger: brought back where it came down, the chart is as it was.
+   */
+  private catchUpOf(across: boolean, places: Places, shift: number, at: number): number {
+    const end = this.endScrolledFrom(across, places, shift);
+    // Away from that end, the way the box's scroll goes from it.
+    return end ? end.away * caughtUp(end.past, (at - end.end) * end.away, end.size) : 0;
+  }
+
+  /** The box's scroll that way from which the chart is no longer caught up (see catchUpOf), with a finger putting the layer `shift` along: where its slide bends. */
+  private catchUpEnds(across: boolean, places: Places, shift: number): number | undefined {
+    const end = this.endScrolledFrom(across, places, shift);
+    return end && end.past > 0 ? end.end + end.away * catchUpZone(end.past, end.size) : undefined;
+  }
+
+  /**
+   * The end of the scroll the box is scrolled from that way, as a scroll,
+   * and which way along the scroll is away from it; the box's length that
+   * way; and how far the chart's edge at that end is past the sheet's, a
+   * finger putting the layer `shift` along with lines laid out `places`.
+   */
+  private endScrolledFrom(across: boolean, places: Places, shift: number): { end: number; away: number; size: number; past: number } | undefined {
+    const box = this.scroller;
+    const content = this.content;
+    if (!content) return undefined;
+    if (!across) return { end: 0, away: 1, size: box.clientHeight, past: -shift };
+    const [lowest, highest] = scrollAcross(box);
+    if (!scrollsFromRight(box)) return { end: lowest, away: 1, size: box.clientWidth, past: -shift };
+    // The chart's right-hand edge, with its round numbers, past the sheet's.
+    const width = parseFloat(this.sheet.style.width) || 0;
+    if (width <= 0) return undefined;
+    return { end: highest, away: -1, size: box.clientWidth, past: shift + places.start[0] + gutter(content.cell) - width };
   }
 
   /**
@@ -1244,7 +1348,7 @@ export class TileView {
     const scroll = this.scrolledTo();
     const corner = { x: scroll.left - this.sheet.offsetLeft, y: scroll.top - this.sheet.offsetTop };
     // The box where it was by the lines held when this was last worked out, and of the same size: the same lines.
-    const seen = `${corner.x - this.columns.shiftBy(grab.columns.places)}|${corner.y - this.rows.shiftBy(grab.rows.places)}|${this.scroller.offsetWidth}|${this.scroller.offsetHeight}`;
+    const seen = `${corner.x - this.columns.grabShift(grab.columns.places)}|${corner.y - this.rows.grabShift(grab.rows.places)}|${this.scroller.offsetWidth}|${this.scroller.offsetHeight}`;
     if (seen === grab.seen) return { columns: false, rows: false };
     grab.seen = seen;
     const [liveColumns, liveRows] = [this.liveColumns!, this.liveRows!];
@@ -1271,10 +1375,10 @@ export class TileView {
     };
     let [columns, rows] = [grab.columns, grab.rows];
     for (let round = 0; round < grabRounds; round++) {
-      // What the box shows of the chart, the lines held where the finger has them.
-      liveColumns.moveTo(...this.rowsInView(corner.y - this.rows.shiftBy(rows.places), rows.places));
+      // What the box shows of the chart, the lines held where the finger has them, caught up with the end of the scroll.
+      liveColumns.moveTo(...this.rowsInView(corner.y - this.rows.grabShift(rows.places), rows.places));
       const nextColumns = columnsShowing();
-      liveRows.moveTo(this.onScreen(corner.x - this.columns.shiftBy(nextColumns.places), nextColumns.map, nextColumns.places));
+      liveRows.moveTo(this.onScreen(corner.x - this.columns.grabShift(nextColumns.places), nextColumns.map, nextColumns.places));
       const nextRows = rowsShowing();
       const settled = nextColumns === columns && nextRows === rows;
       [columns, rows] = [nextColumns, nextRows];
@@ -1746,8 +1850,8 @@ export class TileView {
    * at a neck, pushed off the foot of the box by its short rows opening,
    * was gone until then. Only ever grown, which never moves the box's
    * scroll; at the ends it is scrolled from, the top and the other side,
-   * there is nowhere to grow to, and what is pushed past those waits for
-   * the box to come to rest.
+   * there is nowhere to grow to, and the chart is caught up with the end of
+   * the scroll instead (see catchUpOf).
    */
   private growSheet(width: number, height: number) {
     const foot = whole(this.rows.targetShift + this.rows.target.start[0]);
@@ -2327,8 +2431,17 @@ export class TileView {
       if (id === undefined) placesIds.set(places, (id = ++placesCount));
       return id;
     };
-    // With a finger on the chart the layer stays where it is on the sheet, whatever the scroll: see fingerHold.
+    /*
+     * With a finger on the chart the layer stays where it is on the sheet,
+     * whatever the scroll, but as the box nears the end of the scroll the
+     * chart has to be caught up with there: see fingerHold and catchUpOf.
+     */
     const grabbed = this.grab !== undefined;
+    const caught = (axis: Axis, across: boolean, slide: (at: number) => number) => {
+      if (!grabbed || !axis.grabbing) return { slide, bends: [] };
+      const end = this.catchUpEnds(across, axis.places, axis.shiftBy(axis.places));
+      return { slide: (at: number) => axis.grabShift(axis.places, at) - axis.held, bends: end === undefined ? [] : [end] };
+    };
     const axes = [
       {
         name: "across" as const,
@@ -2338,7 +2451,7 @@ export class TileView {
         size: box.clientWidth,
         // Scrolled from the right, the timeline begins at the right-hand edge.
         progress: (at: number, [lowest, highest]: [number, number]) => (scrollsFromRight(box) ? highest - at : at - lowest) / (highest - lowest),
-        slide: (at: number) => this.slideAcross(this.columns.places, at),
+        ...caught(this.columns, true, (at: number) => this.slideAcross(this.columns.places, at)),
         side: "left" as const,
         frame: (by: number) => ({ translate: `${by}px 0px` }),
         index: 0,
@@ -2351,17 +2464,17 @@ export class TileView {
         range: [0, Math.max(0, box.scrollHeight - box.clientHeight)] as [number, number],
         size: box.clientHeight,
         progress: (at: number, [lowest, highest]: [number, number]) => (at - lowest) / (highest - lowest),
-        slide: (at: number) => this.slideDown(this.rows.places, at),
+        ...caught(this.rows, false, (at: number) => this.slideDown(this.rows.places, at)),
         side: "top" as const,
         frame: (by: number) => ({ transform: `translateY(${by}px)` }),
         index: 1,
         sheet: `${this.sheet.style.height}|${this.sheet.offsetTop}|${Math.round(origin.top * ratio)}`,
       },
     ];
-    for (const { name, axis, at, range, size, progress, slide, side, frame, index, sheet } of axes) {
+    for (const { name, axis, at, range, size, progress, slide, bends, side, frame, index, sheet } of axes) {
       const [lowest, highest] = range;
-      // What is held under a finger changes with every scroll, to keep the layer where it is: there it is where the layer is that the keyframes are made for.
-      const key = `${ids(axis.places)}|${ids(axis.rest)}|${ids(axis.ref)}|${grabbed ? `at ${axis.shift}` : axis.held}|${lowest}|${highest}|${size}|${sheet}`;
+      // What is held under a finger changes with every scroll, to keep the layer where the finger has it: there it is the line held that the keyframes are made for.
+      const key = `${ids(axis.places)}|${ids(axis.rest)}|${ids(axis.ref)}|${grabbed ? axis.grabKey : axis.held}|${lowest}|${highest}|${size}|${sheet}`;
       const made = slider.made[name];
       const easing = axis.moving;
       // Half as far while lines ease, made again every frame.
@@ -2371,8 +2484,8 @@ export class TileView {
       const from = Math.max(lowest, at - reach);
       const to = Math.min(highest, at + reach);
       let frames: Keyframe[];
-      if (highest - lowest <= 1 || grabbed) {
-        const by = snap(origin[side] - at, grabbed ? axis.shift : slide(at) + axis.held);
+      if (highest - lowest <= 1) {
+        const by = snap(origin[side] - at, slide(at) + axis.held);
         frames = [{ offset: 0, ...frame(by) }, { offset: 1, ...frame(by) }];
       } else {
         // At the same scrolls each time they are made, whatever the box's own: made afresh as lines ease, the layer then goes between the same points.
@@ -2385,6 +2498,8 @@ export class TileView {
         for (let k = 1; k <= 4; k++) {
           for (const s of [from - k * far, to + k * far]) if (s > lowest && s < highest) scrolls.add(lowest + Math.round((s - lowest) / step) * step);
         }
+        // And where the slide bends, on the scroll's whole pixels too.
+        for (const s of bends) if (s > lowest && s < highest) scrolls.add(Math.round(s * ratio) / ratio);
         frames = [...scrolls]
           .map((s) => ({ offset: progress(s, range), by: snap(origin[side] - s, slide(s) + axis.held) }))
           .sort((a, b) => a.offset - b.offset)

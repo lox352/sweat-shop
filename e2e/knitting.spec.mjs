@@ -1263,71 +1263,99 @@ test("closed up, zooming keeps the stitch under the point zoomed about", async (
   expect(after.name).toBe(before.name);
 });
 
-test("closed up, a finger panning the chart keeps the stitch under it, the columns opening about it; lifted, nothing moves", async ({ page }) => {
-  // The chart's views, to ask which stitch is at a point and where it is drawn: see TileView.probe.
-  await page.addInitScript(() => {
-    window.__chartViews = [];
-  });
-  await start(page);
-  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
-  await page.waitForTimeout(600);
-  /*
-   * At the neck, where a round begins: the chart's bottom right-hand corner.
-   * A finger a quarter of the way in from the box's left is drawn down the
-   * screen, the box scrolled under it as a phone scrolls it: up the yoke,
-   * whose increases open columns all the way across. The scroll's own pivot
-   * here is the box's right-hand edge, and opened about that, the stitch
-   * under the finger was carried off to the left by every column that
-   * opened between the two.
-   */
-  const panned = await page.locator(".chart-scroll").evaluate(async (box) => {
-    const frame = () => new Promise((done) => requestAnimationFrame(done));
-    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
-    const view = window.__chartViews.at(-1);
-    const tiles = box.querySelector(".chart-tiles");
-    const rect = box.getBoundingClientRect();
-    const height = Math.min(rect.bottom, innerHeight) - rect.top;
-    const at = { x: rect.left + rect.width * 0.25, y: rect.top + height * 0.15 };
-    let id;
-    for (let y = at.y; id === undefined && y < rect.top + height * 0.5; y += 4) id = view.stitchAt(at.x, (at.y = y));
-    // Where its cell is on screen: where the layer is drawn, and the cell on it.
-    const onScreen = () => {
-      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
-      const [place, { shift }] = [view.place(id), view.probe()];
-      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
-    };
-    const finger = (down) => [new Touch({ identifier: 0, target: box, clientX: at.x, clientY: at.y + down })];
-    const send = (type, touches, changed = touches) =>
-      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
-    const was = onScreen();
-    const showing = new Set([tiles.dataset.columnsShowing]);
-    let strayed = 0;
-    send("touchstart", finger(0));
-    const [step, steps] = [6, 48];
-    for (let k = 1; k <= steps; k++) {
-      send("touchmove", finger(step * k));
-      box.scrollBy(0, -step);
-      await frame();
-      await frame();
-      const now = onScreen();
-      strayed = Math.max(strayed, Math.abs(now[0] - was[0]), Math.abs(now[1] - was[1] - step * k));
-      showing.add(tiles.dataset.columnsShowing);
+/*
+ * At the neck, the chart's bottom, a finger is drawn down the screen and the
+ * box scrolled up under it as a phone scrolls it: up the yoke, whose
+ * increases open columns all the way across. The scroll's own pivot is the
+ * box's right-hand edge, where it is scrolled from, and opened about that,
+ * the stitch under the finger was carried off to the left by every column
+ * that opened between the two. Held by the finger, it stays under it.
+ *
+ * But not at the end of the scroll, where each round begins: there the
+ * chart's right-hand edge is the box's, and the sheet can't grow that way
+ * while a finger is down, the box being scrolled from it. Held by the finger,
+ * the round's start went on past the end of the scroll, out of reach until
+ * the finger lifted. There the round's start stays at the end, and the
+ * columns open to the left of it, as the scroll would open them.
+ */
+for (const atTheEnd of [false, true]) {
+  test(atTheEnd
+    ? "closed up, at the end of the scroll a finger panning the chart up the yoke keeps the round's start there, in reach, the columns opening to the left of it; lifted, nothing moves"
+    : "closed up, a finger panning the chart keeps the stitch under it, the columns opening about it; lifted, nothing moves", async ({ page }) => {
+    // The chart's views, to ask which stitch is at a point and where it is drawn: see TileView.probe.
+    await page.addInitScript(() => {
+      window.__chartViews = [];
+    });
+    await start(page);
+    await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+    await page.waitForTimeout(600);
+    const panned = await page.locator(".chart-scroll").evaluate(async (box, atTheEnd) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+      const view = window.__chartViews.at(-1);
+      const tiles = box.querySelector(".chart-tiles");
+      const rect = box.getBoundingClientRect();
+      const height = Math.min(rect.bottom, innerHeight) - rect.top;
+      // Away from the end, two boxes in from it: further from it than the chart is caught up with it.
+      box.scrollLeft = atTheEnd ? 0 : -Math.round(rect.width * 2);
+      await rest(700);
+      const { scene } = view.content;
+      const columnOne = Array.from(scene.index.id).find((one) => scene.columnOf[one] === 1);
+      const at = { x: rect.left + rect.width * 0.75, y: rect.top + height * 0.15 };
+      let id;
+      for (let y = at.y; id === undefined && y < rect.top + height * 0.5; y += 4) id = view.stitchAt(at.x, (at.y = y));
+      // Where a stitch's cell is on screen: where the layer is drawn, and the cell on it.
+      const onScreen = (one) => {
+        const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+        const [place, { shift }] = [view.place(one), view.probe()];
+        return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+      };
+      const finger = (down) => [new Touch({ identifier: 0, target: box, clientX: at.x, clientY: at.y + down })];
+      const send = (type, touches, changed = touches) =>
+        box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+      const was = { stitch: onScreen(id), start: onScreen(columnOne)[0] };
+      const showing = new Set([tiles.dataset.columnsShowing]);
+      const strayed = { across: 0, down: 0, start: 0 };
+      send("touchstart", finger(0));
+      const [step, steps] = [6, 48];
+      for (let k = 1; k <= steps; k++) {
+        send("touchmove", finger(step * k));
+        box.scrollBy(0, -step);
+        await frame();
+        await frame();
+        const now = onScreen(id);
+        strayed.across = Math.max(strayed.across, Math.abs(now[0] - was.stitch[0]));
+        strayed.down = Math.max(strayed.down, Math.abs(now[1] - was.stitch[1] - step * k));
+        strayed.start = Math.max(strayed.start, Math.abs(onScreen(columnOne)[0] - was.start));
+        showing.add(tiles.dataset.columnsShowing);
+      }
+      const held = { stitch: onScreen(id), start: onScreen(columnOne)[0] };
+      send("touchend", [], finger(step * steps));
+      await rest(900);
+      const rested = { stitch: onScreen(id), start: onScreen(columnOne)[0] };
+      return {
+        id, strayed, showing: showing.size, scroll: box.scrollLeft,
+        lifted: [rested.stitch[0] - held.stitch[0], rested.stitch[1] - held.stitch[1], rested.start - held.start],
+      };
+    }, atTheEnd);
+    expect(panned.id).toBeDefined();
+    // Columns did open on the way, more than once.
+    expect(panned.showing).toBeGreaterThan(2);
+    // The stitch went up the screen with the finger, to the pixel the tiles are drawn on,
+    expect(panned.strayed.down).toBeLessThan(1.5);
+    if (atTheEnd) {
+      // the round's start staying at the end of the scroll, and the stitch going to the left as the columns between opened.
+      expect(panned.scroll).toBe(0);
+      expect(panned.strayed.start).toBeLessThan(1.5);
+      expect(panned.strayed.across).toBeGreaterThan(10);
+    } else {
+      // and stayed under it across.
+      expect(panned.strayed.across).toBeLessThan(1.5);
     }
-    const held = onScreen();
-    send("touchend", [], finger(step * steps));
-    await rest(900);
-    const rested = onScreen();
-    return { id, strayed, showing: showing.size, lifted: [rested[0] - held[0], rested[1] - held[1]] };
+    // At rest, the sheet given the chart's size and the box scrolled to match, it is where the finger left it.
+    for (const lifted of panned.lifted) expect(Math.abs(lifted)).toBeLessThan(1.5);
   });
-  expect(panned.id).toBeDefined();
-  // Columns did open on the way, more than once.
-  expect(panned.showing).toBeGreaterThan(2);
-  // And the stitch stayed under the finger, to the pixel the tiles are drawn on.
-  expect(panned.strayed).toBeLessThan(1.5);
-  // At rest, the sheet given the chart's size and the box scrolled to match, it is where the finger left it.
-  expect(Math.abs(panned.lifted[0])).toBeLessThan(1.5);
-  expect(Math.abs(panned.lifted[1])).toBeLessThan(1.5);
-});
+}
 
 test("closed up, a finger panned off the neck's short rows and back has the chart as it was, the stitch it came down on under it all the way", async ({ page }) => {
   await page.addInitScript(() => {
@@ -1429,6 +1457,116 @@ test("closed up, a finger panned off the neck's short rows and back has the char
       expect(Math.abs(then[stitch][1] - looped.before[stitch][1]), stitch).toBeLessThan(1);
     }
   }
+});
+
+test("closed up, a finger drawn up the yoke from the start of a round has the round's start in reach at the end of the scroll, caught up there", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await start(page);
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.waitForTimeout(800);
+  /*
+   * At the neck, the box a box and a half in from the chart's right-hand
+   * edge, where each round begins: a finger on the yoke, drawn down the
+   * screen, the box scrolled up under it as a phone scrolls it, and the
+   * yoke's make-ones open columns between the finger and that edge. Held
+   * by the finger, the edge went on past the end of the scroll, out of
+   * reach until the box came to rest: the box is scrolled from that edge,
+   * and the sheet can't grow that way while a finger is down. Panned on to
+   * the end, the chart is caught up with it, and its edge is there.
+   */
+  const panned = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const view = window.__chartViews.at(-1);
+    const tiles = box.querySelector(".chart-tiles");
+    const rect = box.getBoundingClientRect();
+    const height = Math.min(rect.bottom, innerHeight) - rect.top;
+    const { scene } = view.content;
+    const columnOne = Array.from(scene.index.id).find((id) => scene.columnOf[id] === 1);
+    const onScreen = (id) => {
+      const layer = box.querySelector(".chart-layer").getBoundingClientRect();
+      const [place, { shift }] = [view.place(id), view.probe()];
+      return [layer.left + place.x - shift.x, layer.top + place.y - shift.y];
+    };
+    // Where the round's first column is at rest with the box at the end of the scroll: at the chart's right-hand edge.
+    box.scrollTop = box.scrollHeight;
+    box.scrollLeft = 0;
+    await rest(700);
+    const atEnd = onScreen(columnOne)[0];
+    box.scrollLeft = -Math.round(rect.width * 1.5);
+    await rest(700);
+    // Where the box came to rest, the columns in view opened: what the finger goes back to.
+    const from = box.scrollLeft;
+    const at = { x: rect.left + rect.width * 0.5, y: rect.top + height * 0.35 };
+    let id;
+    for (let d = 0; id === undefined && d < 200; d += 4) {
+      for (const [x, y] of [[at.x + d, at.y], [at.x - d, at.y], [at.x, at.y + d], [at.x, at.y - d]]) {
+        if (id === undefined && (id = view.stitchAt(x, y)) !== undefined) [at.x, at.y] = [x, y];
+      }
+    }
+    const finger = (dx, dy) => [new Touch({ identifier: 0, target: box, clientX: at.x + dx, clientY: at.y + dy })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    const was = { stitch: onScreen(id), columns: Number(tiles.dataset.columnsShowing) };
+    send("touchstart", finger(0, 0));
+    // Down the screen, up the yoke.
+    const [step, steps] = [8, 30];
+    for (let k = 1; k <= steps; k++) {
+      send("touchmove", finger(0, step * k));
+      box.scrollBy(0, -step);
+      await frame();
+      await frame();
+    }
+    await rest(400);
+    const up = { stitch: onScreen(id), columns: Number(tiles.dataset.columnsShowing), edge: onScreen(columnOne)[0] };
+    // Across to the end of the scroll, the finger going with the chart; then back.
+    let across = 0;
+    // How much further than half as fast again as the finger the stitch went in a step, at worst, and how much less far than the finger.
+    const worst = { over: 0, under: 0 };
+    while (box.scrollLeft < 0) {
+      const by = Math.min(9, -box.scrollLeft);
+      const before = onScreen(id)[0];
+      across += by;
+      send("touchmove", finger(-across, step * steps));
+      box.scrollBy(by, 0);
+      await frame();
+      await frame();
+      const moved = before - onScreen(id)[0];
+      worst.over = Math.max(worst.over, moved - 1.5 * by);
+      worst.under = Math.max(worst.under, by - moved);
+    }
+    await rest(400);
+    const end = { scroll: box.scrollLeft, edge: onScreen(columnOne)[0] };
+    while (box.scrollLeft > from) {
+      const by = Math.min(9, box.scrollLeft - from);
+      across -= by;
+      send("touchmove", finger(-across, step * steps));
+      box.scrollBy(-by, 0);
+      await frame();
+      await frame();
+    }
+    await rest(400);
+    const back = { stitch: onScreen(id) };
+    send("touchend", [], finger(-across, step * steps));
+    await rest(900);
+    return { id, atEnd, was, up, end, back, worst, width: rect.width };
+  });
+  expect(panned.id).toBeDefined();
+  // Columns opened as the yoke came into view, and away from the end the stitch stayed under the finger, carried up the screen with it.
+  expect(panned.up.columns).toBeGreaterThan(panned.was.columns);
+  expect(Math.abs(panned.up.stitch[0] - panned.was.stitch[0])).toBeLessThan(1.5);
+  // The round's first column was carried on past the box's right-hand edge.
+  expect(panned.up.edge).toBeGreaterThan(panned.width);
+  // At the end of the scroll it is where it rests there, in reach: the chart caught up on the way, never more than half as fast again as the finger, nor slower, but for the pixel each step is drawn to.
+  expect(panned.end.scroll).toBe(0);
+  expect(Math.abs(panned.end.edge - panned.atEnd)).toBeLessThan(1.5);
+  expect(panned.worst.over).toBeLessThan(1);
+  expect(panned.worst.under).toBeLessThan(1);
+  // And back where the finger was, the stitch is under it again.
+  expect(Math.abs(panned.back.stitch[0] - panned.up.stitch[0])).toBeLessThan(1.5);
+  expect(Math.abs(panned.back.stitch[1] - panned.up.stitch[1])).toBeLessThan(1.5);
 });
 
 test("zoomed out as far as it goes, the chart's whole width fits the box, and it zooms back in as it went", async ({ page }) => {
