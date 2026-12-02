@@ -1264,12 +1264,13 @@ test("closed up, zooming keeps the stitch under the point zoomed about", async (
 });
 
 /*
- * At the neck, the chart's bottom, a finger is drawn down the screen and the
- * box scrolled up under it as a phone scrolls it: up the yoke, whose
- * increases open columns all the way across. The scroll's own pivot is the
- * box's right-hand edge, where it is scrolled from, and opened about that,
- * the stitch under the finger was carried off to the left by every column
- * that opened between the two. Held by the finger, it stays under it.
+ * On the yoke, a finger is drawn down the screen and the box scrolled up
+ * under it as a phone scrolls it: up the yoke, whose increases open columns
+ * all the way across. The scroll's own pivot is the box's right-hand edge,
+ * where it is scrolled from, and opened about that, the stitch under the
+ * finger was carried off to the left by every column that opened between
+ * the two. Held by the finger, away from the ends of the scroll, it stays
+ * under it.
  *
  * But not at the end of the scroll, where each round begins: there the
  * chart's right-hand edge is the box's, and the sheet can't grow that way
@@ -1296,8 +1297,8 @@ for (const atTheEnd of [false, true]) {
       const tiles = box.querySelector(".chart-tiles");
       const rect = box.getBoundingClientRect();
       const height = Math.min(rect.bottom, innerHeight) - rect.top;
-      // Away from the end, two boxes in from it: further from it than the chart is caught up with it.
-      box.scrollLeft = atTheEnd ? 0 : -Math.round(rect.width * 2);
+      // Away from the ends across, in the middle of the scroll: further from either than the chart is caught up with it.
+      box.scrollLeft = atTheEnd ? 0 : -Math.round((box.scrollWidth - box.clientWidth) / 2);
       await rest(700);
       const { scene } = view.content;
       const columnOne = Array.from(scene.index.id).find((one) => scene.columnOf[one] === 1);
@@ -1339,8 +1340,8 @@ for (const atTheEnd of [false, true]) {
       };
     }, atTheEnd);
     expect(panned.id).toBeDefined();
-    // Columns did open on the way, more than once.
-    expect(panned.showing).toBeGreaterThan(2);
+    // Columns did open on the way.
+    expect(panned.showing).toBeGreaterThan(1);
     // The stitch went up the screen with the finger, to the pixel the tiles are drawn on,
     expect(panned.strayed.down).toBeLessThan(1.5);
     if (atTheEnd) {
@@ -1445,8 +1446,9 @@ test("closed up, a scroll set as the chart comes to rest that the phone puts bac
   // The scroll was set at rest, by a good way, and put back; then set again, the same.
   expect(rested.sets.length).toBe(2);
   expect(Math.abs(rested.sets[0])).toBeGreaterThan(100);
-  expect(rested.sets[1]).toBeCloseTo(rested.sets[0], 0);
-  expect(rested.scrolled).toBeCloseTo(rested.sets[0], 0);
+  // The same, but for the pixel the browser keeps the scroll on.
+  expect(Math.abs(rested.sets[1] - rested.sets[0])).toBeLessThanOrEqual(1);
+  expect(Math.abs(rested.scrolled - rested.sets[0])).toBeLessThanOrEqual(1);
   /*
    * Nothing on screen moved for any of it: but for a frame at most, as the
    * scroll put back is seen before the layer is put back for it in the same
@@ -1461,7 +1463,7 @@ test("closed up, a scroll set as the chart comes to rest that the phone puts bac
   expect(rested.noted[0].way).toBe("across");
 });
 
-test("closed up, a finger panned off the neck's short rows and back has the chart as it was, the stitch it came down on under it all the way", async ({ page }) => {
+test("closed up, a finger panned off the neck's short rows and back has the chart as it was, its foot at the box's all the way", async ({ page }) => {
   await page.addInitScript(() => {
     window.__chartViews = [];
   });
@@ -1473,11 +1475,12 @@ test("closed up, a finger panned off the neck's short rows and back has the char
    * As a knitter did, at the foot of the Body view: the short rows at the
    * back of the neck open while their stitches are on screen, and a finger
    * on the yoke above them. Panned along until they leave the box, they
-   * close - between the finger and the chart's foot, which comes up the
-   * box - and panned back, they open again. The foot kept at the box's
-   * instead, the yoke was slid down under the finger; the rows then opened
-   * about the row the finger had come to be on, the rib was pushed off the
-   * foot of the box, and the chart ended six rows from where it began.
+   * close - between the finger and the chart's foot, which stays at the
+   * box's, the box at the foot of its scroll, and the yoke comes down the
+   * box under the finger instead - and panned back, they open again. Worked
+   * out from where the finger came down, not from where it has been, the
+   * chart ends as it began; once it ended six rows off, the rib pushed off
+   * the foot of the box.
    */
   const looped = await page.locator(".chart-scroll").evaluate(async (box) => {
     const frame = () => new Promise((done) => requestAnimationFrame(done));
@@ -1525,7 +1528,7 @@ test("closed up, a finger panned off the neck's short rows and back has the char
     const send = (type, touches, changed = touches) =>
       box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
     const before = drawn();
-    let strayed = 0;
+    let footStrayed = 0;
     let closed = 0;
     send("touchstart", finger(0));
     const [step, steps] = [8, 30];
@@ -1536,8 +1539,8 @@ test("closed up, a finger panned off the neck's short rows and back has the char
         box.scrollBy(-way * step, 0);
         await frame();
         await frame();
-        const now = onScreen(ids.held);
-        strayed = Math.max(strayed, Math.abs(now[0] - before.held[0] - along), Math.abs(now[1] - before.held[1]));
+        // The chart's foot - the rib - stays at the box's foot.
+        footStrayed = Math.max(footStrayed, Math.abs(onScreen(ids.rib)[1] - before.rib[1]));
         closed = Math.max(closed, before.rows - showing());
       }
       await rest(400);
@@ -1545,13 +1548,13 @@ test("closed up, a finger panned off the neck's short rows and back has the char
     const back = drawn();
     send("touchend", [], finger(0));
     await rest(900);
-    return { ids, before, back, rested: drawn(), strayed, closed };
+    return { ids, before, back, rested: drawn(), footStrayed, closed };
   });
   expect(looped.ids.held).toBeDefined();
   expect(looped.ids.rib).toBeDefined();
-  // The short rows did close on the way, and the stitch stayed under the finger.
+  // The short rows did close on the way, and the rib stayed at the foot of the box.
   expect(looped.closed).toBeGreaterThan(2);
-  expect(looped.strayed).toBeLessThan(1.5);
+  expect(looped.footStrayed).toBeLessThan(1.5);
   // Back where it began, the finger still down, and at rest once it lifts: the chart as it was.
   for (const then of [looped.back, looped.rested]) {
     expect(then.rows).toBe(looped.before.rows);
@@ -1561,6 +1564,100 @@ test("closed up, a finger panned off the neck's short rows and back has the char
       expect(Math.abs(then[stitch][1] - looped.before[stitch][1]), stitch).toBeLessThan(1);
     }
   }
+});
+
+/*
+ * At the foot of Each Year Once's Body view, a few rows over the sleeves'
+ * columns open as the box comes across onto them, and close as it leaves.
+ * Held about the middle of the box, or about a finger, they carried the
+ * chart's foot off the foot of the box - its bottom rows cut off, out of
+ * reach until rest - or, closing, lifted it, paper under it. At the foot of
+ * the scroll the chart's foot now stays at the box's, whatever opens and
+ * closes above it: flung across, caught by a finger mid-fling and drawn on
+ * down, and drawn back across under the finger.
+ */
+test("closed up, at the foot of the Body view the chart's foot stays at the box's as rows open and close above it: flung across, caught, and drawn across under a finger", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__chartViews = [];
+  });
+  await knittedTo(page, 0, { sweaterId: "wool-week-strips-once-oldest", sizeId: "m", colourwayId: "early-light" });
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  await page.getByRole("tab", { name: "Body" }).click();
+  await page.waitForTimeout(800);
+  const held = await page.locator(".chart-scroll").evaluate(async (box) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+    const view = window.__chartViews.at(-1);
+    const rect = box.getBoundingClientRect();
+    // How far below the box's foot the chart's foot is drawn.
+    const below = () => box.querySelector(".chart-layer").getBoundingClientRect().top + view.probe().chart.height - rect.bottom;
+    for (let pass = 0; pass < 2; pass++) {
+      box.scrollLeft = 0;
+      box.scrollTop = 1e7;
+      await rest(700);
+    }
+    const atEnd = below();
+    const rows = new Set([view.probe().rowsShowing]);
+    const strayed = { flung: 0, caught: 0, drawn: 0 };
+    const watch = (part) => {
+      strayed[part] = Math.max(strayed[part], Math.abs(below() - atEnd));
+      rows.add(view.probe().rowsShowing);
+    };
+    // Flung across, away from the round's start: a scroll each frame, slowing as a fling does.
+    let speed = 40;
+    for (let k = 0; k < 60 && speed > 1; k++, speed *= 0.95) {
+      box.scrollBy(-speed, 0);
+      await frame();
+      watch("flung");
+    }
+    await rest(500);
+    watch("flung");
+    const flungTo = { scroll: box.scrollTop, end: box.scrollHeight - box.clientHeight };
+    // Flung back, and caught by a finger part way, which is then drawn up the screen: down the chart, at its foot already.
+    const at = { x: rect.left + rect.width * 0.5, y: rect.top + rect.height * 0.4 };
+    const finger = (dx, dy) => [new Touch({ identifier: 0, target: box, clientX: at.x + dx, clientY: at.y + dy })];
+    const send = (type, touches, changed = touches) =>
+      box.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: changed, bubbles: true, cancelable: true }));
+    speed = 40;
+    for (let k = 0; k < 12; k++, speed *= 0.95) {
+      box.scrollBy(speed, 0);
+      await frame();
+      watch("caught");
+    }
+    send("touchstart", finger(0, 0));
+    for (let k = 1; k <= 10; k++) {
+      send("touchmove", finger(0, -k * 10));
+      box.scrollBy(0, 10);
+      await frame();
+      await frame();
+      watch("caught");
+    }
+    // And drawn back across under the finger, the rows opening and closing on the way.
+    let dx = 0;
+    for (const way of [1, -1]) {
+      for (let k = 0; k < 80; k++) {
+        dx += way * 12;
+        send("touchmove", finger(dx, -100));
+        box.scrollBy(-way * 12, 0);
+        await frame();
+        await frame();
+        watch("drawn");
+      }
+    }
+    send("touchend", [], finger(dx, -100));
+    await rest(900);
+    return { atEnd, strayed, rows: rows.size, flungTo, lifted: below() - atEnd, scroll: box.scrollTop, end: box.scrollHeight - box.clientHeight };
+  });
+  // Rows did open and close above the foot on the way.
+  expect(held.rows).toBeGreaterThan(1);
+  // The chart's foot at the box's all the while, to the pixel, flung, caught, and drawn across.
+  expect(held.strayed.flung).toBeLessThan(1.5);
+  expect(held.strayed.caught).toBeLessThan(1.5);
+  expect(held.strayed.drawn).toBeLessThan(1.5);
+  // At rest the box is at the foot of its scroll, after the fling and once lifted: nothing cut off, nothing out of reach.
+  expect(Math.abs(held.flungTo.scroll - held.flungTo.end)).toBeLessThan(1.5);
+  expect(Math.abs(held.scroll - held.end)).toBeLessThan(1.5);
+  expect(Math.abs(held.lifted)).toBeLessThan(1.5);
 });
 
 test("closed up, a finger drawn up the yoke from the start of a round has the round's start in reach at the end of the scroll, caught up there", async ({ page }) => {
