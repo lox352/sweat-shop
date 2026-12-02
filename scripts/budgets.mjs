@@ -58,7 +58,10 @@ const kb = 1024;
  * again, between two that show stitches, bring it to 236KB; the chart torn
  * wherever a stitch's neighbour is left out, its lines closing only between
  * stitches that touch, and a finger its pivot, to 237KB; the finger keeping
- * hold of the stitch it came down on, to 238KB.
+ * hold of the stitch it came down on, to 238KB. The chart caught up with
+ * the ends of the scroll, and a scroll set at rest checked, bring it to
+ * 240KB; the debug panel taken out, with the ways of scrolling it chose
+ * between, takes it back to 237KB.
  */
 // A frozen edition of the largest size is 19KB.
 /*
