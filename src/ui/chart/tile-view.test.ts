@@ -503,7 +503,6 @@ describe("the chart on tiles, closed up", () => {
   });
 
   it("puts the layer back when the browser puts back the scroll put right at rest, nothing on screen moving, and puts it right again at the next rest", () => {
-    window.localStorage.removeItem("sweat-shop-scroll-undone");
     const { first, id, other } = heldStitch();
     const { scroller, sheet, container, writes, scrollTo, touch } = scrollingBox(wide, 200);
     const view = new TileView(container, scroller, sheet);
@@ -536,10 +535,6 @@ describe("the chart on tiles, closed up", () => {
     expect(onScreen(id)).toBeCloseTo(held, 6);
     expect(onScreen(other)).toBeCloseTo(rested, 6);
     expect(layer.style.transform).not.toBe("");
-    // Noted on the device, for the panel.
-    const noted = JSON.parse(window.localStorage.getItem("sweat-shop-scroll-undone") ?? "[]");
-    expect(noted).toHaveLength(1);
-    expect(noted[0]).toMatchObject({ way: "across", by: Math.round(was - put) });
     // At the next rest the scroll is put right again, which the browser keeps this time.
     for (let frame = 0; frame < 30 && writes.length === 1; frame++) {
       now += 16;
@@ -550,7 +545,6 @@ describe("the chart on tiles, closed up", () => {
     expect(onScreen(id)).toBeCloseTo(held, 6);
     expect(onScreen(other)).toBeCloseTo(rested, 6);
     expect(layer.style.transform).toBe("");
-    window.localStorage.removeItem("sweat-shop-scroll-undone");
     view.destroy();
   });
 

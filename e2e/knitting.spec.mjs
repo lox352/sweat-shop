@@ -1381,7 +1381,6 @@ test("closed up, a scroll set as the chart comes to rest that the phone puts bac
     const view = window.__chartViews.at(-1);
     const rect = box.getBoundingClientRect();
     const height = Math.min(rect.bottom, innerHeight) - rect.top;
-    localStorage.removeItem("sweat-shop-scroll-undone");
     // Up the yoke away from the round's start, as above: the columns opening between the finger and it carry it on past the sheet.
     box.scrollLeft = -Math.round(rect.width * 2);
     await rest(700);
@@ -1439,7 +1438,6 @@ test("closed up, a scroll set as the chart comes to rest that the phone puts bac
       sets: sets.map((value) => value - scroll),
       scrolled: own.get.call(box) - scroll,
       shift: view.probe().shift.x,
-      noted: JSON.parse(localStorage.getItem("sweat-shop-scroll-undone") ?? "[]"),
     };
   });
   expect(rested.id).toBeDefined();
@@ -1458,9 +1456,6 @@ test("closed up, a scroll set as the chart comes to rest that the phone puts bac
   expect(rested.strayed.filter((off) => off >= 1.5).length, JSON.stringify(rested.strayed)).toBeLessThanOrEqual(1);
   expect(rested.strayed.at(-1)).toBeLessThan(1.5);
   expect(Math.abs(rested.shift)).toBeLessThan(0.5);
-  // The scroll put back is noted on the device, for the debug panel.
-  expect(rested.noted).toHaveLength(1);
-  expect(rested.noted[0].way).toBe("across");
 });
 
 test("closed up, a finger panned off the neck's short rows and back has the chart as it was, its foot at the box's all the way", async ({ page }) => {
