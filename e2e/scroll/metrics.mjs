@@ -280,9 +280,16 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * as any scroll does - what the scroll does not account for is measured
    * as it is for a finger's.
    */
-  const writesIn = (k) => writes.filter((w) => !w.glide && w.t > (frames[k - 1].ts ?? frames[k - 1].t) && w.t <= (frames[k].ts ?? frames[k].t + 1));
+  const inFrame = (w, k) => w.t > (frames[k - 1].ts ?? frames[k - 1].t) && w.t <= (frames[k].ts ?? frames[k].t + 1);
+  const writesIn = (k) => writes.filter((w) => !w.glide && inFrame(w, k));
   // A frame whose scroll the page set, whose unexplained motion is the scroll's undoing (see fitSheet), and one zoomed in.
   const set = motion.map((m) => (m ? writesIn(m.i).length > 0 : false));
+  /*
+   * And one whose scroll a glide wrote: the page moving the box itself, a
+   * little a frame, or most of the way at once as it sets off from afar
+   * (see setOff in glide.ts).
+   */
+  const glided = motion.map((m) => (m ? writes.some((w) => w.glide && inFrame(w, m.i)) : false));
   /*
    * And a frame, a few at most after one whose scroll the page set, whose
    * scroll the browser has put back - nearer where it was than where it was
@@ -290,11 +297,15 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * recorder's fling (see its `fling`). Nothing on screen should move by
    * that either: the chart puts its layer back for it (see
    * TileView.checkPutRight), where everything in the box would otherwise
-   * jump by as much, with the scroll's seeming to account for it.
+   * jump by as much, with the scroll's seeming to account for it. Never a
+   * frame a glide wrote the scroll in, which is where the page put it:
+   * setting off from afar just after the chart put its scroll right at
+   * rest, the box's going most of the way across the chart at once was
+   * taken for the browser's putting it back.
    */
   const apart = (a, b) => hypot(a.left - b.left, a.top - b.top);
   const putBack = motion.map((m, k) => {
-    if (!m || set[k]) return false;
+    if (!m || set[k] || glided[k]) return false;
     const wrote = [k - 1, k - 2, k - 3].find((j) => j >= 0 && set[j] && motion[j]);
     if (wrote === undefined) return false;
     const [before, after, now] = [frames[motion[wrote].i - 1].s.scroll, frames[motion[wrote].i].s.scroll, frames[m.i].s.scroll];
