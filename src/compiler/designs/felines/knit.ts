@@ -542,13 +542,34 @@ const yokeRows = (yoke: Yoke, placed: Placed, construction: Construction): Row[]
   return rows;
 };
 
-/** A feline's row laid in, centred on the front and on the middle of the back: its stitches only, the ground between them left as it is. */
+/**
+ * The round a feline's row `r` of the back's right half - seen from outside,
+ * the half that begins the round - is knitted in: a round after its left
+ * half, which ends the round before.
+ *
+ * A round knitted in the round is a turn of a helix, not a ring: each stitch
+ * a little lower than the one before, so the last stitch of a round sits
+ * level with the first of the next. The round begins at the middle of the
+ * back, and the back's feline straddles it, its left half the end of one
+ * round and its right half the start of the next; drawn in the same round,
+ * the right half would stand a round higher than the left, a step down the
+ * middle of the back. Jogged down a round, the two meet level.
+ */
+const BACK_JOG = 1;
+
+/** A feline's row laid in, centred on the front and on the middle of the back: its stitches only, the ground between them left as it is. The back's right half is jogged down BACK_JOG rounds. */
 const withFelines = (slots: string[], placed: Placed, r: number) => {
-  if (r < 0 || r >= placed.height) return;
   const n = slots.length;
   const w = placed.width;
-  placed.front[r].forEach((v, x) => v !== GROUND && (slots[n / 2 - w / 2 + x] = SLOT_OF[v]));
-  placed.back[r].forEach((v, x) => v !== GROUND && (slots[(n - w / 2 + x) % n] = SLOT_OF[v]));
+  const within = (row: number) => row >= 0 && row < placed.height;
+  if (within(r)) {
+    placed.front[r].forEach((v, x) => v !== GROUND && (slots[n / 2 - w / 2 + x] = SLOT_OF[v]));
+    // The left half, which ends the round.
+    placed.back[r].forEach((v, x) => x < w / 2 && v !== GROUND && (slots[n - w / 2 + x] = SLOT_OF[v]));
+  }
+  // The right half, which begins it: the row before, a round late.
+  const late = r - BACK_JOG;
+  if (within(late)) placed.back[late].forEach((v, x) => x >= w / 2 && v !== GROUND && (slots[x - w / 2] = SLOT_OF[v]));
 };
 
 /* ------------------------------------------------------------- the writing */

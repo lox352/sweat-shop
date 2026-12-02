@@ -647,7 +647,13 @@ they share is in `src/data/sweaters/felines/`.
   of the front. A picture is knitted top first from the
   neck down, and each round runs left to right as the jumper is seen from the
   outside, from the middle of the back: so the back's left half ends each
-  round and its right half begins it. The divide is a round of the picture
+  round and its right half begins it. A round is a turn of a helix, each
+  stitch a little lower than the one before, so the last stitch of a round
+  sits level with the first of the next: the back's right half is jogged
+  down a round, each of its rows knitted a round after the left half's,
+  and the two halves meet level. Drawn in the same round, the right half
+  stood a round higher than the left, a step down the middle of the back.
+  The divide is a round of the picture
   too: the engine knits a stretch of a dividing round each stitch in its own
   yarn where the pattern gives them.
 - **The neck's band**, under the neck's rib and short rows, as deep as the
