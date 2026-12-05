@@ -461,9 +461,12 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
   let walk = -1;
   let newBeginning: string | undefined;
   if (begins) {
-    walk = roundOf[td.rounds[divide + 1]?.[0] ?? -1];
+    walk = divide + 1;
     const label = td.roundLabels[walk] ?? "";
-    if (roundOf[begins.id - 1] === undefined || walk !== divide + 1 || !td.rounds[walk] || td.rounds[walk].length >= td.rounds[divide].length) {
+    // Placed in the divide, among the stitches cast on at an underarm, and knitted on to by a part round straight after it.
+    let before = begins.id - 1;
+    while (before > 0 && roundOf[before] < 0) before--;
+    if (roundOf[before] !== divide || !td.rounds[walk] || td.rounds[walk].length >= td.rounds[divide].length) {
       fail(`${label}: a new beginning of the round is knitted on to only straight after the divide`);
     }
     newBeginning = begins.marker;
@@ -571,7 +574,8 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
     yarn = undefined;
     const last = run.rounds[run.rounds.length - 1];
     if (td.rounds[last].some((id) => kinds[S[id].type].family !== "bindOff")) fail(`${run.piece} does not end bound off`);
-    needles = S[td.rounds[last][0]].needles ?? needles;
+    // Cast on with the needles its edge is knitted on: after the first piece, changed to, where the last ended on others - a cuff's or a hem's rib on the smaller.
+    needlesFor(td.rounds[last][0]);
     if (out.length === 0) push({ links: [], type: "castOn", slot: S[lastKept(last)].slot, piece, ...(needles !== undefined ? { needles } : {}) });
     const made = roundUp(last);
     record(made, swapEnds(td.roundLabels[last]), "round");
@@ -768,25 +772,23 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
 
   /* ------------------------------------------------------------- the rest */
 
-  // Chart rows counted the other way, each run of them, as the chart is turned over.
-  for (let k = 0; k < labels.length; ) {
-    const match = /^(.*), row (\d+)$/.exec(labels[k]);
-    if (!match) {
-      k++;
-      continue;
-    }
-    let j = k;
-    const rows: number[] = [];
-    for (; j < labels.length && pieces[j] === pieces[k]; j++) {
-      const one = /^(.*), row (\d+)$/.exec(labels[j]);
-      if (!one || one[1] !== match[1]) break;
-      rows.push(Number(one[2]));
-    }
-    const low = Math.min(...rows);
-    const high = Math.max(...rows);
-    rows.forEach((row, n) => (labels[k + n] = `${match[1]}, row ${low + high - row}`));
-    k = j;
+  /*
+   * Chart rows counted from the other end, as each chart is turned over: the
+   * last row of it the top down knits is the first the bottom up does. Round
+   * by round, each its twin's row, for a chart may be knitted in passes, or
+   * a part of it at a time, with rows doubled - so no run of rounds says how
+   * far a chart goes. All of them together do: the furthest row of it knitted.
+   */
+  const chartRow = /^(.*), row (\d+)$/;
+  const heights = new Map<string, number>();
+  for (const label of labels) {
+    const match = chartRow.exec(label);
+    if (match) heights.set(match[1], Math.max(heights.get(match[1]) ?? 0, Number(match[2])));
   }
+  labels.forEach((label, k) => {
+    const match = chartRow.exec(label);
+    if (match) labels[k] = `${match[1]}, row ${heights.get(match[1])! + 1 - Number(match[2])}`;
+  });
   // The joining round: "Raglan · joining round", or where it is a row of a chart, "Yoke · Lozenges, row 1, joining round" - or of the yoke's own, "Yoke, row 1, joining round".
   const top = labels[joiningRound];
   labels[joiningRound] = /, row \d+$/.test(top)

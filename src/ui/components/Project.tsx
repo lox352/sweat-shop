@@ -787,6 +787,8 @@ const ProjectView: React.FC<{
             progress={project.progress}
             follow={knitting}
             onJump={knitting ? setProgress : undefined}
+            // From the bottom up, a view looked over before the knitting gets to it opens where it begins, not at the pieces below it.
+            startAt={built.bottomUp ? shownView?.begins : undefined}
             labels={whats}
             names={names}
             stitchNotes={sweater.stitchNotes}

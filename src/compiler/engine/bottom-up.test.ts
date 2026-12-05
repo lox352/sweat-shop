@@ -200,6 +200,39 @@ describe("the site's sweaters, turned over", () => {
       expect(chartViews(bu).length).toBeGreaterThan(4);
       // Each of its markers placed in a round and taken off a later one, or ending with its piece.
       for (const route of markerRoutes(bu)) expect(route.off ?? route.ends, route.marker).toBeGreaterThan(route.placed);
+
+      // Each round named for its twin's row of its chart, counted from the chart's other end - whatever rounds are beside it: a chart can
+      // be knitted in passes, a part of it at a time, its rows doubled. As far as a chart goes is the furthest row of it knitted.
+      const heights = new Map<string, number>();
+      for (const label of td.roundLabels) {
+        const match = /^(.*), row (\d+)$/.exec(label);
+        if (match) heights.set(match[1], Math.max(heights.get(match[1]) ?? 0, Number(match[2])));
+      }
+      const fabricIds = (built: SweaterStitches) => built.stitches.filter((stitch) => stitch.id > 0 && isFabric(stitch)).map((stitch) => stitch.id);
+      const tdIds = fabricIds(td);
+      const buPlace = new Map(fabricIds(bu).map((one, at) => [one, at]));
+      const tdRound = new Map<number, number>();
+      td.rounds.forEach((round, r) => round.forEach((one) => tdRound.set(one, r)));
+      let charted = 0;
+      bu.rounds.forEach((round, r) => {
+        const ours = /^(?:Yoke · )?(.*), row (\d+)(?:, joining round)?$/.exec(bu.roundLabels[r]);
+        if (!ours) return;
+        const twin = tdIds[twins[buPlace.get(round.find((one) => buPlace.has(one))!)!]];
+        const theirs = /^(.*), row (\d+)$/.exec(td.roundLabels[tdRound.get(twin)!]);
+        expect(`${ours[1]}, row ${ours[2]}`, `round ${r + 1}`).toBe(`${theirs?.[1]}, row ${heights.get(ours[1])! + 1 - Number(theirs?.[2])}`);
+        charted++;
+      });
+      expect(charted).toBeGreaterThan(0);
+
+      // Every stitch knitted on the needles the knitter was last told to change to: from the bottom up, each cuff and the hem are cast on
+      // for a rib on the smaller, after the last piece ended on the larger.
+      let needles = bu.stitches[0].needles;
+      const untold: string[] = [];
+      for (const stitch of bu.stitches.slice(1)) {
+        if (stitch.type === "needles") needles = stitch.needles;
+        else if (isFabric(stitch) && stitch.needles !== undefined && stitch.needles !== needles) untold.push(`${stitch.id} ${stitch.piece} on ${stitch.needles}, told ${needles}`);
+      }
+      expect(untold.slice(0, 3)).toEqual([]);
     }, 240_000);
   }
 });
