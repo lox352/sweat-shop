@@ -12,7 +12,7 @@ import { sceneFor } from "./view-scene";
 import { type ChartOverlay, defaultColours, leftMargin } from "./chart-painter";
 import { StitchLegend, TextRound } from "./ChartHelp";
 import { faceAfter, otherFaceRows } from "./chart-marks";
-import { type HoldRegion, knittedFromHeld, onHoldAt } from "../../reading/holds";
+import { type HoldRegion, knittedFromHeld, onHoldAt, pieceName } from "../../reading/holds";
 import StitchPicker from "./StitchPicker";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { useSettings } from "../../projects/settings";
@@ -822,7 +822,7 @@ const Chart: React.FC<ChartProps> = ({
                 onHold={(() => {
                   const region = onHold.find((one) => one.region.has(picked));
                   return region && {
-                    piece: pieces?.find((piece) => piece.id === region.holder)?.label ?? region.holder,
+                    piece: pieceName(region.holder, pieces),
                     waiting: region.stitches.includes(picked),
                     takenUp: region.takenUp,
                   };

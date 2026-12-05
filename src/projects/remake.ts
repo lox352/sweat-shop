@@ -26,6 +26,8 @@ import { type Project, type ProjectFit, currentVersion } from "./projects";
 export interface Remade {
   edition?: string;
   file?: EditionFile;
+  /** Where it is knitted from the bottom up, the same sweater from the top down, which it is drawn as: its own too, to keep with it. See library/fit's Fitted.twin. */
+  twin?: EditionFile;
   fit?: ProjectFit;
   /** The last stitch it has. */
   last: number;
@@ -39,7 +41,7 @@ export class NotRemade extends Error {
 }
 
 const fetched = (linked: Linked, edition: string | undefined) =>
-  loadEdition(linked.sweater.id, linked.sizeId, edition).catch((error: unknown) => {
+  loadEdition(linked.sweater.id, linked.sizeId, edition, linked.bottomUp).catch((error: unknown) => {
     // The site has every edition it ever published. One it has not got was a project's own, from before a project kept how its knitting was made.
     if (error instanceof NoSuchEdition) {
       throw new NotRemade("Its pattern was this jumper's own, made before a link said how: it can't be made again from this one.", true);
@@ -59,7 +61,7 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
   const work = async (): Promise<Remade> => {
     if (!made) {
       const knitting = await fetched(linked, linked.edition);
-      return { edition: linked.edition ?? currentEdition(sweater.id, sizeId), last: knitting.stitches.length - 1 };
+      return { edition: linked.edition ?? currentEdition(sweater.id, sizeId, linked.bottomUp), last: knitting.stitches.length - 1 };
     }
     let knitting: SweaterStitches | undefined = made.from ? await fetched(linked, made.from) : undefined;
     let file: EditionFile | undefined;
@@ -82,7 +84,15 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         // The rounds the plans before this one began after, as the project knew them when it asked: see Refit.
         const earlier = made.steps.slice(0, nth).flatMap((one) => ("fit" in one && one.round !== undefined ? [one.round] : []));
         const asked = askForFit(
-          { design: sweater.id, sizeId, ...(whole ? {} : { knitted: knitting, round: step.round, ...(earlier.length ? { earlier } : {}) }), tension: step.fit, ...(step.option ? { option: step.option } : {}) },
+          {
+            design: sweater.id,
+            sizeId,
+            ...(whole ? {} : { knitted: knitting, round: step.round, ...(earlier.length ? { earlier } : {}) }),
+            tension: step.fit,
+            ...(step.option ? { option: step.option } : {}),
+            // Knitted from the bottom up: planned whole, and turned over, as it was.
+            ...(linked.bottomUp ? { bottomUp: true } : {}),
+          },
           { progress: (fraction) => progress?.((nth + fraction) / made.steps.length), fitted: (one) => found.push(one) },
         );
         cancelNow = asked.cancel;
@@ -102,6 +112,7 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
     return {
       edition: file.edition,
       file,
+      ...(fitted?.twin ? { twin: fitted.twin } : {}),
       last: knitting.stitches.length - 1,
       ...(fitted
         ? {
@@ -145,6 +156,7 @@ export const projectOf = (linked: Linked, remade: Remade, carriedOn: boolean): P
     ...(linked.shades ? { shades: linked.shades } : {}),
     progress: carriedOn ? Math.max(0, Math.min(linked.progress, remade.last)) : 0,
     ...(remade.edition ? { edition: remade.edition } : {}),
+    ...(linked.bottomUp ? { bottomUp: true as const } : {}),
     ...(linked.tension ? { tension: linked.tension } : {}),
     ...(remade.fit ? { fit: remade.fit } : {}),
     ...(linked.made && remade.file ? { made: linked.made } : {}),
@@ -157,7 +169,7 @@ export const projectOf = (linked: Linked, remade: Remade, carriedOn: boolean): P
 /** A linked jumper begun on the pattern as written, where its own can't be made again: its design, size and wool, and its knitter's tension to recalculate it by. */
 export const asWritten = (linked: Linked): Project => {
   const now = new Date().toISOString();
-  const edition = currentEdition(linked.sweater.id, linked.sizeId);
+  const edition = currentEdition(linked.sweater.id, linked.sizeId, linked.bottomUp);
   return {
     version: currentVersion,
     id: `project-${crypto.randomUUID()}`,
@@ -168,6 +180,7 @@ export const asWritten = (linked: Linked): Project => {
     ...(linked.shades ? { shades: linked.shades } : {}),
     progress: 0,
     ...(edition ? { edition } : {}),
+    ...(linked.bottomUp ? { bottomUp: true as const } : {}),
     ...(linked.tension ? { tension: linked.tension } : {}),
     startedAt: now,
     updatedAt: now,

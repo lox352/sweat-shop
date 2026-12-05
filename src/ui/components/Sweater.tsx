@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { sweaterById } from "../../library/catalogue";
 import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
-import { defaultSize } from "../../reading/counted";
+import { defaultSize, yokeRounds } from "../../reading/counted";
 import { useKnitted, useKnitting } from "../useSweater";
 import { fitShare, useFit } from "../useFit";
 import { useShapes } from "../useShape";
@@ -50,7 +50,19 @@ import "./Sweater.css";
  * one bar, and only then is the page that pattern's: the jumper on the
  * stage, the size laid flat and its measurements, the colours and the wool
  * they take, and what Start knitting starts.
+ *
+ * And every size can be knitted either way up: from the top down, as it is
+ * designed, or from the bottom up, the same sweater turned over (see
+ * compiler/engine/bottom-up) - each sleeve from its cuff and the body from
+ * its hem, joined for the yoke. Chosen under the sizes, as the size is. It is
+ * pictured the same either way, as it is worn.
  */
+/** The two ways up a sweater is knitted, as the size page offers them. */
+const constructions = [
+  { id: "down", up: false, label: "Top down", about: "From the neck, the yoke first" },
+  { id: "up", up: true, label: "Bottom up", about: "From the cuffs and hem, the yoke last" },
+] as const;
+
 /** No knitting to settle: the one list, so that asking for none is asked once. */
 const none: SweaterStitches[] = [];
 const noEditions: string[] = [];
@@ -81,6 +93,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     (requested && sweater.sizes.some((size) => size.id === requested) ? requested : undefined) ??
       defaultSize(sweater).id,
   );
+  /** Which way up it is to be knitted: from the bottom up, or as designed, from the top down. */
+  const [up, setUp] = useState(params.get("knit") === "up");
   // The tab shown is kept in the address: see useTabAddress. An address from when the tension had a tab of its own is given the page it is now chosen on, with the size.
   const { first, firstPage, onShown, pager, go } = useTabAddress(tabs, { tension: ["size", "choose"] });
 
@@ -101,7 +115,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
    * another question, and what was worked out for the last is not its answer.
    */
   const { state: fit, ask, reset } = useFit();
-  const asking = `${size.id} ${tension?.stitchesPer10cm} ${tension?.roundsPer10cm}`;
+  const askingFor = (sizeOf: string, at: Tension | undefined, bottomUp: boolean) => `${sizeOf} ${at?.stitchesPer10cm} ${at?.roundsPer10cm} ${bottomUp ? "up" : "down"}`;
+  const asking = askingFor(size.id, tension, up);
   const [asked, setAsked] = useState<string>();
   const answer = asked === asking ? fit : ({ at: "rest" } as const);
   // From the cast-on a design lays a sweater out one way: its ways are of the rest of one part knitted (see Refit).
@@ -112,17 +127,25 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
    * with its jumper hanging as it will, and not laid out flat first. The one
    * bar follows both, the working out and then the settling.
    */
-  const settling = useMemo(() => (found ? { knittings: [decodeEdition(found.file)], editions: [found.file.edition] } : { knittings: none, editions: noEditions }), [found]);
+  const settling = useMemo(() => {
+    if (!found) return { knittings: none, editions: noEditions };
+    // Knitted from the bottom up, it is the sweater it was turned over from that is settled, and drawn: see SweaterModel.
+    const drawn = found.twin ?? found.file;
+    return { knittings: [decodeEdition(drawn)], editions: [drawn.edition], ...(found.twin ? { knitting: decodeEdition(found.file) } : {}) };
+  }, [found]);
   const { fraction: settledSoFar, shapes } = useShapes(settling.knittings, settling.editions);
   const fitted = answer.at === "shown" && shapes ? found : undefined;
   const working = answer.at === "working" || (answer.at === "shown" && !!found && !shapes);
   const soFar = found ? fitShare + (1 - fitShare) * settledSoFar : answer.at === "working" ? answer.fraction * fitShare : 0;
 
-  // The knitting the page is of: the pattern's, or the one recalculated.
-  const written = useKnitting(sweater, size.id);
-  const recalculated = fitted ? settling.knittings[0] : undefined;
+  // The knitting the page is of: the pattern's, or the one recalculated, the way up it is to be knitted.
+  const written = useKnitting(sweater, size.id, undefined, up);
+  const recalculated = fitted ? (settling.knitting ?? settling.knittings[0]) : undefined;
   const built = useKnitted(sweater, recalculated ?? written);
-  const { stitches, rounds, index, yoke } = built;
+  // And as it is pictured, whichever way up it is knitted: from the top down, as it is worn, its first piece the yoke.
+  const asDesigned = useKnitting(sweater, size.id);
+  const pictured = fitted ? settling.knittings[0] : asDesigned;
+  const { stitches, rounds, index } = built;
   /** The size as it will be knitted: recalculated, at the knitter's tension and what that comes to. */
   const sized: SizeAbout = useMemo(() => (fitted ? { ...size, ...fitted.tension, finished: fitted.finished } : size), [size, fitted]);
   /** What is up from the foot over the pages, if anything: the trim, or the colourway's wools to change. See Sheet. */
@@ -176,15 +199,17 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   // A project is made only now, so browsing designs never leaves one behind.
   const start = () => {
     // A tension given here and not recalculated for goes with it, as the knitter's own: the jumper's page compares it with the pattern, and offers to fit the rest to it.
-    const project = startProject(sweater.id, size.id, colourway.id, own, trim, tension ? { tension } : undefined);
+    const project = startProject(sweater.id, size.id, colourway.id, own, trim, { ...(tension ? { tension } : {}), ...(up ? { bottomUp: true as const } : {}) });
     navigate(chartPath(project.id, true));
   };
   // And one begun on a pattern worked out for its knitter: the knitting its own from the cast-on, kept on the device first.
   const startFitted = (fitted: Fitted) => {
-    if (!keepKnitting(fitted.file)) return;
-    const from = currentEdition(sweater.id, size.id);
+    // From the bottom up, with the sweater it was turned over from, which it is drawn as.
+    if (!keepKnitting(fitted.file) || (fitted.twin && !keepKnitting(fitted.twin))) return;
+    const from = currentEdition(sweater.id, size.id, up);
     const project = startProject(sweater.id, size.id, colourway.id, own, trim, {
       edition: fitted.file.edition,
+      ...(up ? { bottomUp: true as const } : {}),
       tension: fitted.tension,
       fit: {
         tension: fitted.tension,
@@ -201,8 +226,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   };
 
   // The yoke's bands, for the strips that show each colourway: placed, where a strip would not do. See yokePicture.
-  const placed = yokePicture(built);
-  const body = useMemo(() => ({ stitches, rounds: yoke, front: placed }), [stitches, yoke, placed]);
+  const placed = yokePicture(pictured);
+  const body = useMemo(() => ({ stitches: pictured.stitches, rounds: yokeRounds(pictured), front: placed }), [pictured, placed]);
   const bought = balls.reduce((total, ball) => total + ball.balls, 0);
   const changed = choice.own;
 
@@ -218,8 +243,22 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     setGiven(taken);
     reset();
     if (!sweater.fitting) return;
-    setAsked(`${size.id} ${taken.stitchesPer10cm} ${taken.roundsPer10cm}`);
-    ask({ design: sweater.id, sizeId: size.id, tension: taken });
+    setAsked(askingFor(size.id, taken, up));
+    ask({ design: sweater.id, sizeId: size.id, tension: taken, ...(up ? { bottomUp: true } : {}) });
+  };
+  /*
+   * The other way up: the same sweater, and the same tension. A pattern
+   * recalculated for the knitter's, or being, is recalculated for it again,
+   * the other way up: it was asked for, and nothing else has changed.
+   */
+  const knitUp = (bottomUp: boolean) => {
+    if (bottomUp === up) return;
+    const again = !!tension && !!sweater.fitting && answer.at !== "rest";
+    reset();
+    startTransition(() => setUp(bottomUp));
+    if (!again || !tension) return;
+    setAsked(askingFor(size.id, tension, bottomUp));
+    ask({ design: sweater.id, sizeId: size.id, tension, ...(bottomUp ? { bottomUp: true } : {}) });
   };
   const openTension = () => setSheet("tension");
   /** The tension the page is of: the pattern's, or the knitter's. */
@@ -231,6 +270,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     </li>
   );
 
+  const construction = constructions.find((way) => way.up === up) ?? constructions[0];
   const choosing = (
     <>
       <div className="size-chooser">
@@ -251,6 +291,24 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </button>
         ))}
       </div>
+      <section className="size-construction" aria-labelledby="size-construction-heading">
+        <h3 id="size-construction-heading">Construction</h3>
+        {/* The same sweater either way up: which end it is begun from. */}
+        <div className="construction-chooser">
+          {constructions.map((way) => (
+            <button
+              key={way.id}
+              type="button"
+              className={`size-option${way.up === up ? " is-chosen" : ""}`}
+              aria-pressed={way.up === up}
+              onClick={() => knitUp(way.up)}
+            >
+              <strong>{way.label}</strong>
+              <span className="quiet">{way.about}</span>
+            </button>
+          ))}
+        </div>
+      </section>
       <section className="size-tension" aria-labelledby="size-tension-heading">
         <h3 id="size-tension-heading">Tension</h3>
         {/* What the size is to be knitted at, and whose that is; the way to change it is a card up from the foot. */}
@@ -309,6 +367,12 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           <span className="ready-what">Size</span>
           <span className="ready-chosen">
             <strong>{size.label}</strong> <span className="quiet">{size.fits ?? `to fit ${size.toFitChestCm}cm`}</span>
+          </span>
+        </button>
+        <button type="button" onClick={() => go("size")}>
+          <span className="ready-what">Construction</span>
+          <span className="ready-chosen">
+            <strong>{construction.label}</strong> <span className="quiet">{construction.about}</span>
           </span>
         </button>
         <button type="button" onClick={() => go("colours")}>
@@ -411,13 +475,13 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         eyebrow="a design"
         stage={
           recalculated && fitted ? (
-            <OwnModel knitting={recalculated} settled={shapes?.[0]} palette={onStage} progress={stitches[stitches.length - 1]?.id ?? 0} fill />
+            <OwnModel knitting={pictured} settled={shapes?.[0]} palette={onStage} progress={pictured.stitches[pictured.stitches.length - 1]?.id ?? 0} fill />
           ) : (
-            <SweaterModel sweaterId={sweater.id} sizeId={size.id} palette={onStage} progress={stitches[stitches.length - 1]?.id ?? 0} fill />
+            <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} progress={stitches[stitches.length - 1]?.id ?? 0} fill />
           )
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
-        badge={`${size.label} · ${fitted ? `${fitted.tension.stitchesPer10cm} sts & ${fitted.tension.roundsPer10cm} rounds · ` : ""}${colourwayLabel(colourway, own)}`}
+        badge={`${size.label} · ${up ? "bottom up · " : ""}${fitted ? `${fitted.tension.stitchesPer10cm} sts & ${fitted.tension.roundsPer10cm} rounds · ` : ""}${colourwayLabel(colourway, own)}`}
         tabsLabel="This design"
         groups={groups}
         first={first}

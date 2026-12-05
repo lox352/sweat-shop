@@ -24,6 +24,11 @@
  * mirror, which a raglan line puts on its other side. Either way the second
  * loop is stored as the "m1" straight after it, held by the same stitch.
  *
+ * "m1" lifts the strand from the front and knits it through the back, and
+ * leans left; "m1r" lifts it from the back and knits it through the front,
+ * and leans right. A sweater knitted from the bottom up makes one of each
+ * where the top down took two in a decrease leaning that way.
+ *
  * "sl1po" slips a stitch and lifts the stitch just cast on over it: how a
  * cast-on part way round is closed up to the stitches after it, the last
  * stitch cast on passed over the first of them so no gap is left.
@@ -77,6 +82,7 @@ export type StitchType =
   | "p1"
   | "k1tbl"
   | "m1"
+  | "m1r"
   | "kfb"
   | "kbf"
   | "k2tog"

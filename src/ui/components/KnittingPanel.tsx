@@ -19,6 +19,7 @@ import Button from "./ui/Button";
 import { KeyEntry, keyEntryAt, keyRank } from "../../reading/stitch-key";
 import { HowTo, NeedlesSwatch, Swatch as StitchSwatch } from "../chart/ChartHelp";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
+import { pieceName } from "../../reading/holds";
 import "./KnittingPanel.css";
 
 interface KnittingPanelProps {
@@ -463,7 +464,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [step, finishRun, finishRound, onUndo]);
 
-  const pieceLabel = (id: string) => index.pieces.find((piece) => piece.id === id)?.label ?? id;
+  const pieceLabel = (id: string) => pieceName(id, index.pieces);
   const where = position.piece
     ? `${position.piece.label}, ${roundName(position)}`
     : `Round ${position.round}`;

@@ -40,6 +40,24 @@ export interface SweaterStitches {
    * and its views are a chart for each piece and the whole (reading/views).
    */
   bottomUp?: boolean;
+  /** Knitted from the bottom up, where each stitch is in the same sweater knitted from the top down: see Twins. */
+  twins?: Twins;
+}
+
+/**
+ * A sweater knitted from the bottom up is the same sweater knitted from the
+ * top down, turned over: every stitch of its fabric is one of that one's,
+ * where it is and in its yarn - its twin - a few make-ones apart (see
+ * compiler/engine/bottom-up). So it comes to rest as that one does, and
+ * needs no shape of its own: that one's, stitch by stitch.
+ */
+export interface Twins {
+  /** The edition of the sweater knitted from the top down: its shape is this one's. See library/editions. */
+  from?: string;
+  /** For each stitch of this fabric, in id order, its twin's place among that one's: as a settled file numbers them. */
+  fabric: Int32Array;
+  /** A stitch beside one that one has and this has not, which stands half way over it: this fabric's place, and that one's. */
+  over: Map<number, number>;
 }
 
 /**

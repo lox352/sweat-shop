@@ -7,6 +7,7 @@ import { indexRounds, roundParts, runInstruction } from "../../reading/progress"
 import { KeyEntry, stitchKey } from "../../reading/stitch-key";
 import type { Hold, NeedleChange, Turn } from "./chart-marks";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
+import { pieceName } from "../../reading/holds";
 
 const Cell: React.FC<{ type?: ChartStitch; mark?: Mark; x: number }> = ({ type, mark = type && markFor(type), x }) => {
   return (
@@ -65,7 +66,7 @@ export const Swatch: React.FC<{ entry: KeyEntry }> = ({ entry }) => {
             <Cell x={1} mark={forkMark(entry.id === "kbf" ? -0.5 : 0.5, [0.5, -0.5], purled)} />
           </>
         )
-      ) : entry.id === "m1" || entry.id === "m1p" ? (
+      ) : entry.id === "m1" || entry.id === "m1r" || entry.id === "m1p" ? (
         <Cell x={0} mark={makeOneMark(entry.lean, entry.id === "m1p")} />
       ) : entry.id === "castOnUnderarm" ? (
         <Cell x={0} mark={castOnPartWayMark} />
@@ -336,7 +337,7 @@ export function TextRound({ stitches, rounds, round, labels, names, palette, pie
   const ids = rounds[round - 1] ?? [];
   const index = indexRounds(rounds, labels);
   const parts = roundParts(stitches, ids, index);
-  const pieceLabel = (id?: string) => (pieces.find((piece) => piece.id === id)?.label ?? id ?? "").toLowerCase();
+  const pieceLabel = (id?: string) => (id === undefined ? "" : pieceName(id, pieces)).toLowerCase();
   return <div><p>{[names?.[round - 1] ?? `Round ${round}`, labels?.[round - 1]].filter(Boolean).join(": ")}. Read in working order.</p>
     <ol>{parts.map(part => "run" in part
       ? <li key={part.run.startId}>{runInstruction(part.run)} in {yarnFor(palette, part.run.slot).name}</li>

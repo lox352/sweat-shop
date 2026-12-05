@@ -98,6 +98,8 @@ export const kinds: Record<KindId, Kind> = {
   p1tbl: kind("work", "purlTbl", one, "purl", { after: "tbl", otherSide: "k1tbl", purlwise: true, perStitch: true, effort: "tbl" }),
   m1: kind("increase", "m1", fromTheBar, "m1", { otherSide: "m1p", effort: "makeOne" }),
   m1p: kind("increase", "m1p", fromTheBar, "m1p", { otherSide: "m1", purlwise: true, effort: "makeOne" }),
+  // A make-one leaning right, the strand lifted from the back: a sweater knitted from the bottom up makes one where the top down's k2tog took two. See compiler/engine/bottom-up.
+  m1r: kind("increase", "m1r", fromTheBar, "m1r", { otherSide: "m1p", effort: "makeOne" }),
   // A KFB puts its new stitch past the first, and so does a PFB: turned over, each is the other's mirror. See reading/sides.
   kfb: kind("split", "kfb", one, "KFB", { makesTwo: true, otherSide: "pbf", effort: "kfb" }),
   kbf: kind("split", "kbf", one, "KBF", { makesTwo: true, otherSide: "pfb", effort: "kfb" }),

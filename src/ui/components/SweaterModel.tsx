@@ -1,7 +1,10 @@
-import React, { lazy, Suspense, useMemo } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import type { Design } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { Palette } from "../../reading/palette";
+import { twinWorked } from "../../reading/twins";
 import { sweaterById } from "../../library/catalogue";
+import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
 import { type Shape, useShape } from "../useShape";
 import PreviewBoundary from "./PreviewBoundary";
@@ -24,6 +27,8 @@ export interface SweaterModelProps {
   progress: number;
   /** The edition of the knitting to show, for a project that knits one its size has moved on from: see library/editions. */
   edition?: string;
+  /** Knitted from the bottom up: see projects' Project.bottomUp. */
+  bottomUp?: boolean;
   /** As tall as what it is put in, where that has a height of its own: a stage. */
   fill?: boolean;
 }
@@ -33,9 +38,11 @@ const Drawn: React.FC<{
   knitting: SweaterStitches | undefined;
   palette: Palette;
   progress: number;
+  /** Which of its stitches are worked, where that is not every one to `progress`: see SweaterStage. */
+  worked?: Float32Array;
   fill?: boolean;
   shape: Shape;
-}> = ({ knitting, palette, progress, fill, shape: { settled, waiting, settling, unsettled } }) => {
+}> = ({ knitting, palette, progress, worked, fill, shape: { settled, waiting, settling, unsettled } }) => {
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -54,6 +61,7 @@ const Drawn: React.FC<{
                 knitting={knitting}
                 palette={palette}
                 progress={progress}
+                worked={worked}
                 reducedMotion={reducedMotion}
                 settled={settled}
               />
@@ -82,22 +90,54 @@ const Drawn: React.FC<{
 };
 
 /**
+ * The edition a sweater knitted from the bottom up was turned over from, once
+ * it is to hand: fetched, or the project's own, kept on the device with it.
+ * Nothing, where it is from the top down or can't be had.
+ */
+const useTwin = (sweater: Design, sizeId: string, from: string | undefined): SweaterStitches | undefined => {
+  const toHand = from ? knittingToHand(sweater, sizeId, from) : undefined;
+  const [, fetched] = useState(0);
+  useEffect(() => {
+    if (!from || toHand) return;
+    let live = true;
+    const again = () => live && fetched((count) => count + 1);
+    void loadEdition(sweater.id, sizeId, from).then(again, again);
+    return () => {
+      live = false;
+    };
+  }, [sweater, sizeId, from, toHand]);
+  return toHand;
+};
+
+/**
  * The sweater in three dimensions, on the design's page and a project's:
  * which knitting that is, and whether it has a settled shape, are found here,
  * and the stage is handed what it is to draw.
+ *
+ * A sweater knitted from the bottom up is drawn as the same sweater from the
+ * top down, which it was turned over from (see compiler/engine/bottom-up):
+ * every stitch is one of that one's, in its shape, worked as its twin is
+ * (see reading/twins). So its sleeves grow from the cuffs, then the body
+ * from the hem, and the yoke closes over them to the neck.
  */
 const SweaterModel: React.FC<SweaterModelProps> = ({
   sweaterId,
   sizeId,
   edition,
+  bottomUp,
   palette,
   progress,
   fill,
 }) => {
+  const sweater = sweaterById(sweaterId)!;
   // The size's knitting as the project knits it, which the page that shows this has to hand already; until it has, nothing is drawn.
-  const knitting = knittingToHand(sweaterById(sweaterId)!, sizeId, edition);
-  const shape = useShape(sweaterId, sizeId, edition, knitting);
-  return <Drawn knitting={knitting} palette={palette} progress={progress} fill={fill} shape={shape} />;
+  const knitting = knittingToHand(sweater, sizeId, edition, bottomUp);
+  const from = knitting?.twins?.from;
+  const twin = useTwin(sweater, sizeId, from);
+  const drawn = from ? twin : knitting;
+  const shape = useShape(sweaterId, sizeId, from ?? edition, drawn);
+  const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, progress) : undefined), [knitting, twin, from, progress]);
+  return <Drawn knitting={drawn} palette={palette} progress={progress} worked={worked} fill={fill} shape={shape} />;
 };
 
 /**

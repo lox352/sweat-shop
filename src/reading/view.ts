@@ -164,6 +164,12 @@ export const viewAt = (built: SweaterStitches, layout: ChartLayout, progress: nu
  * the chart out from the rounds as worked from the seam, `knitting.rounds`;
  * while the beginning is at the seam, that is the view's chart as it is, and
  * it is only laid out when the chart is drawn.
+ *
+ * From the bottom up, the rounds are already cut where each begins: every
+ * piece is begun with a cast-on of its own, and the body knits on to where
+ * the yoke's rounds begin before it is joined to the sleeves - which is
+ * where the chart is laid out from (see layout's layOutUp). So its chart is
+ * never turned, wherever the beginning is.
  */
 export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beginning: number | undefined): View => {
   const { stitches, knitting } = built;
@@ -172,7 +178,7 @@ export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beg
   built.rounds.forEach((round, index) => round.forEach((id) => labelOf.set(id, built.roundLabels[index])));
   const kindOf = (kind: string): RoundKind => (kind === "right" || kind === "wrong" ? kind : "round");
 
-  if (beginning === undefined) {
+  if (beginning === undefined || built.bottomUp) {
     let lines: MarkerLine[] | undefined;
     return {
       rounds: knitting.rounds,
@@ -186,6 +192,7 @@ export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beg
       get markers() {
         return (lines ??= markerLines(built, (id) => layoutOf().cells.get(id)));
       },
+      ...(beginning === undefined ? {} : { beginning }),
     };
   }
   const layout = layoutOf();

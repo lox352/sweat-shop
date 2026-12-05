@@ -7,13 +7,29 @@ import { knittingToHand } from "../library/knitting";
 import { currentVersion, fitKnittedInto, isFit, isMade, isShadesOf, isTension, listProjects, type Project, writeProject } from "./projects";
 import { isLog, readLog, writeLog, type Row } from "./timing/log";
 
-/** A project as a backup holds it: with its knitting-time log, if it has one, and its knitting, where that is its own (see library/editions/own). */
-export type BackupProject = Project & { timeLog?: Row[]; knitting?: EditionFile };
+/**
+ * A project as a backup holds it: with its knitting-time log, if it has one,
+ * and its knitting, where that is its own (see library/editions/own) - and,
+ * for knitting of its own from the bottom up, the same sweater from the top
+ * down that it is drawn as (`twin`: see SweaterModel).
+ */
+export type BackupProject = Project & { timeLog?: Row[]; knitting?: EditionFile; twin?: EditionFile };
 
 /** Whether a backup's knitting is the edition its project says it knits, and reads as one. */
 const isOwnKnitting = (p: BackupProject): boolean => {
   const file = p.knitting;
   if (!file || file.design !== p.sweaterId || file.size !== p.sizeId || file.edition !== p.edition) return false;
+  try {
+    return decodeEdition(file).stitches.length > 0;
+  } catch {
+    return false;
+  }
+};
+
+/** Whether a backup's twin is the one its knitting, from the bottom up, is drawn as, and reads as knitting. */
+const isTwin = (p: BackupProject): boolean => {
+  const file = p.twin;
+  if (!file || !p.bottomUp || file.design !== p.sweaterId || file.size !== p.sizeId || p.knitting?.twins?.from !== file.edition) return false;
   try {
     return decodeEdition(file).stitches.length > 0;
   } catch {
@@ -28,8 +44,9 @@ export const backupText = () => JSON.stringify({ format: "sweat-shop-projects", 
   exportedAt: new Date().toISOString(), projects: listProjects().map((project): BackupProject => {
     const timeLog = readLog(project.id);
     const knitting = project.edition ? ownEdition(project.sweaterId, project.sizeId, project.edition) : undefined;
+    const twin = project.bottomUp && knitting?.twins?.from ? ownEdition(project.sweaterId, project.sizeId, knitting.twins.from) : undefined;
     // What a fit left is kept on the device, to go back to: a backup holds the knitting a project knits.
-    return { ...fitKnittedInto(project), ...(timeLog.length > 0 ? { timeLog } : {}), ...(knitting ? { knitting } : {}) };
+    return { ...fitKnittedInto(project), ...(timeLog.length > 0 ? { timeLog } : {}), ...(knitting ? { knitting } : {}), ...(twin ? { twin } : {}) };
   }) });
 
 /**
@@ -55,11 +72,13 @@ export function parseBackup(text: string): BackupProject[] {
       !sweater.colourways.some(c => c.id === p.colourwayId) ||
       p.version !== currentVersion || !Number.isSafeInteger(p.progress) || p.progress < 0 ||
       (p.edition !== undefined && (typeof p.edition !== "string" || !/^[0-9a-f]{1,64}$/.test(p.edition))) ||
+      (p.bottomUp !== undefined && p.bottomUp !== true) ||
       (p.tension !== undefined && !isTension(p.tension)) ||
       // A project fitted to its knitter knits knitting of its own, which must come with it; any that comes must be what the project knits.
       (p.fit !== undefined && !isFit(p.fit)) ||
       (p.made !== undefined && !isMade(p.made)) ||
       ((p.fit !== undefined || p.knitting !== undefined) && !isOwnKnitting(p)) ||
+      (p.twin !== undefined && !isTwin(p)) ||
       (p.upTo !== undefined && (typeof p.upTo !== "string" || !/^[0-9a-f]{1,64}$/.test(p.upTo))) ||
       pastTheEnd(sweater, p) ||
       (p.name !== undefined && (typeof p.name !== "string" || p.name.length > 200)) ||
@@ -74,10 +93,12 @@ export function parseBackup(text: string): BackupProject[] {
       ...(p.trim ? { trim: p.trim } : {}),
       // The edition of the knitting it knits, kept so a restored project knits what it did: see library/editions.
       ...(p.edition ? { edition: p.edition } : {}),
+      ...(p.bottomUp ? { bottomUp: true as const } : {}),
       ...(p.tension ? { tension: { stitchesPer10cm: p.tension.stitchesPer10cm, roundsPer10cm: p.tension.roundsPer10cm } } : {}),
       ...(p.fit ? { fit: p.fit } : {}),
       ...(p.made ? { made: p.made } : {}),
       ...(p.knitting ? { knitting: p.knitting } : {}),
+      ...(p.twin ? { twin: p.twin } : {}),
       ...(p.upTo ? { upTo: p.upTo } : {}),
       shades: p.shades, startedAt: p.startedAt, updatedAt: new Date().toISOString(),
       ...(p.timeLog ? { timeLog: p.timeLog } : {}) };
@@ -86,8 +107,8 @@ export function parseBackup(text: string): BackupProject[] {
 
 /** Restore as copies: never overwrite a knitter's existing work. */
 export const restoreBackup = (projects: BackupProject[]) =>
-  projects.map(({ timeLog, knitting, ...project }) => {
-    if (knitting && !keepEdition(knitting)) throw new Error("There is no room on this device for a project's own pattern.");
+  projects.map(({ timeLog, knitting, twin, ...project }) => {
+    if ((knitting && !keepEdition(knitting)) || (twin && !keepEdition(twin))) throw new Error("There is no room on this device for a project's own pattern.");
     const saved = writeProject(project);
     if (timeLog) writeLog(saved.id, timeLog);
     return saved;

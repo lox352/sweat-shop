@@ -4,7 +4,7 @@ import { deleteLog } from "./timing/log";
 import { currentEdition, editionKey, editionOf } from "../library/editions";
 import { dropShapesBut } from "../library/settled/own";
 import type { EditionFile } from "../library/editions/format";
-import { dropEditionsBut, keepEdition } from "../library/editions/own";
+import { dropEditionsBut, keepEdition, twinOf } from "../library/editions/own";
 
 /**
  * A project is a sweater you are knitting.
@@ -38,6 +38,14 @@ export interface Project {
    * Left out by a project saved before editions, which knits the size's edition now.
    */
   edition?: string;
+  /**
+   * Knitted from the bottom up: each sleeve from its cuff and the body from
+   * its hem, joined for the yoke, which ends at the neck. The same sweater as
+   * the size's from the top down, stitch for stitch, turned over (see
+   * compiler/engine/bottom-up), and an edition of its own. Left out, from the
+   * top down, as every project was before it could be.
+   */
+  bottomUp?: true;
   /**
    * The tension its knitter measured in their own knitting, where they have
    * said: what the pattern knits up to at it is shown beside what it was
@@ -378,6 +386,7 @@ const isProject = (value: unknown): value is Project => {
     (candidate.name !== undefined && typeof candidate.name !== "string") ||
     (candidate.trim !== undefined && typeof candidate.trim !== "string") ||
     (candidate.edition !== undefined && typeof candidate.edition !== "string") ||
+    (candidate.bottomUp !== undefined && candidate.bottomUp !== true) ||
     (candidate.tension !== undefined && !isTension(candidate.tension)) ||
     (candidate.fit !== undefined && !isFit(candidate.fit)) ||
     (candidate.made !== undefined && !isMade(candidate.made)) ||
@@ -473,10 +482,13 @@ export const startProject = (
   shades: Overrides = {},
   /** And any trim. */
   trim?: string,
-  /** Knitting of its own to begin on, worked out for its knitter before the cast-on (see library/fit), already kept on the device. */
-  own?: Pick<Project, "edition" | "tension" | "fit" | "made" | "upTo">,
+  /**
+   * How it is begun, where that is not the size as written from the top down: knitted from the bottom up, at its knitter's tension, or on
+   * knitting of its own, worked out for its knitter before the cast-on (see library/fit) and already kept on the device.
+   */
+  own?: Pick<Project, "edition" | "bottomUp" | "tension" | "fit" | "made" | "upTo">,
 ): Project => {
-  const edition = own?.edition ?? currentEdition(sweaterId, sizeId);
+  const edition = own?.edition ?? currentEdition(sweaterId, sizeId, own?.bottomUp);
   return writeProject({
     version: currentVersion,
     id: `${prefix}${crypto.randomUUID()}`,
@@ -487,6 +499,7 @@ export const startProject = (
     shades: Object.keys(shades).length > 0 ? shades : undefined,
     progress: 0,
     ...(edition ? { edition } : {}),
+    ...(own?.bottomUp ? { bottomUp: true as const } : {}),
     ...(own?.tension ? { tension: own.tension } : {}),
     ...(own?.fit ? { fit: own.fit } : {}),
     ...(own?.made ? { made: own.made } : {}),
@@ -520,9 +533,15 @@ export const keepKnitting = (file: EditionFile): boolean => {
 /** Drop any knitting kept on the device that no project knits now, and any shape settled for it. */
 export const dropUnknitted = () => {
   const projects = listProjects();
-  // What a project knits, and what its fit left that it may still go back to.
-  dropEditionsBut(projects.flatMap((project) => [project, ...(project.fit?.before ? [{ sweaterId: project.sweaterId, sizeId: project.sizeId, edition: project.fit.before.edition }] : [])]));
-  void dropShapesBut(projects.flatMap((project) => (project.edition ? [editionKey(project.sweaterId, project.sizeId, project.edition)] : [])));
+  // What a project knits, and for one knitted from the bottom up the same sweater from the top down, which it is drawn as (see SweaterModel).
+  const knitted = projects.flatMap((project) => {
+    const twin = project.bottomUp && project.edition ? twinOf(project.sweaterId, project.sizeId, project.edition) : undefined;
+    return [project, ...(twin ? [{ sweaterId: project.sweaterId, sizeId: project.sizeId, edition: twin }] : [])];
+  });
+  // And what its fit left that it may still go back to.
+  dropEditionsBut([...knitted, ...projects.flatMap((project) => (project.fit?.before ? [{ sweaterId: project.sweaterId, sizeId: project.sizeId, edition: project.fit.before.edition }] : []))]);
+  // A shape is settled for the knitting it is drawn in.
+  void dropShapesBut(knitted.flatMap((project) => (project.edition ? [editionKey(project.sweaterId, project.sizeId, project.edition)] : [])));
 };
 
 export const renameProject = (id: string, name: string) => {

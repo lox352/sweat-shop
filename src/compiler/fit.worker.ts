@@ -1,5 +1,6 @@
 import { asEdition } from "../library/editions/own";
 import type { FitAnswer, FitQuestion } from "../library/fit";
+import { bottomUp as turnedOver } from "./engine/bottom-up";
 import { fit, fitOptions, startAfter } from "./fit";
 
 /**
@@ -9,7 +10,9 @@ import { fit, fitOptions, startAfter } from "./fit";
  */
 const scope = self as unknown as { postMessage(answer: FitAnswer): void; onmessage: ((event: MessageEvent<FitQuestion>) => void) | null };
 
-scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tension, round: known, option: only, earlier } }) => {
+scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tension, round: known, option: only, earlier, bottomUp } }) => {
+  // From the bottom up, the yoke the design plans first is knitted last: there is no rest to plan from part way. See mayFit.
+  if (bottomUp && knitted) return scope.postMessage({ cannot: "A sweater knitted from the bottom up can only be recalculated before it is cast on." });
   // Part knitted: the round the last stitch worked is in - finished as it is charted, where it is part worked - and the first from there the design
   // can plan on from. Nothing knitted: the whole of it.
   let round: number | undefined;
@@ -42,8 +45,28 @@ scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tensio
         const overall = (nth + fraction) / ways.length;
         if (overall - told >= 0.01) scope.postMessage({ progress: (told = overall) });
       });
-      const file = await asEdition(fitted.knitted, design, sizeId);
-      scope.postMessage({ fitted: { file, ...(round === undefined ? {} : { round }), tension, finished: fitted.finished, notes: fitted.notes, written: fitted.written, ...(option ? { option } : {}), ...(fitted.placement ? { placement: fitted.placement } : {}) } });
+      const planned = await asEdition(fitted.knitted, design, sizeId);
+      // To be knitted from the bottom up: the same sweater turned over, an edition of its own, with the one it was turned from, which it is drawn as.
+      let file = planned;
+      if (bottomUp) {
+        const up = turnedOver(fitted.knitted);
+        up.twins!.from = planned.edition;
+        file = await asEdition(up, design, sizeId);
+      }
+      scope.postMessage({
+        fitted: {
+          file,
+          ...(bottomUp ? { twin: planned } : {}),
+          ...(round === undefined ? {} : { round }),
+          tension,
+          finished: fitted.finished,
+          notes: fitted.notes,
+          // Written as it is planned, from the top down: not the pattern a sweater knitted from the bottom up is.
+          written: bottomUp ? "" : fitted.written,
+          ...(option ? { option } : {}),
+          ...(fitted.placement ? { placement: fitted.placement } : {}),
+        },
+      });
       found++;
     } catch (error) {
       const why = `The rest could not be worked out: ${error instanceof Error ? error.message : String(error)}.`;

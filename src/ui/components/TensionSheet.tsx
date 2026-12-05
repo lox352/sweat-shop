@@ -63,7 +63,7 @@ const TensionSheet: React.FC<{
               ))}
               {added}
             </ul>
-            <pre className="refit-written">{fitted.written}</pre>
+            {fitted.written && <pre className="refit-written">{fitted.written}</pre>}
           </details>
         )}
       </div>

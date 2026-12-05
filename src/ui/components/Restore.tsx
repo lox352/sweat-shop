@@ -42,7 +42,7 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
     asked.current = request;
     request.done.then(
       (remade) => {
-        if (remade.file && !keepKnitting(remade.file)) return setState({ at: "failed", why: "There is no room on this device to keep its pattern.", changed: false });
+        if ((remade.file && !keepKnitting(remade.file)) || (remade.twin && !keepKnitting(remade.twin))) return setState({ at: "failed", why: "There is no room on this device to keep its pattern.", changed: false });
         const project = writeProject(projectOf(linked, remade, carriedOn));
         // The jumper itself is at the address this is: the page finds it there (see Project). One like it has an address of its own.
         navigate(overviewPath(project.id), { replace: true });

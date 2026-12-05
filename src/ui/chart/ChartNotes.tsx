@@ -1,7 +1,7 @@
 import React from "react";
 import { type ChartLayout, rowName } from "../../reading/layout";
 import type { Hold, Join, NeedleChange, Turn } from "./chart-marks";
-import type { HoldRegion } from "../../reading/holds";
+import { type HoldRegion, pieceName } from "../../reading/holds";
 import type { MarkerLine } from "../../reading/view";
 import type { Break } from "./breaks";
 
@@ -64,7 +64,7 @@ const ChartNotes: React.FC<{
       ))}
       {onHoldHere.map((region) => (
         <li key={`on-hold-${region.heldAt}`} data-note="on-hold">
-          {`On hold, crosshatched: the stitches held for the ${(pieces?.find((piece) => piece.id === region.holder)?.label ?? region.holder).toLowerCase()}, and everything to be knitted from them.`}
+          {`On hold, crosshatched: the stitches held for the ${pieceName(region.holder, pieces).toLowerCase()}, and everything to be knitted from them.`}
         </li>
       ))}
       {markers.map((line) => (

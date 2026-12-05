@@ -34,6 +34,13 @@ export const ownEdition = (design: string, size: string, edition: string): Editi
   }
 };
 
+/**
+ * The edition a knitting kept on the device is drawn as, where it is knitted
+ * from the bottom up: the same sweater from the top down, whose shape it
+ * takes, stitch for stitch (see compiler/engine/bottom-up, and SweaterModel).
+ */
+export const twinOf = (design: string, size: string, edition: string): string | undefined => ownEdition(design, size, edition)?.twins?.from;
+
 /** Whether an edition is one kept on the device: a project's own. */
 export const isOwn = (design: string, size: string, edition: string): boolean => {
   try {

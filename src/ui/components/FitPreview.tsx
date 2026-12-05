@@ -203,7 +203,7 @@ const FitPreview: React.FC<{
       </ul>
       <details>
         <summary>{fitted.round === undefined ? "The pattern, written out" : "The rest, written out"}</summary>
-        <pre className="refit-written">{fitted.written}</pre>
+        {fitted.written && <pre className="refit-written">{fitted.written}</pre>}
       </details>
       <p className="my-tension-actions refit-actions">
         <Button variant="primary" onClick={() => onTake(fitted)}>

@@ -3,6 +3,7 @@ import { boundOff } from "../pattern/kinds";
 import { type Cell, type ChartLayout, rowName, rowNames } from "./layout";
 import type { Held } from "../pattern/rounds";
 import { type MarkerLine, startLine } from "./view";
+import { pieceName } from "./holds";
 
 /**
  * The chart's views: which of the sweater's stitches one chart shows.
@@ -186,7 +187,7 @@ const views = new WeakMap<Stitch[], ChartView[]>();
  */
 const changesUp = (built: Built, pieces: { id: string; label: string }[]): ChartView[] => {
   const { stitches, holds, knitting } = built;
-  const labelOf = (id: string) => pieces.find((one) => one.id === id)?.label ?? id;
+  const labelOf = (id: string) => pieceName(id, pieces);
   const roundOf = new Map<number, number>();
   knitting.rounds.forEach((round, index) => round.forEach((id) => roundOf.set(id, index)));
   const heldBy = new Map(holds.map((held) => [held.holder, held]));
@@ -255,7 +256,7 @@ const changesUp = (built: Built, pieces: { id: string; label: string }[]): Chart
       // Both sides of an underarm taken up to be grafted, a pair a step: the whole run of them generates it, from its first.
       const generator: number[] = [];
       for (let at = id; stitches[at]?.type === "graft" && stitches[at].holder === stitch.holder; at++) generator.push(...worksInto(stitches[at]));
-      const label = pieces.find((one) => one.id === `graft-${stitch.holder}`)?.label ?? labelOf(stitch.holder ?? "");
+      const label = pieceName(`graft-${stitch.holder}`, pieces);
       current = generated("graft", `graft-${stitch.holder}`, label, generator, id, id, stitch.holder);
     }
   }

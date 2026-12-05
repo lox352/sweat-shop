@@ -104,3 +104,22 @@ export const knittedFromHeld = (stitches: Stitch[], held: number): number | unde
   }
   return over.get(held);
 };
+
+/**
+ * What a piece or a holder is called, to the knitter: as the design names it,
+ * or for what only a sweater knitted from the bottom up holds - each sleeve's
+ * underarm and the body's two, put on hold to be grafted together, and each
+ * underarm's graft (see compiler/engine/bottom-up) - by the pieces they are
+ * of. Its id, where it is none of these.
+ */
+export const pieceName = (id: string, pieces: readonly { id: string; label: string }[] = []): string => {
+  const named = pieces.find((piece) => piece.id === id)?.label;
+  if (named) return named;
+  const graft = /^graft-(?:sleeve|body)-(left|right)-underarm$/.exec(id);
+  if (graft) return `${graft[1] === "left" ? "Left" : "Right"} underarm`;
+  const sleeve = /^(sleeve-(?:left|right))-underarm$/.exec(id);
+  if (sleeve) return `${pieceName(sleeve[1], pieces)}'s underarm`;
+  const body = /^body-(left|right)-underarm$/.exec(id);
+  if (body) return `${pieceName("body", pieces)}'s ${body[1]} underarm`;
+  return id;
+};

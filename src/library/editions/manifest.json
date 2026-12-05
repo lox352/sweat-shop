@@ -1,208 +1,400 @@
 {
  "feline-raglan": {
   "2xl": {
-   "current": "b746b3a5cf30"
+   "current": "b746b3a5cf30",
+   "up": {
+    "current": "a1c9d60d0799"
+   }
   },
   "3xl": {
-   "current": "d9df967cca5d"
+   "current": "d9df967cca5d",
+   "up": {
+    "current": "dac08651a128"
+   }
   },
   "4xl": {
-   "current": "227298c5eeb7"
+   "current": "227298c5eeb7",
+   "up": {
+    "current": "f58f3a84a692"
+   }
   },
   "l": {
-   "current": "2ebf1963722f"
+   "current": "2ebf1963722f",
+   "up": {
+    "current": "1f3a4bb329ad"
+   }
   },
   "m": {
-   "current": "5fb4fa2ec1d7"
+   "current": "5fb4fa2ec1d7",
+   "up": {
+    "current": "8864a52bbb1e"
+   }
   },
   "s": {
-   "current": "a049a65d0098"
+   "current": "a049a65d0098",
+   "up": {
+    "current": "7705cd38ab9c"
+   }
   },
   "xl": {
-   "current": "d36b76f15c7e"
+   "current": "d36b76f15c7e",
+   "up": {
+    "current": "e1bad6a73e9a"
+   }
   },
   "xs": {
-   "current": "46828f5b0f97"
+   "current": "46828f5b0f97",
+   "up": {
+    "current": "d893edfb95f9"
+   }
   }
  },
  "feline-yoke": {
   "2xl": {
-   "current": "48fe21422d2e"
+   "current": "48fe21422d2e",
+   "up": {
+    "current": "0081b2ca3a81"
+   }
   },
   "3xl": {
-   "current": "ced6beac4f04"
+   "current": "ced6beac4f04",
+   "up": {
+    "current": "c3b849be6e1f"
+   }
   },
   "4xl": {
-   "current": "9214123ae20a"
+   "current": "9214123ae20a",
+   "up": {
+    "current": "fdf293df9467"
+   }
   },
   "l": {
-   "current": "89b6daff608d"
+   "current": "89b6daff608d",
+   "up": {
+    "current": "3361ad9a9e95"
+   }
   },
   "m": {
-   "current": "cdf67e9ffd73"
+   "current": "cdf67e9ffd73",
+   "up": {
+    "current": "316905ebf0a9"
+   }
   },
   "s": {
-   "current": "4f17ac351576"
+   "current": "4f17ac351576",
+   "up": {
+    "current": "52094c8a3836"
+   }
   },
   "xl": {
-   "current": "e3bff9bde962"
+   "current": "e3bff9bde962",
+   "up": {
+    "current": "0ea0e217e266"
+   }
   },
   "xs": {
-   "current": "5752b836afbc"
+   "current": "5752b836afbc",
+   "up": {
+    "current": "12cb035caee7"
+   }
   }
  },
  "hamefarin": {
   "2xl": {
-   "current": "61b0179f41f0"
+   "current": "61b0179f41f0",
+   "up": {
+    "current": "19979edc9073"
+   }
   },
   "3xl": {
-   "current": "592b97e3725c"
+   "current": "592b97e3725c",
+   "up": {
+    "current": "23179fab8873"
+   }
   },
   "4xl": {
-   "current": "9742ddbce32d"
+   "current": "9742ddbce32d",
+   "up": {
+    "current": "0b7508bd9f0a"
+   }
   },
   "l": {
-   "current": "020db4be2c0c"
+   "current": "020db4be2c0c",
+   "up": {
+    "current": "2ddff7e123b7"
+   }
   },
   "m": {
-   "current": "dff251d1058d"
+   "current": "dff251d1058d",
+   "up": {
+    "current": "a430f885d6e4"
+   }
   },
   "s": {
-   "current": "3a163b656777"
+   "current": "3a163b656777",
+   "up": {
+    "current": "450dbdd3853b"
+   }
   },
   "xl": {
-   "current": "49806bda7ed5"
+   "current": "49806bda7ed5",
+   "up": {
+    "current": "9ae4ace7f328"
+   }
   },
   "xs": {
-   "current": "c5826d894459"
+   "current": "c5826d894459",
+   "up": {
+    "current": "b7c2742f0d5e"
+   }
   }
  },
  "paul-klee": {
   "2xl": {
-   "current": "898b5da64f82"
+   "current": "898b5da64f82",
+   "up": {
+    "current": "d57f31d5a3a2"
+   }
   },
   "2xs": {
-   "current": "6acf400a5a54"
+   "current": "6acf400a5a54",
+   "up": {
+    "current": "c515eafcd274"
+   }
   },
   "3xl": {
-   "current": "144264a693b1"
+   "current": "144264a693b1",
+   "up": {
+    "current": "3c952fe6c462"
+   }
   },
   "4xl": {
-   "current": "f08c5d2e6abc"
+   "current": "f08c5d2e6abc",
+   "up": {
+    "current": "41e3da2fc030"
+   }
   },
   "5xl": {
-   "current": "b1bafc056cdb"
+   "current": "b1bafc056cdb",
+   "up": {
+    "current": "879aedc806b0"
+   }
   },
   "6xl": {
-   "current": "22c91390870f"
+   "current": "22c91390870f",
+   "up": {
+    "current": "661a1aaeae7a"
+   }
   },
   "k1": {
-   "current": "7409b7711de4"
+   "current": "7409b7711de4",
+   "up": {
+    "current": "14aed802ebe8"
+   }
   },
   "k2": {
-   "current": "122756bffe1c"
+   "current": "122756bffe1c",
+   "up": {
+    "current": "e99a29dc4d31"
+   }
   },
   "k3": {
-   "current": "a106a5260baf"
+   "current": "a106a5260baf",
+   "up": {
+    "current": "154325dd48da"
+   }
   },
   "k4": {
-   "current": "b10bf8e1cfb9"
+   "current": "b10bf8e1cfb9",
+   "up": {
+    "current": "fd75d333c94c"
+   }
   },
   "l": {
-   "current": "b824ea34033a"
+   "current": "b824ea34033a",
+   "up": {
+    "current": "2582c72dcdfd"
+   }
   },
   "m1": {
-   "current": "8c4289121b11"
+   "current": "8c4289121b11",
+   "up": {
+    "current": "ad10508124e1"
+   }
   },
   "m2": {
-   "current": "a5c8ae792e6a"
+   "current": "a5c8ae792e6a",
+   "up": {
+    "current": "de4c08e4a126"
+   }
   },
   "s": {
-   "current": "79299c57507f"
+   "current": "79299c57507f",
+   "up": {
+    "current": "7b3e9df30bf3"
+   }
   },
   "xl": {
-   "current": "722ab3a4a7ec"
+   "current": "722ab3a4a7ec",
+   "up": {
+    "current": "16a069c0ae24"
+   }
   },
   "xs": {
-   "current": "c16c519865a1"
+   "current": "c16c519865a1",
+   "up": {
+    "current": "8b68907ae462"
+   }
   }
  },
  "wool-week-strips-lined-oldest": {
   "2xl": {
-   "current": "e725a3020814"
+   "current": "e725a3020814",
+   "up": {
+    "current": "42ea6ba32ab5"
+   }
   },
   "3xl": {
-   "current": "6428f90d13b3"
+   "current": "6428f90d13b3",
+   "up": {
+    "current": "063232a4ec2b"
+   }
   },
   "4xl": {
-   "current": "ce05a2ec74bd"
+   "current": "ce05a2ec74bd",
+   "up": {
+    "current": "66d1fea49537"
+   }
   },
   "l": {
-   "current": "cbf692045218"
+   "current": "cbf692045218",
+   "up": {
+    "current": "fb1949663aea"
+   }
   },
   "m": {
-   "current": "857a66a94a18"
+   "current": "857a66a94a18",
+   "up": {
+    "current": "a2b0384f40f0"
+   }
   },
   "s": {
-   "current": "89664f45257e"
+   "current": "89664f45257e",
+   "up": {
+    "current": "be2a36766cb8"
+   }
   },
   "xl": {
-   "current": "d8800c91159a"
+   "current": "d8800c91159a",
+   "up": {
+    "current": "e7f64ec2acf0"
+   }
   },
   "xs": {
-   "current": "35e98ad7ff40"
+   "current": "35e98ad7ff40",
+   "up": {
+    "current": "dafd9a2107e1"
+   }
   }
  },
  "wool-week-strips-once-oldest": {
   "2xl": {
-   "current": "8fffbf40fbc3"
+   "current": "8fffbf40fbc3",
+   "up": {
+    "current": "771057c5d070"
+   }
   },
   "3xl": {
-   "current": "ab9ebf0b1765"
+   "current": "ab9ebf0b1765",
+   "up": {
+    "current": "e6d4491497e5"
+   }
   },
   "4xl": {
-   "current": "e564123f72d4"
+   "current": "e564123f72d4",
+   "up": {
+    "current": "21d821d239cd"
+   }
   },
   "l": {
-   "current": "feb03086f319"
+   "current": "feb03086f319",
+   "up": {
+    "current": "262c67f85a88"
+   }
   },
   "m": {
-   "current": "db7e9784e38e"
+   "current": "db7e9784e38e",
+   "up": {
+    "current": "e817ac3be217"
+   }
   },
   "s": {
-   "current": "349a189b81c9"
+   "current": "349a189b81c9",
+   "up": {
+    "current": "6302068f6910"
+   }
   },
   "xl": {
-   "current": "363a7894ef19"
+   "current": "363a7894ef19",
+   "up": {
+    "current": "a6bca9093d05"
+   }
   },
   "xs": {
-   "current": "2ba7a0d05bbf"
+   "current": "2ba7a0d05bbf",
+   "up": {
+    "current": "9b8b3eed0d9a"
+   }
   }
  },
  "wool-week-strips-once-oldest-shaped": {
   "2xl": {
-   "current": "9ffb16a5c95b"
+   "current": "9ffb16a5c95b",
+   "up": {
+    "current": "1ee87ca7e58c"
+   }
   },
   "3xl": {
-   "current": "3b902db4883e"
+   "current": "3b902db4883e",
+   "up": {
+    "current": "f0616b0999e5"
+   }
   },
   "4xl": {
-   "current": "f9b695f12c72"
+   "current": "f9b695f12c72",
+   "up": {
+    "current": "6dc0ebc6ec29"
+   }
   },
   "l": {
-   "current": "8be7656dad03"
+   "current": "8be7656dad03",
+   "up": {
+    "current": "8f21bb08c6b5"
+   }
   },
   "m": {
-   "current": "782a33335cb6"
+   "current": "782a33335cb6",
+   "up": {
+    "current": "8c205a21b6ea"
+   }
   },
   "s": {
-   "current": "f1216e3f4657"
+   "current": "f1216e3f4657",
+   "up": {
+    "current": "89bc5fdb1e10"
+   }
   },
   "xl": {
-   "current": "690258c670dc"
+   "current": "690258c670dc",
+   "up": {
+    "current": "d0dca98d4ed6"
+   }
   },
   "xs": {
-   "current": "dd9399635928"
+   "current": "dd9399635928",
+   "up": {
+    "current": "5b369ec97fc4"
+   }
   }
  }
 }

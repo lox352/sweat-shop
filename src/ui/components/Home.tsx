@@ -40,7 +40,7 @@ const describe = (project: Project, sweater: Design, built: SweaterStitches) => 
   const counts = totals(index, project.progress);
   const position = positionOf(stitches, project.progress, index);
   const colourway = trimmed(sweater.colourways.find((c) => c.id === project.colourwayId) ?? sweater.colourways[0], project.trim);
-  return { sweater, counts, position, colourway, size, stitches, yoke: yokeRounds(built) };
+  return { sweater, counts, position, colourway, size, stitches };
 };
 
 type CardProps = { project: Project; onRename: () => void; onDelete: () => void };
@@ -60,10 +60,12 @@ const ProjectCard: React.FC<CardProps> = (props) => {
 const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, onRename, onDelete, sweater: design }) => {
   const sizeId = (design.sizes.find((s) => s.id === project.sizeId) ?? design.sizes[0]).id;
   // The edition the project knits: see library/editions.
-  const built = useKnitting(design, sizeId, editionOf(project));
+  const built = useKnitting(design, sizeId, editionOf(project), project.bottomUp);
+  // Pictured as it is worn: knitted from the bottom up, as the same sweater from the top down that it was turned over from, whose first piece is the yoke.
+  const pictured = useKnitting(design, sizeId, built.twins?.from ?? editionOf(project), project.bottomUp && !built.twins?.from);
   const described = describe(project, design, built);
   const time = useKnittingTime(project.id, described.stitches, project.progress);
-  const { sweater, counts, position, colourway, size, stitches, yoke } = described;
+  const { sweater, counts, position, colourway, size } = described;
   const id = bareIdFor(project.id);
   const palette = paletteOf(colourway, project.shades);
   const done = counts.percent >= 100;
@@ -82,7 +84,7 @@ const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, 
     <li className="project-card">
       <Link to={overviewPath(id)} className="project-card-body">
         <span className="project-card-picture">
-          <BodyStrip stitches={stitches} rounds={yoke} palette={palette} front={cardPicture(built)} className="design-card-body" />
+          <BodyStrip stitches={pictured.stitches} rounds={yokeRounds(pictured)} palette={palette} front={cardPicture(pictured)} className="design-card-body" />
           <span className="project-card-bar" aria-hidden="true">
             <span style={{ width: `${counts.percent}%` }} />
           </span>
@@ -91,7 +93,8 @@ const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, 
           <strong>{project.name ?? sweater.name}</strong>
           <span className="quiet">
             {project.name ? `${sweater.name} · ` : ""}
-            {size.label} · {colourwayLabel(colourway, project.shades)}
+            {size.label}
+            {project.bottomUp ? " · bottom up" : ""} · {colourwayLabel(colourway, project.shades)}
           </span>
           <span className="quiet">
             {done
@@ -150,7 +153,7 @@ const Home: React.FC = () => {
     <PageLayout
       home
       title="Sweat Shop"
-      eyebrow="Fair Isle yokes, from the top down"
+      eyebrow="Fair Isle yokes, from the top down or the bottom up"
       lede={
         <>
           A place to knit a Fair Isle jumper. Pick a design, a size and your

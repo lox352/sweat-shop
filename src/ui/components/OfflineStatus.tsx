@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { editionOf, editionUrl } from "../../library/editions";
+import { editionKnitting, editionOf, editionUrl } from "../../library/editions";
 import { listProjects } from "../../projects/projects";
 
 export default function OfflineStatus() {
@@ -31,7 +31,10 @@ export default function OfflineStatus() {
         const keep = listProjects().flatMap((project) => {
           const edition = editionOf(project);
           // Knitting that is the project's own is on the device already, and at no address: see library/editions/own.
-          return edition && !project.fit ? [editionUrl(project.sweaterId, project.sizeId, edition)] : [];
+          if (!edition || project.fit) return [];
+          // Knitted from the bottom up, it is drawn as the edition it was turned over from, where that is known yet: see SweaterModel.
+          const twin = project.bottomUp ? editionKnitting(project.sweaterId, project.sizeId, edition)?.twins?.from : undefined;
+          return [edition, ...(twin ? [twin] : [])].map((one) => editionUrl(project.sweaterId, project.sizeId, one));
         });
         await new Promise<void>((kept) => {
           const { port1, port2 } = new MessageChannel();

@@ -145,11 +145,23 @@ const standard: Record<KeyId, Omit<KeyEntry, "note">> = {
     id: "m1",
     type: "m1",
     abbreviation: "m1",
-    label: "Make one",
+    // Left, as it leans: beside its mirror, made one right, from the bottom up (see compiler/engine/bottom-up).
+    label: "Make one left",
     how:
       "With the left needle, lift the strand between the stitch just worked " +
       "and the next from front to back, and knit it through the back loop. " +
       "A new stitch between two, with none below it.",
+  },
+  m1r: {
+    id: "m1r",
+    type: "m1r",
+    abbreviation: "m1r",
+    label: "Make one right",
+    how:
+      "With the left needle, lift the strand between the stitch just worked " +
+      "and the next from back to front, and knit it through the front loop. " +
+      "A new stitch between two, with none below it, leaning right.",
+    lean: "right",
   },
   k2tog: {
     id: "k2tog",
@@ -315,7 +327,7 @@ const standard: Record<KeyId, Omit<KeyEntry, "note">> = {
 };
 
 const order: KeyId[] = [
-  "castOn", "castOnUnderarm", "join", "k1", "p1", "k1tbl", "p1tbl", "kfb", "pbf", "kbf", "pfb", "m1", "m1p", "k2tog", "p2tog",
+  "castOn", "castOnUnderarm", "join", "k1", "p1", "k1tbl", "p1tbl", "kfb", "pbf", "kbf", "pfb", "m1", "m1r", "m1p", "k2tog", "p2tog",
   "ssk", "ssp", "s2kp", "s2pp", "sk2p", "p2sps", "sl1po", "pickUp", "pickUpPurl", "bindOff", "bindOffPurl",
 ];
 
@@ -353,7 +365,32 @@ const keyIdOf = (stitch: Stitch, view: KeyView, stitches: Stitch[]): KeyId => {
  * where that still holds of it: a make-one purled leans as the pattern's
  * make-one does, and is abbreviated as that one purlwise.
  */
-const entryFor = (id: KeyId, notes: Notes, joinsAfterCastOn: boolean): KeyEntry => {
+/**
+ * Whether a knitting is cast on at a cuff: a sweater knitted from the bottom
+ * up (see compiler/engine/bottom-up), whose first piece is a sleeve.
+ */
+const castOnAtCuff = (stitches: Stitch[]): boolean => !!stitches.find((stitch) => stitch.type === "castOn")?.piece?.startsWith("sleeve");
+
+/*
+ * From the bottom up, what is cast on is each sleeve at its cuff and the
+ * body at its hem: cast on the way the pattern says, and said so, without
+ * what it says of a neck that has to go over a head.
+ */
+const atCuff = (entry: KeyEntry): KeyEntry => ({
+  ...entry,
+  how:
+    "Each sleeve is cast on at its cuff, and the body at its hem, along the bottom of the chart: firm enough to hold its edge, " +
+    "and stretchy enough to go over a hand, or over hips, as long as it is not pulled tight.",
+  steps: entry.steps?.filter((step) => !/\b(head|neck)\b/i.test(step)),
+  alternative: entry.alternative && /\bneck\b/i.test(entry.alternative) ? undefined : entry.alternative,
+});
+
+const entryFor = (id: KeyId, notes: Notes, joinsAfterCastOn: boolean, fromTheCuff = false): KeyEntry => {
+  const entry = entryOf(id, notes, joinsAfterCastOn);
+  return id === "castOn" && fromTheCuff ? atCuff(entry) : entry;
+};
+
+const entryOf = (id: KeyId, notes: Notes, joinsAfterCastOn: boolean): KeyEntry => {
   const base = standard[id];
   if (id === "m1p") {
     const pair = notes.m1;
@@ -380,7 +417,8 @@ const entryFor = (id: KeyId, notes: Notes, joinsAfterCastOn: boolean): KeyEntry 
     steps: note?.steps ?? base.steps,
     alternative: note?.alternative ?? base.alternative,
     note: note?.note,
-    lean: note?.lean,
+    // A make-one right leans right whatever the pattern's make-one does.
+    lean: note?.lean ?? base.lean,
   };
 };
 
@@ -426,7 +464,8 @@ const keyOf = (stitches: Stitch[], notes: Notes, view: KeyView): KeyEntry[] => {
     used.add(keyIdOf(stitch, view, stitches));
   });
   const afterCastOn = joinAt >= 0 && joinsCastOn(stitches, joinAt);
-  return order.filter((id) => used.has(id)).map((id) => entryFor(id, notes, afterCastOn));
+  const fromTheCuff = castOnAtCuff(stitches);
+  return order.filter((id) => used.has(id)).map((id) => entryFor(id, notes, afterCastOn, fromTheCuff));
 };
 
 /**
@@ -463,5 +502,5 @@ export const keyEntryAt = (
     return undefined;
   }
   const own: Stitch = pairedWithKfb(stitches, id) ? { ...stitch, type: stitches[id - 1].type } : stitch;
-  return entryFor(keyIdOf(own, view, stitches), notes, joinsCastOn(stitches, id));
+  return entryFor(keyIdOf(own, view, stitches), notes, joinsCastOn(stitches, id), castOnAtCuff(stitches));
 };
