@@ -34,11 +34,21 @@ const said = (url) => {
   return link ? JSON.parse(Buffer.from(link, "base64url").toString()) : {};
 };
 const withSaid = (url, change) => url.replace(/jumper=[0-9A-Za-z_-]+/, `jumper=${Buffer.from(JSON.stringify({ ...said(url), ...change })).toString("base64url")}`);
+/**
+ * An address opened from the page at the site's root, and come to. Only what
+ * follows the # is new, so the page is not loaded again - and the router's own
+ * first step, which it takes as the page has just loaded, can be taken for
+ * having come to it: reloaded then, the page would be the root again.
+ */
+const openAt = async (page, url) => {
+  await page.goto(url);
+  await page.waitForURL((now) => now.hash === new URL(url, now).hash);
+};
 /** The browser as one that has cleared what it kept, and the address opened in it afresh. */
 const openCleared = async (page, url) => {
   await page.goto("");
   await page.evaluate(() => localStorage.clear());
-  await page.goto(url);
+  await openAt(page, url);
   await page.reload();
 };
 
@@ -117,7 +127,7 @@ test("a jumper's address carries the jumper: opened where it is not kept, it is 
 
   // A jumper not begun is the same whoever opens it: it keeps the address it came by, which opens it from then on.
   await page.goto("");
-  await page.goto(withSaid(address, { p: undefined }));
+  await openAt(page, withSaid(address, { p: undefined }));
   await page.reload();
   await page.getByRole("button", { name: "Start knitting it", exact: true }).click();
   await expect(page.locator(".pages-page[data-current]")).toContainText("Where you are", { timeout: 20_000 });
@@ -351,7 +361,7 @@ test("where a jumper can't be made again from its address, it says why, and what
 
   // Its pattern can't be fetched: asked for again, it can.
   await page.goto("");
-  await page.goto(written({ e: edition }));
+  await openAt(page, written({ e: edition }));
   await page.reload();
   await page.route("**/editions/**", (route) => route.abort());
   await page.getByRole("button", { name: "Carry on where it was", exact: true }).click();

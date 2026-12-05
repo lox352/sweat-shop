@@ -8,7 +8,7 @@ import { useKnitted, useKnitting } from "../useSweater";
 import { fitShare, useFit } from "../useFit";
 import { useShapes } from "../useShape";
 import { useColourway } from "../useColourway";
-import { currentEdition } from "../../library/editions";
+import { currentEdition, knitsUp } from "../../library/editions";
 import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
@@ -94,7 +94,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
       defaultSize(sweater).id,
   );
   /** Which way up it is to be knitted: from the bottom up, or as designed, from the top down. */
-  const [up, setUp] = useState(params.get("knit") === "up");
+  const [wantsUp, setUp] = useState(params.get("knit") === "up");
+  // Every size published is knitted either way up (see library/editions): one not frozen yet, as a dev server shows it, only as designed.
+  const upKnown = knitsUp(sweater.id, sizeId);
+  const up = wantsUp && upKnown;
   // The tab shown is kept in the address: see useTabAddress. An address from when the tension had a tab of its own is given the page it is now chosen on, with the size.
   const { first, firstPage, onShown, pager, go } = useTabAddress(tabs, { tension: ["size", "choose"] });
 
@@ -291,24 +294,26 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </button>
         ))}
       </div>
-      <section className="size-construction" aria-labelledby="size-construction-heading">
-        <h3 id="size-construction-heading">Construction</h3>
-        {/* The same sweater either way up: which end it is begun from. */}
-        <div className="construction-chooser">
-          {constructions.map((way) => (
-            <button
-              key={way.id}
-              type="button"
-              className={`size-option${way.up === up ? " is-chosen" : ""}`}
-              aria-pressed={way.up === up}
-              onClick={() => knitUp(way.up)}
-            >
-              <strong>{way.label}</strong>
-              <span className="quiet">{way.about}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      {upKnown && (
+        <section className="size-construction" aria-labelledby="size-construction-heading">
+          <h3 id="size-construction-heading">Construction</h3>
+          {/* The same sweater either way up: which end it is begun from. */}
+          <div className="construction-chooser">
+            {constructions.map((way) => (
+              <button
+                key={way.id}
+                type="button"
+                className={`construction-option${way.up === up ? " is-chosen" : ""}`}
+                aria-pressed={way.up === up}
+                onClick={() => knitUp(way.up)}
+              >
+                <strong>{way.label}</strong>
+                <span className="quiet">{way.about}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="size-tension" aria-labelledby="size-tension-heading">
         <h3 id="size-tension-heading">Tension</h3>
         {/* What the size is to be knitted at, and whose that is; the way to change it is a card up from the foot. */}

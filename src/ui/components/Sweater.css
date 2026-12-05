@@ -123,20 +123,20 @@
   margin: 0 0 0.3rem;
 }
 
-/* The two ways up, as two of the sizes' cards side by side. */
+/* The two ways up, as two cards like the sizes', side by side. */
 .construction-chooser {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
 
-.construction-chooser .size-option {
+.construction-chooser .construction-option {
   min-height: 44px;
   padding: 0.4rem 0.55rem;
   gap: 0;
 }
 
-.construction-chooser .size-option .quiet {
+.construction-chooser .construction-option .quiet {
   font-size: var(--text-xs);
   line-height: 1.25;
 }
