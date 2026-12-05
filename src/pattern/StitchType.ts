@@ -24,6 +24,11 @@
  * mirror, which a raglan line puts on its other side. Either way the second
  * loop is stored as the "m1" straight after it, held by the same stitch.
  *
+ * "m1" lifts the strand from the front and knits it through the back, and
+ * leans left; "m1r" lifts it from the back and knits it through the front,
+ * and leans right. A sweater knitted from the bottom up makes one of each
+ * where the top down took two in a decrease leaning that way.
+ *
  * "sl1po" slips a stitch and lifts the stitch just cast on over it: how a
  * cast-on part way round is closed up to the stitches after it, the last
  * stitch cast on passed over the first of them so no gap is left.
@@ -48,13 +53,22 @@
  * holder.
  *
  * "resume" is putting held stitches back on the needles, to begin the piece
- * they are for: each sleeve begins with one.
+ * they are for - each sleeve of a sweater knitted from the top down begins
+ * with one - or to knit on across them part way round: from the bottom up,
+ * the round that joins the sleeves to the body takes each sleeve's held
+ * stitches up as it comes to them.
  *
  * "turn" is turning the work part way round, to knit a short row back the
  * other way: the back of the neck is raised with them. The first stitch
  * after the turn is made a double stitch - slipped, and its two legs pulled
  * up over the needle - and worked as one when a later row or round reaches
  * it. See Needles.turn.
+ *
+ * "graft" is grafting a stitch held on one holder to one held on another,
+ * with a needle and the yarn, in Kitchener stitch: a sweater knitted from
+ * the bottom up closes each underarm so, the sleeve's held stitches to the
+ * body's, face to face, a step for each pair. It links to the two it joins,
+ * the body's first, and fastens both off: nothing is left on any needle.
  *
  * "marker" is placing a stitch marker on the needle between two stitches, or
  * taking one off: the beginning of the round, a raglan line, a band's
@@ -68,6 +82,7 @@ export type StitchType =
   | "p1"
   | "k1tbl"
   | "m1"
+  | "m1r"
   | "kfb"
   | "kbf"
   | "k2tog"
@@ -83,4 +98,5 @@ export type StitchType =
   | "hold"
   | "resume"
   | "turn"
+  | "graft"
   | "marker";

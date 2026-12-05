@@ -61,7 +61,10 @@ const kb = 1024;
  * hold of the stitch it came down on, to 238KB. The chart caught up with
  * the ends of the scroll, and a scroll set at rest checked, bring it to
  * 240KB; the debug panel taken out, with the ways of scrolling it chose
- * between, takes it back to 237KB.
+ * between, takes it back to 237KB. Every size knitted from the bottom up -
+ * its chart laid out under the yoke, a view as each piece's stitches are
+ * live, the words for its holds and grafts, the sweater drawn as its twin
+ * from the top down, and the choice of it - brings it to 243KB: 250KB.
  */
 // A frozen edition of the largest size is 19KB.
 /*
@@ -69,9 +72,11 @@ const kb = 1024;
  * engine - and had grown to 90KB. A yoke shaped to the body brings it to
  * 100KB: how its increases are placed, and the bodies they are placed by,
  * eight sizes' tables of room kept as each depth's difference from the one
- * above (6KB; written out whole they were 18KB): 110KB.
+ * above (6KB; written out whole they were 18KB): 110KB. A sweater fitted
+ * from the cast-on and turned over, to be knitted from the bottom up (see
+ * compiler/engine/bottom-up), brings it to 110KB: 120KB.
  */
-const budgets = { page: 240 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 110 * kb, settling: 20 * kb };
+const budgets = { page: 250 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 120 * kb, settling: 20 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

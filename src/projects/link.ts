@@ -44,6 +44,8 @@ interface Written {
   t?: string;
   w?: Overrides;
   e?: string;
+  /** Knitted from the bottom up. */
+  b?: 1;
   p?: number;
   /** The knitter's tension: stitches and rounds to 10cm. */
   g?: [number, number];
@@ -66,6 +68,8 @@ export interface Linked {
   shades?: Overrides;
   /** The edition it knits: a published one, or with `made`, the name of what is to be made. */
   edition?: string;
+  /** Knitted from the bottom up: see Project.bottomUp. */
+  bottomUp?: true;
   progress: number;
   tension?: Tension;
   made?: Made;
@@ -109,6 +113,7 @@ export const linkOf = (project: Project): string => {
     ...(project.trim ? { t: project.trim } : {}),
     ...(project.shades && Object.keys(project.shades).length > 0 ? { w: project.shades } : {}),
     ...(project.edition ? { e: project.edition } : {}),
+    ...(project.bottomUp ? { b: 1 as const } : {}),
     ...(project.progress > 0 ? { p: project.progress } : {}),
     ...(project.tension ? { g: [project.tension.stitchesPer10cm, project.tension.roundsPer10cm] } : {}),
     ...(made ? { m: { ...(made.from ? { f: made.from } : {}), s: made.steps.map(writtenStep) } } : {}),
@@ -142,6 +147,7 @@ export const readLink = (text: string | null | undefined): Linked | undefined =>
       (written.t !== undefined && !isName(written.t)) ||
       (written.w !== undefined && !isShadesOf(sweater.slots, written.w)) ||
       (written.e !== undefined && !isEdition(written.e)) ||
+      (written.b !== undefined && written.b !== 1) ||
       (written.u !== undefined && !isEdition(written.u)) ||
       (written.p !== undefined && !(Number.isSafeInteger(written.p) && written.p > 0)) ||
       (tension !== undefined && !isTension(tension)) ||
@@ -159,6 +165,7 @@ export const readLink = (text: string | null | undefined): Linked | undefined =>
       ...(written.t ? { trim: written.t } : {}),
       ...(written.w && Object.keys(written.w).length > 0 ? { shades: written.w } : {}),
       ...(written.e ? { edition: written.e } : {}),
+      ...(written.b ? { bottomUp: true as const } : {}),
       progress: written.p ?? 0,
       ...(tension ? { tension } : {}),
       ...(made ? { made } : {}),

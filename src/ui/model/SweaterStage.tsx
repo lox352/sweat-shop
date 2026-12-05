@@ -16,6 +16,12 @@ export interface SweaterStageProps {
   palette: Palette;
   /** Id of the last stitch worked; earlier stitches are shown in their wool. */
   progress: number;
+  /**
+   * Which of its stitches are worked, a 1 or a 0 each in the order they are
+   * drawn, where that is not every stitch up to `progress`: a sweater drawn
+   * for its twin knitted from the bottom up (see reading/twins).
+   */
+  worked?: Float32Array;
   reducedMotion: boolean;
   /** Where its fabric came to rest, when that is known: see library/settled. */
   settled?: Float32Array;
@@ -29,7 +35,7 @@ export interface SweaterStageProps {
   surface?: HTMLElement;
 }
 
-export default function SweaterStage({ knitting: built, palette, progress, reducedMotion, settled, posed, frame, scale = 1, surface }: SweaterStageProps) {
+export default function SweaterStage({ knitting: built, palette, progress, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   // Settled positions only fit the knitting if it is still the shape that was settled.
   const positions = useMemo(
@@ -56,8 +62,8 @@ export default function SweaterStage({ knitting: built, palette, progress, reduc
   }, [drawn, palette]);
 
   const worked = useMemo(
-    () => new Float32Array(drawn.map((stitch) => (stitch.id <= progress ? 1 : 0))),
-    [drawn, progress],
+    () => (given && given.length === drawn.length ? given : new Float32Array(drawn.map((stitch) => (stitch.id <= progress ? 1 : 0)))),
+    [given, drawn, progress],
   );
 
   return (

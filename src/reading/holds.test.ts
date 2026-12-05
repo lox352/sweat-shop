@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
-import { holdRegions, knittedFromHeld, onHoldAt } from "./holds";
+import { holdRegions, knittedFromHeld, onHoldAt, pieceName } from "./holds";
 import { testSweater, testSweaterDivided as dividedAs } from "../compiler/engine/test-sweater";
 import { indexRounds } from "./progress";
 import hamefarin from "../compiler/designs/hamefarin";
@@ -161,5 +161,29 @@ describe("a block of stitches held a part at a time", () => {
         "one",
       ),
     ).toThrow(/not one block/);
+  });
+});
+
+describe("what a piece or a holder is called", () => {
+  const pieces = [
+    { id: "yoke", label: "Yoke" },
+    { id: "body", label: "Body" },
+    { id: "sleeve-left", label: "Left sleeve" },
+    { id: "sleeve-right", label: "Right sleeve" },
+  ];
+
+  it("is what the design calls it", () => {
+    expect(pieceName("sleeve-left", pieces)).toBe("Left sleeve");
+    expect(pieceName("sleeve-left", [{ id: "sleeve-left", label: "Left arm" }])).toBe("Left arm");
+  });
+
+  it("from the bottom up, is each underarm on hold, and its graft, by the pieces it is of", () => {
+    expect(pieceName("sleeve-left-underarm", pieces)).toBe("Left sleeve's underarm");
+    expect(pieceName("body-right-underarm", pieces)).toBe("Body's right underarm");
+    expect(pieceName("graft-sleeve-right-underarm", pieces)).toBe("Right underarm");
+  });
+
+  it("is its id, where it is none of these", () => {
+    expect(pieceName("collar", pieces)).toBe("collar");
   });
 });

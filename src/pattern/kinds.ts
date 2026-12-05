@@ -29,7 +29,7 @@ export type Family = "castOn" | "work" | "increase" | "split" | "decrease" | "sl
 /** What a kind costs a knitter, as the knitting time counts it: see projects/timing/model. */
 export type Effort =
   | "castOn" | "knit" | "purl" | "tbl" | "decrease" | "doubleDecrease" | "makeOne" | "kfb" | "pickUp" | "bindOff"
-  | "join" | "hold" | "resume" | "needles" | "turn";
+  | "join" | "hold" | "resume" | "needles" | "turn" | "graft";
 
 /**
  * A move on the needles: what a recipe is written in. Close to the abstract
@@ -98,6 +98,8 @@ export const kinds: Record<KindId, Kind> = {
   p1tbl: kind("work", "purlTbl", one, "purl", { after: "tbl", otherSide: "k1tbl", purlwise: true, perStitch: true, effort: "tbl" }),
   m1: kind("increase", "m1", fromTheBar, "m1", { otherSide: "m1p", effort: "makeOne" }),
   m1p: kind("increase", "m1p", fromTheBar, "m1p", { otherSide: "m1", purlwise: true, effort: "makeOne" }),
+  // A make-one leaning right, the strand lifted from the back: a sweater knitted from the bottom up makes one where the top down's k2tog took two. See compiler/engine/bottom-up.
+  m1r: kind("increase", "m1r", fromTheBar, "m1r", { otherSide: "m1p", effort: "makeOne" }),
   // A KFB puts its new stitch past the first, and so does a PFB: turned over, each is the other's mirror. See reading/sides.
   kfb: kind("split", "kfb", one, "KFB", { makesTwo: true, otherSide: "pbf", effort: "kfb" }),
   kbf: kind("split", "kbf", one, "KBF", { makesTwo: true, otherSide: "pfb", effort: "kfb" }),
@@ -123,6 +125,8 @@ export const kinds: Record<KindId, Kind> = {
   hold: kind("step", "hold", "take(1) slip", "put stitches on hold", { effort: "hold" }),
   resume: kind("step", "resume", "", "take up the held stitches", { effort: "resume" }),
   turn: kind("step", "german", "", "turn and make a double stitch", { effort: "turn" }),
+  // Two held loops, one off each holder, joined by a loop of yarn drawn through both and fastened off: a run of them is said as one, "graft 12 stitches" (see reading/spans).
+  graft: kind("step", "kitchener", "take(2) finish", "graft", { effort: "graft" }),
   marker: kind("step", "marker", "", "place a marker"),
 };
 

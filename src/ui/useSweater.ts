@@ -12,12 +12,12 @@ import { chartViews, viewFollowedAt } from "../reading/views";
  * while its frozen copy is fetched, and NoKnitting, for the nearest
  * KnittingBoundary, where it cannot be.
  */
-export const useKnitting = (pattern: Design, sizeId: string, edition?: string) => {
-  const knitting = knittingToHand(pattern, sizeId, edition);
+export const useKnitting = (pattern: Design, sizeId: string, edition?: string, bottomUp?: boolean) => {
+  const knitting = knittingToHand(pattern, sizeId, edition, bottomUp);
   if (!knitting) {
-    if (editionFailed(pattern.id, sizeId, edition)) throw new NoKnitting(`${pattern.id} ${sizeId}`);
+    if (editionFailed(pattern.id, sizeId, edition, bottomUp)) throw new NoKnitting(`${pattern.id} ${sizeId}`);
     // Either way it settles, and the page is drawn again to find which.
-    throw loadEdition(pattern.id, sizeId, edition).then(() => undefined, () => undefined);
+    throw loadEdition(pattern.id, sizeId, edition, bottomUp).then(() => undefined, () => undefined);
   }
   return knitting;
 };
@@ -33,5 +33,5 @@ export const useKnitted = (pattern: Design, built: SweaterStitches, progress = 0
 };
 
 /** A sweater, and its rounds as the knitter counts them once `progress` stitches are worked. */
-export const useSweater = (pattern: Design, sizeId: string, progress = 0, edition?: string) =>
-  useKnitted(pattern, useKnitting(pattern, sizeId, edition), progress);
+export const useSweater = (pattern: Design, sizeId: string, progress = 0, edition?: string, bottomUp?: boolean) =>
+  useKnitted(pattern, useKnitting(pattern, sizeId, edition, bottomUp), progress);

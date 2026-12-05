@@ -1,4 +1,4 @@
-import type { SweaterStitches } from "../../pattern/knitted";
+import type { SweaterStitches, Twins } from "../../pattern/knitted";
 import type { Held, RoundKind, SeamKind } from "../../pattern/rounds";
 import { type Stitch, seen } from "../../pattern/Stitch";
 import { type KindId, otherSide } from "../../pattern/kinds";
@@ -93,6 +93,23 @@ export interface EditionFile {
   checks: Record<string, number>;
   roundHeight: number;
   knitting: { rounds: Ranges[]; roundKinds: Runs<string>; roundPieces: Runs<string>; roundHeight: number };
+  /** Knitted from the bottom up: see SweaterStitches.bottomUp. Left out of one knitted from the top down, as is all that follows. */
+  bottomUp?: true;
+  /** Each stitch's twin in the sweater knitted from the top down: see PackedTwins. */
+  twins?: PackedTwins;
+}
+
+/**
+ * A sweater's twins (see pattern/knitted's Twins), packed. Each round from
+ * the bottom up is a round from the top down the other way round, so twin
+ * after twin is one place back, all along a round: each is kept as how far
+ * it is from the one before, in runs. And the stitches standing half way
+ * over one never made, a pair a stitch: this fabric's place, and that one's.
+ */
+interface PackedTwins {
+  from?: string;
+  fabric: Runs<number>;
+  over: number[];
 }
 
 const runs = <T>(values: T[]): Runs<T> => {
@@ -214,6 +231,25 @@ export const encodeEdition = (built: SweaterStitches, design: string, size: stri
       roundPieces: runs(built.knitting.roundPieces),
       roundHeight: built.knitting.roundHeight,
     },
+    ...(built.bottomUp ? { bottomUp: true as const } : {}),
+    ...(built.twins ? { twins: packTwins(built.twins) } : {}),
+  };
+};
+
+const packTwins = ({ from, fabric, over }: Twins): PackedTwins => ({
+  ...(from === undefined ? {} : { from }),
+  fabric: runs([...fabric].map((twin, k) => twin - (k > 0 ? fabric[k - 1] : 0))),
+  over: [...over].sort(([p], [q]) => p - q).flat(),
+});
+
+const unpackTwins = ({ from, fabric, over }: PackedTwins): Twins => {
+  let at = 0;
+  const pairs: [number, number][] = [];
+  for (let k = 0; k < over.length; k += 2) pairs.push([over[k], over[k + 1]]);
+  return {
+    ...(from === undefined ? {} : { from }),
+    fabric: Int32Array.from(unrun(fabric), (step) => (at += step)),
+    over: new Map(pairs),
   };
 };
 
@@ -283,6 +319,8 @@ export const decodeEdition = (file: EditionFile): SweaterStitches => {
       roundPieces: unrun(file.knitting.roundPieces),
       roundHeight: file.knitting.roundHeight,
     },
+    ...(file.bottomUp ? { bottomUp: true } : {}),
+    ...(file.twins ? { twins: unpackTwins(file.twins) } : {}),
   };
 };
 
@@ -292,10 +330,13 @@ export const decodeEdition = (file: EditionFile): SweaterStitches => {
  * spacing and step, and the rounds and holds they fall in, count; the labels
  * the chart's margin gives rounds, and how wide and tall a stitch is drawn,
  * do not, so rewording a label or retuning the fabric never makes a new
- * edition. Hashed by scripts/editions.mjs and the tests, never in the browser.
+ * edition. One knitted from the bottom up is named for that too, and for its
+ * twins, which its shape is: a sweater knitted from the top down has neither,
+ * and its name is as it always was. Hashed by scripts/editions.mjs and the
+ * tests, never in the browser.
  */
 export const hashable = (file: EditionFile): string => {
-  const { stitches, rounds, roundPieces, roundKinds, holds, needleChanges, checks, knitting } = file;
+  const { stitches, rounds, roundPieces, roundKinds, holds, needleChanges, checks, knitting, bottomUp, twins } = file;
   const { fabrics: _fabrics, fabric: _fabric, ...knitted } = stitches;
   void _fabrics;
   void _fabric;
@@ -308,5 +349,6 @@ export const hashable = (file: EditionFile): string => {
     needleChanges,
     checks,
     knitting: { rounds: knitting.rounds, roundKinds: knitting.roundKinds, roundPieces: knitting.roundPieces },
+    ...(bottomUp ? { bottomUp, twins } : {}),
   });
 };

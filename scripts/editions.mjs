@@ -44,10 +44,16 @@ export const stepsPath = (colourway) => `${stepsDir}/${colourway}.json`;
 export const writtenDir = "docs/written";
 export const writtenPath = (design, size) => `${writtenDir}/${design}--${size}.txt`;
 
-/** Every size of every design, built now and named, with its frozen file as it would be written. */
+/**
+ * Every size of every design, built now and named, with its frozen file as it
+ * would be written. And each the same size knitted from the bottom up (see
+ * src/compiler/engine/bottom-up), `up`: an edition of its own, whose shape is
+ * the top down's, stitch by stitch through its twins, and so is not settled.
+ */
 export const editionsNow = async (load) => {
   const { sweaters } = await load("/src/compiler/designs/index.ts");
   const { buildSweater } = await load("/src/compiler/engine/engine.ts");
+  const { bottomUp } = await load("/src/compiler/engine/bottom-up.ts");
   const { encodeEdition, hashable } = await load("/src/library/editions/format.ts");
   const { writtenPattern } = await load("/src/compiler/designs/written.ts");
   const shapeOf = await shapeNamer(load);
@@ -65,6 +71,11 @@ export const editionsNow = async (load) => {
         json: JSON.stringify({ ...draft, edition }),
         written: writtenPattern(sweater, size.id, built.checks),
       });
+      const up = bottomUp(built);
+      up.twins.from = edition;
+      const upDraft = encodeEdition(up, sweater.id, size.id, "");
+      const upEdition = nameOf(hashable(upDraft));
+      out.push({ design: sweater.id, size: size.id, edition: upEdition, up: true, json: JSON.stringify({ ...upDraft, edition: upEdition }) });
     }
   }
   return out;
@@ -100,14 +111,16 @@ const main = async () => {
   }
   // An edition whose shape is settled already - a recolouring of one that was - has it from the start: see shapes.mjs.
   const shapes = readShapes();
-  for (const { design, size, edition, shape } of now) {
+  for (const { design, size, edition, shape, up } of now) {
+    if (up) continue;
     const key = editionKey(design, size, edition);
     if (shapes[key] === shape || !existsSync(shapePath(shape))) continue;
     stale.push(`${design} ${size}: its shape, ${shape}, is settled and not recorded`);
     shapes[key] = shape;
   }
   if (!check) writeShapes(shapes);
-  for (const { design, size, written } of now) {
+  for (const { design, size, written, up } of now) {
+    if (up) continue;
     const path = writtenPath(design, size);
     if (existsSync(path) && readFileSync(path, "utf8") === written) continue;
     stale.push(`${design} ${size}: its written pattern`);
@@ -116,12 +129,14 @@ const main = async () => {
       writeFileSync(path, written);
     }
   }
-  for (const { design, size, edition, json } of now) {
-    const entry = (manifest[design] ??= {})[size] ?? {};
+  for (const { design, size, edition, json, up } of now) {
+    const sized = ((manifest[design] ??= {})[size] ??= {});
+    const entry = (up ? sized.up : sized) ?? {};
+    const named = up ? `${design} ${size} from the bottom up` : `${design} ${size}`;
     const path = frozenPath(design, size, edition);
     const changed = entry.current !== edition;
-    if (changed) stale.push(`${design} ${size}: ${entry.current ?? "none"} → ${edition}`);
-    else if (!existsSync(path)) stale.push(`${design} ${size}: ${edition} has no frozen copy`);
+    if (changed) stale.push(`${named}: ${entry.current ?? "none"} → ${edition}`);
+    else if (!existsSync(path)) stale.push(`${named}: ${edition} has no frozen copy`);
     if (check) continue;
     // The current edition's copy is kept fresh while it is current - its labels, say - and left alone once it is not.
     if (!existsSync(path) || readFileSync(path, "utf8") !== json) {
@@ -130,20 +145,22 @@ const main = async () => {
       wrote++;
     }
     // What an edition corrects stays with it, and goes once it is superseded: see editions/index.ts.
-    manifest[design][size] = { current: edition, ...(changed || !entry.errata ? {} : { errata: entry.errata }) };
+    const now = { current: edition, ...(changed || !entry.errata ? {} : { errata: entry.errata }) };
+    if (up) sized.up = now;
+    else manifest[design][size] = { ...now, ...(sized.up ? { up: sized.up } : {}) };
   }
   if (check) {
     if (stale.length) {
       console.error(`Editions out of date - run npm run editions:\n  ${stale.join("\n  ")}`);
       process.exitCode = 1;
-    } else console.log(`Every size's edition is current (${now.length} sizes).`);
+    } else console.log(`Every size's edition is current (${now.filter((one) => !one.up).length} sizes, each both ways up).`);
     return;
   }
   const sorted = Object.fromEntries(
     Object.keys(manifest).sort().map((design) => [design, Object.fromEntries(Object.keys(manifest[design]).sort().map((size) => [size, manifest[design][size]]))]),
   );
   writeFileSync(manifestFile, `${JSON.stringify(sorted, null, 1)}\n`);
-  console.log(`${now.length} sizes; ${stale.length} change(s); ${wrote} frozen file(s) written.`);
+  console.log(`${now.filter((one) => !one.up).length} sizes, each both ways up; ${stale.length} change(s); ${wrote} frozen file(s) written.`);
   for (const line of stale) console.log(`  ${line}`);
 };
 

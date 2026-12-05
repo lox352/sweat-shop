@@ -1,6 +1,6 @@
 import { isFabric, isStep, worksInto } from "../pattern/Stitch";
 import type { SweaterStitches } from "../pattern/knitted";
-import { type Cell, type ChartLayout, chartRows } from "./layout";
+import { type Cell, type ChartLayout, chartRows, upRows } from "./layout";
 import { markerRoutes, markersPassed } from "./marker-routes";
 import type { RoundKind } from "../pattern/rounds";
 
@@ -29,7 +29,7 @@ export interface View {
   /** The piece each belongs to: the piece of its last stitch. */
   pieces: string[];
   kinds: RoundKind[];
-  /** The row of the chart each round is in, which is what the knitting numbers it. */
+  /** What the knitting numbers each round: the row of the chart it is in - or from the bottom up, its place in its piece (see upRows). */
   rows: number[];
   /** The chart, turned and cut again: each round's row, each stitch's cell. Laid out only once asked for. */
   readonly layout: ChartLayout;
@@ -49,6 +49,8 @@ export interface MarkerLine {
   /** The steps placing it and taking it off, where it comes off. */
   placed: number;
   off?: number;
+  /** Where no step takes it off, the stitch it comes off with its piece after: see MarkerRoute.ends. */
+  ends?: number;
   /** Row by row, up from the row it is placed in: see MarkerRow. */
   route: MarkerRow[];
   /**
@@ -83,7 +85,7 @@ export interface MarkerRow {
   start: number;
   /** For a marker at the start of the round, the column of the round's first stitch, which it stands beside: see atStart. */
   beside?: number;
-  /** For a marker at the start of the round, when it is behind you there: the step the next round is begun after. See farEdge. */
+  /** For a marker at the start of the round, when it is behind you there: the step the next round is begun after, or after the last it is in, where it comes off. See farEdge. */
   upTo?: number;
 }
 
@@ -162,6 +164,12 @@ export const viewAt = (built: SweaterStitches, layout: ChartLayout, progress: nu
  * the chart out from the rounds as worked from the seam, `knitting.rounds`;
  * while the beginning is at the seam, that is the view's chart as it is, and
  * it is only laid out when the chart is drawn.
+ *
+ * From the bottom up, the rounds are already cut where each begins: every
+ * piece is begun with a cast-on of its own, and the body knits on to where
+ * the yoke's rounds begin before it is joined to the sleeves - which is
+ * where the chart is laid out from (see layout's layOutUp). So its chart is
+ * never turned, wherever the beginning is.
  */
 export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beginning: number | undefined): View => {
   const { stitches, knitting } = built;
@@ -170,20 +178,21 @@ export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beg
   built.rounds.forEach((round, index) => round.forEach((id) => labelOf.set(id, built.roundLabels[index])));
   const kindOf = (kind: string): RoundKind => (kind === "right" || kind === "wrong" ? kind : "round");
 
-  if (beginning === undefined) {
+  if (beginning === undefined || built.bottomUp) {
     let lines: MarkerLine[] | undefined;
     return {
       rounds: knitting.rounds,
       labels: knitting.rounds.map((round) => labelOf.get(round[0]) ?? ""),
       pieces: knitting.roundPieces,
       kinds: knitting.roundKinds.map(kindOf),
-      rows: chartRows(knitting.roundPieces),
+      rows: (built.bottomUp ? upRows : chartRows)(knitting.roundPieces),
       get layout() {
         return layoutOf();
       },
       get markers() {
         return (lines ??= markerLines(built, (id) => layoutOf().cells.get(id)));
       },
+      ...(beginning === undefined ? {} : { beginning }),
     };
   }
   const layout = layoutOf();
@@ -288,7 +297,7 @@ export const viewFor = (built: SweaterStitches, layoutOf: () => ChartLayout, beg
  * never does. Not the beginning of the round, which the chart's own edge is.
  */
 const markerLines = (built: SweaterStitches, cellOf: (id: number) => Cell | undefined): MarkerLine[] =>
-  markerRoutes(built).flatMap(({ marker, placed, off, rounds }) => {
+  markerRoutes(built).flatMap(({ marker, placed, off, ends, rounds }) => {
     const route: MarkerRow[] = [];
     const atStart = rounds.some((round) => round.atStart);
     rounds.forEach((round, k) => {
@@ -308,8 +317,8 @@ const markerLines = (built: SweaterStitches, cellOf: (id: number) => Cell | unde
     });
     if (route.length === 0) return [];
     const lined = atStart ? startLine(route) : route;
-    const line: MarkerLine = { marker, after: lined[0].after, from: lined[0].row, to: lined[lined.length - 1].row, placed, ...(off === undefined ? {} : { off }), route: lined, ...(atStart ? { atStart } : {}) };
-    return atStart ? [line, ...farEdge(built, marker, placed, off, rounds, cellOf)] : [line];
+    const line: MarkerLine = { marker, after: lined[0].after, from: lined[0].row, to: lined[lined.length - 1].row, placed, ...(off === undefined ? {} : { off }), ...(ends === undefined ? {} : { ends }), route: lined, ...(atStart ? { atStart } : {}) };
+    return atStart ? [line, ...farEdge(built, marker, placed, off, ends, rounds, cellOf)] : [line];
   });
 
 /**
@@ -334,6 +343,7 @@ const farEdge = (
   marker: string,
   placed: number,
   off: number | undefined,
+  ends: number | undefined,
   rounds: { before: number; after: number; start: number; turned?: boolean }[],
   cellOf: (id: number) => Cell | undefined,
 ): MarkerLine[] => {
@@ -365,7 +375,7 @@ const farEdge = (
       after: Math.round(a.column),
       passed: k === 0 ? placed : round.before,
       start: round.start,
-      ...(next ? { upTo: next.before } : off === undefined ? {} : { upTo: off }),
+      ...(next ? { upTo: next.before } : (off ?? ends) === undefined ? {} : { upTo: off ?? ends }),
     });
   });
   if (rows.length === 0) return [];
@@ -375,5 +385,5 @@ const farEdge = (
   const route = [...byRow.values()].sort((x, y) => x.row - y.row);
   const after = Math.max(...route.map((row) => row.after));
   const lined = route.map((row) => ({ ...row, after }));
-  return [{ marker, after, from: lined[0].row, to: lined[lined.length - 1].row, placed, ...(off === undefined ? {} : { off }), route: lined, atStart: true, edge: true }];
+  return [{ marker, after, from: lined[0].row, to: lined[lined.length - 1].row, placed, ...(off === undefined ? {} : { off }), ...(ends === undefined ? {} : { ends }), route: lined, atStart: true, edge: true }];
 };

@@ -1,8 +1,8 @@
 # Sweat Shop
 
-A companion for knitting a Fair Isle jumper from the top down. Pick a design,
-a size and your wool, and watch the sweater come up stitch by stitch as you
-knit it.
+A companion for knitting a Fair Isle jumper, from the top down or from the
+bottom up. Pick a design, a size and your wool, and watch the sweater come up
+stitch by stitch as you knit it.
 
 ## What it does
 
@@ -18,6 +18,10 @@ knit it.
 - **Casting on, explained where it happens**: at the neck, and at each
   underarm, part way round with only the yarn at the needle and the work
   turned, step by step, in whichever cast-on the design asks for.
+- **Either way up.** Every size of every design can be knitted from the top
+  down, as it was designed, or from the bottom up: each sleeve from its cuff
+  and the body from its hem, joined at the underarms for the yoke, which ends
+  at the neck. See "Knitted from the bottom up", below.
 - **The sweater in three dimensions**, with the wool filling in as you work.
 - **Colourways as costumes.** A design is drawn once in yarn slots, and a
   colourway says which real shade goes in each - so any yarn can be swapped
@@ -190,6 +194,9 @@ stitches whatever the code that built it has since become.
   published. The project records the published edition it is up to date
   with (`upTo`), and is offered the next update when the size moves on.
 - The sweater in three dimensions is each edition's own: see shapes, above.
+- From the bottom up, a size is an edition of its own, frozen beside its top
+  down's and named the same way, and in the manifest as that size's `up`. See
+  "Knitted from the bottom up", below.
 
 A page reads no design's own file. What it shows of a design - its name, its
 sizes and their measurements, its colourways - it reads from the
@@ -232,6 +239,45 @@ worked out.
 A change to what rounds are called in the chart's margin, or to how wide a
 stitch is drawn, is not a change to the knitting and makes no new edition.
 
+## Knitted from the bottom up
+
+Every size can be knitted either way up, chosen on the design's page under
+its sizes (*Construction*) and kept by the project (`bottomUp`). It is the
+same sweater: not designed again but the top down's knitting turned over
+(`src/compiler/engine/bottom-up.ts`), stitch for stitch, each in its colour.
+
+- **The pieces in the order they are knitted**: the left sleeve from its
+  cuff, then the right, then the body from its hem, each in the round. A
+  sleeve's round begins in the middle of its underarm, so once it is knitted
+  the underarm goes on hold in halves, the round's first stitches and its
+  last, with the rest of the sleeve on hold between them; the body knits on
+  to where the yoke's rounds begin, and the joining round puts
+  the body's underarms on hold and knits across the sleeves' tops. The yoke
+  then closes to the neck, and the underarms are grafted, a pair a step.
+- **Shaping turned over.** Where the top down increases the bottom up
+  decreases, and where it decreases the bottom up makes one, leaning left or
+  right (`m1`, `m1r`); where two would fall on one stitch, a centred double
+  decrease takes both. Short rows are worked the other way, a marker is
+  placed where the top down takes it off and taken off where it placed it,
+  and each round's name says the same rounds of the same charts, rows
+  counted from the other end.
+- **Charted as it is knitted**: the pieces under the yoke, a view for each as
+  its stitches are live, and one for each underarm's graft (`layOutUp`, and
+  `changesUp` in `src/reading/views.ts`). Its steps are said in words of
+  their own (`src/ui/components/stepsUp.ts`).
+- **Its own edition**, frozen by `npm run editions` beside the top down's.
+  The file names the top down edition it was turned from (`twins.from`), and
+  which of that one's stitches each of its own is (`twins.fabric`, `over`).
+  It has no shape of its own: the sweater on the stage is that edition, in
+  its settled shape, each stitch worked as its twin is (`src/reading/twins.ts`).
+  So its sleeves come up from the cuffs, then the body, and the yoke last.
+- **Fitted only from the cast-on.** The design's planner plans from the neck
+  down, as ever, and the worker turns what it plans over, keeping both: the
+  one to knit, and the one it is drawn as. Part way through there is nothing
+  to plan: the yoke a planner begins with is the last of it to be knitted.
+  A joined update would be no sweater's, so an update is taken only where
+  everything knitted is the same in it.
+
 ## How the site is laid out
 
 Three places, and one chart.
@@ -239,7 +285,7 @@ Three places, and one chart.
 | Address | What it is |
 |---|---|
 | `/` | Your jumpers, then the designs. |
-| `/sweater/:design` | A design: choose a size, colours and a tension, and start. |
+| `/sweater/:design` | A design: choose a size, which way up, colours and a tension, and start. With `?knit=up`, from the bottom up. |
 | `/project/:id` | Your jumper: how far along, its wool, its fit. |
 | `/project/:id/chart` | The chart, full screen. With `?knitting=1` the knitting panel is open; without it you are looking around, and the panel is folded to a bar; `?stats=1` lays your time over it. These replace one another as tabs do, so back leaves the chart. |
 
@@ -260,8 +306,8 @@ The rules every screen keeps, so that none has to be learnt twice:
 - **A design is one row of pages** (`ui/Pages.tsx`). Each page is the size of
   the room under the stage, all of them side by side, swiped along and coming
   to rest on one: *About*, the design's own story, which it opens on; a
-  size's three (choose it and the tension it is to be knitted at, see it
-  laid flat, and read its measurements); a page for each group of
+  size's three (choose it, which way up and at what tension it is to be
+  knitted, see it laid flat, and read its measurements); a page for each group of
   colourways; and at the end *Start*, which says what
   was chosen and begins the knitting. The tabs mark where each kind begins, and
   a tab tapped goes to its first page; each page has its title over it and

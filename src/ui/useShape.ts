@@ -141,9 +141,9 @@ export const useShape = (sweaterId: string, sizeId: string, edition: string | un
       live = false;
       cancel();
     };
-    // The knitting is the edition's: one changes with the other.
+    // The knitting is the edition's: one changes with the other, though it may come to hand after it is named.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [published, key]);
+  }, [published, key, !!knitting]);
 
   return shape;
 };

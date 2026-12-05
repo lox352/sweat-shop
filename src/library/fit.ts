@@ -32,11 +32,23 @@ export interface FitQuestion {
   option?: string;
   /** The rounds earlier plans of this knitting began after, where the project knows them: see the compiler's FitAsk.earlier. */
   earlier?: number[];
+  /**
+   * The whole sweater, to be knitted from the bottom up: planned from the top
+   * down, as the design plans it, and turned over (see
+   * compiler/engine/bottom-up). Only ever from the cast-on: see mayFit.
+   */
+  bottomUp?: boolean;
 }
 
 export interface Fitted {
   /** The whole sweater - the rounds knitted, and the rest - as an edition. */
   file: EditionFile;
+  /**
+   * Knitted from the bottom up, the same sweater from the top down, as it was
+   * planned: what it is drawn as, stitch for stitch, in that one's shape. See
+   * SweaterModel. Kept with it.
+   */
+  twin?: EditionFile;
   /** The round the rest begins after: the round the knitter is in, finished as it is charted, or the first after it the design can plan on from. None, for a whole sweater from the cast-on. */
   round?: number;
   tension: Tension;
@@ -44,7 +56,7 @@ export interface Fitted {
   finished: Measurements;
   /** What the knitter should know of it, a sentence each. */
   notes: string[];
-  /** The rest, written out as a pattern. */
+  /** The rest, written out as a pattern: from the top down, as it is planned, and so none for a sweater knitted from the bottom up. */
   written: string;
   option?: string;
   /** Where the bands planned afresh sit, for a design whose colourways follow that: see Placement. */
@@ -55,10 +67,12 @@ export interface Fitted {
  * Whether the rest of a knitting might still be worked out again: its design
  * can be from part knitted, and nothing is on hold yet - the whole sweater
  * is still one round on the needles. The design has the last word, when it
- * is asked.
+ * is asked. Never one knitted from the bottom up, which is planned from the
+ * neck down, as every design is, and turned over: the yoke it plans first is
+ * the last of it to be knitted.
  */
 export const mayFit = (design: Design, knitted: SweaterStitches, progress: number): boolean =>
-  !!design.fitting?.partWay && !knitted.holds.some((held) => held.heldAt <= progress);
+  !knitted.bottomUp && !!design.fitting?.partWay && !knitted.holds.some((held) => held.heldAt <= progress);
 
 /**
  * What the worker says back: how far it has got; each of the design's ways

@@ -92,11 +92,11 @@ describe("where a marker is reached part way along a round or a short row", () =
     for (const row of shortRows.slice(1, -1)) expect(left.route.find((at) => at.passed === right.route.find((one) => one.row === rowOf(row))!.passed)!.row).toBe(rowOf(row));
     const missing = Array.from({ length: left.to - left.from + 1 }, (_, k) => left.from + k).filter((row) => !left.route.some((at) => at.row === row));
     expect(missing).toEqual([rowOf(shortRows[0])]);
-    // Each reached as the right-hand one is, and behind you when it is: once the round after is begun, or the marker comes off.
+    // Each reached as the right-hand one is, and behind you when it is: once the round after is begun, or the marker comes off - by a step, or with its piece, put down.
     right.route.forEach((at, k) => {
       const twin = left.route.find((one) => one.passed === at.passed);
       if (!twin) return;
-      expect(twin.upTo).toBe(right.route[k + 1]?.passed ?? right.off);
+      expect(twin.upTo).toBe(right.route[k + 1]?.passed ?? right.off ?? right.ends);
     });
     expect(left.route.every((at) => right.route.some((one) => one.passed === at.passed))).toBe(true);
   });
@@ -127,7 +127,7 @@ describe("a marker where the chart is cut", () => {
     expect([near.after, far.after]).toEqual([0, layout.columns]);
     expect(far.route.map((at) => at.row)).toEqual(near.route.map((at) => at.row - 1));
     expect(far.route.map((at) => at.passed)).toEqual(near.route.map((at) => at.passed));
-    expect(far.route.map((at) => at.upTo)).toEqual([...near.route.slice(1).map((at) => at.passed), near.off]);
+    expect(far.route.map((at) => at.upTo)).toEqual([...near.route.slice(1).map((at) => at.passed), near.off ?? near.ends]);
   });
 
   it("is drawn once, between its two stitches, where the beginning of the round is moved and the chart cut elsewhere", () => {

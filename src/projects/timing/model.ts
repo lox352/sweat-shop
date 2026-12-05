@@ -41,6 +41,7 @@ export const operations = [
   "resume",
   "needles",
   "turn",
+  "graft",
 ] as const;
 export type Operation = (typeof operations)[number];
 export const columns = [...operations, "tap"] as const;
@@ -71,6 +72,7 @@ export const typical: Costs = {
   resume: 150,
   needles: 40,
   turn: 15,
+  graft: 12,
   tap: 1.5,
 };
 

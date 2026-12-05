@@ -10,6 +10,7 @@ import { isOwn } from "../../library/editions/own";
 import PatternUpdated from "./PatternUpdated";
 import MyTension from "./MyTension";
 import Refit from "./Refit";
+import { stepsUp } from "./stepsUp";
 import { type Fitted, mayFit } from "../../library/fit";
 import { asEdition } from "../../library/editions/own";
 import type { SweaterStitches } from "../../pattern/knitted";
@@ -270,7 +271,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   // The update taken as published: every stitch knitted is the same in it, so the project's place is where it was. See PatternUpdated.
   const takeUpdate = useCallback(() => {
     change((current) => {
-      const edition = currentEdition(current.sweaterId, current.sizeId);
+      const edition = currentEdition(current.sweaterId, current.sizeId, current.bottomUp);
       if (!edition) return current;
       // A published edition again: nothing of its own to say how it was made.
       const { upTo, made, ...rest } = current;
@@ -282,7 +283,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   }, [change]);
   // An update that changes nothing ahead, seen: the project knits on what it has, which is up to date with it.
   const seeUpdate = useCallback(() => {
-    change((current) => ({ ...current, edition: editionOf(current), upTo: currentEdition(current.sweaterId, current.sizeId) }));
+    change((current) => ({ ...current, edition: editionOf(current), upTo: currentEdition(current.sweaterId, current.sizeId, current.bottomUp) }));
   }, [change]);
   // The update taken from a round: the knitter's rounds to it and the update's from there, knitting of the project's own.
   const joinUpdate = useCallback(async (knitting: SweaterStitches, round: number) => {
@@ -291,7 +292,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
     const file = await asEdition(knitting, current.sweaterId, current.sizeId);
     if (!keepKnitting(file)) return;
     change((now) => {
-      const to = currentEdition(now.sweaterId, now.sizeId);
+      const to = currentEdition(now.sweaterId, now.sizeId, now.bottomUp);
       return { ...withMade(now, to ? madeWith(now, { join: to, round }) : undefined), edition: file.edition, upTo: to };
     });
     dropUnknitted();
@@ -369,7 +370,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   const takeFit = useCallback((fitted: Fitted, instead?: boolean) => {
     if (!keepKnitting(fitted.file)) return;
     // Worked out from the pattern as it is now. What it left is kept, to go back to: see fitTaken.
-    change((current) => fitTaken(current, { ...fitted, edition: fitted.file.edition, ...(instead === undefined ? {} : { instead }) }, currentEdition(current.sweaterId, current.sizeId)));
+    change((current) => fitTaken(current, { ...fitted, edition: fitted.file.edition, ...(instead === undefined ? {} : { instead }) }, currentEdition(current.sweaterId, current.sizeId, current.bottomUp)));
     dropUnknitted();
   }, [change]);
 
@@ -519,8 +520,10 @@ const ProjectView: React.FC<{
   const size = sweater.sizes.find((s) => s.id === project.sizeId) ?? sweater.sizes[0];
   // The rounds as the knitter counts them where the knitting has got to: see reading/view.
   const edition = editionOf(project);
-  const built = useSweater(sweater, size.id, project.progress, edition);
+  const built = useSweater(sweater, size.id, project.progress, edition, project.bottomUp);
   const { stitches, rounds, index, yoke, holdRegions, view: counted, views, following } = built;
+  // A sweater knitted from the bottom up says its holds in words of its own: see stepsUp.
+  const stepNote = useMemo(() => (built.bottomUp ? stepsUp(sweater.pieces, built.holds) : undefined), [built.bottomUp, built.holds, sweater.pieces]);
   // What the fit left, where it can still be gone back to (see fitTaken): the pattern it was written or worked out for, and whether it was the project's own.
   const leaves = fitLeaves(project);
   const fitRound = project.fit?.round;
@@ -583,7 +586,7 @@ const ProjectView: React.FC<{
     [laidOn, colourway, project.trim, project.shades],
   );
   // The design's knitting has moved on since this project began: it says so, and offers the update.
-  const updated = isSuperseded(sweater.id, size.id, project.upTo ?? edition) ? (
+  const updated = isSuperseded(sweater.id, size.id, project.upTo ?? edition, project.bottomUp) ? (
     <PatternUpdated
       sweater={sweater}
       size={size}
@@ -594,7 +597,7 @@ const ProjectView: React.FC<{
       fit={project.fit}
       palette={palette}
       coloursOn={coloursOn}
-      errata={errataOf(sweater.id, size.id)}
+      errata={errataOf(sweater.id, size.id, project.bottomUp)}
       onSeen={seeUpdate}
       onSwitch={takeUpdate}
       onJoin={joinUpdate}
@@ -723,7 +726,7 @@ const ProjectView: React.FC<{
 
   const title = project.name ?? sweater.name;
   // A jumper with a name of its own says which design it is in the small line; one without is that design, yours.
-  const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}`;
+  const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}${project.bottomUp ? " · bottom up" : ""}`;
   const knitLabel = counts.worked > 0 ? "Keep knitting" : "Start knitting";
 
   if (exploring && detail && time) {
@@ -784,6 +787,8 @@ const ProjectView: React.FC<{
             progress={project.progress}
             follow={knitting}
             onJump={knitting ? setProgress : undefined}
+            // From the bottom up, a view looked over before the knitting gets to it opens where it begins, not at the pieces below it.
+            startAt={built.bottomUp ? shownView?.begins : undefined}
             labels={whats}
             names={names}
             stitchNotes={sweater.stitchNotes}
@@ -807,6 +812,7 @@ const ProjectView: React.FC<{
             notes={sweater.stitchNotes}
             onOpenKey={() => setKeyOpen(true)}
             makeOnesAtMarkers={makeOnes}
+            stepNote={stepNote}
           />
         ) : (
           <LookBar
@@ -958,9 +964,11 @@ const ProjectView: React.FC<{
       {/* Where the rest is recalculated for this tension already, it says so; where it could be, it offers to; and where it is too late to, it says why nothing is offered. */}
       {project.tension && !sameTension(fitted ?? size, project.tension) && sweater.fitting && !canFit && (
         <p className="quiet refit-late">
-          {sweater.fitting.partWay
-            ? "The rest can only be recalculated while the whole yoke is still on the needles. Yours is past that, so the pattern carries on as written."
-            : "This design can only be recalculated for a tension before it is cast on, so this pattern carries on as written. To knit it at your tension, start another from the design's page and give your tension there."}
+          {project.bottomUp
+            ? "Knitted from the bottom up, a pattern can only be recalculated for a tension before it is cast on, so this one carries on as written. To knit it at your tension, start another from the design's page and give your tension there."
+            : sweater.fitting.partWay
+              ? "The rest can only be recalculated while the whole yoke is still on the needles. Yours is past that, so the pattern carries on as written."
+              : "This design can only be recalculated for a tension before it is cast on, so this pattern carries on as written. To knit it at your tension, start another from the design's page and give your tension there."}
         </p>
       )}
       {project.tension && (sameTension(fitted ?? size, project.tension) ? !!fitted : canFit) && (
@@ -1037,6 +1045,7 @@ const ProjectView: React.FC<{
             sweaterId={sweater.id}
             sizeId={size.id}
             edition={edition}
+            bottomUp={project.bottomUp}
             palette={onStage}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.
             progress={shownTab === "wool" ? (stitches[stitches.length - 1]?.id ?? 0) : project.progress}

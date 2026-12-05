@@ -5,6 +5,7 @@ import { Mark, castOnPartWayMark, forkMark, makeOneMark, markFor } from "../../r
 import { castOnPartWay } from "../../reading/stitch-key";
 import { type Face, seenFrom } from "../../reading/sides";
 import { doneWith, holdFrom } from "../../reading/spans";
+import { pieceName } from "../../reading/holds";
 
 export type { Face };
 
@@ -33,6 +34,7 @@ export const markAt = (
   const shown = seenFrom(stitch, face);
   if (shown === "castOn" && castOnPartWay(stitch.id, (id) => byId.get(id))) return castOnPartWayMark;
   if (shown === "m1" || shown === "m1p") return makeOneMark(makeOneLean, shown === "m1p");
+  if (shown === "m1r") return makeOneMark("right", false);
   if (shown !== "kfb" && shown !== "pfb" && shown !== "kbf" && shown !== "pbf") return markFor(shown);
 
   const at = layout.cells.get(stitch.id);
@@ -162,7 +164,7 @@ export const holdsIn = perSweater((
     while (after < stitches.length && isStep(stitches[after])) after++;
     const round = roundOf.get(before);
     if (round === undefined || roundOf.get(after) !== round) continue;
-    const label = pieces.find((piece) => piece.id === stitch.holder)?.label ?? stitch.holder;
+    const label = pieceName(stitch.holder, pieces);
     out.push({ before, after, holder: stitch.holder, count: holdFrom(stitches, stitch.id).count, label });
   }
   return out;

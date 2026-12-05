@@ -32,6 +32,32 @@ export interface SweaterStitches {
   roundHeight: number;
   /** The knitting as the physics sees it, its rounds worked from each piece's seam: see pattern/knitting. */
   knitting: Knitting;
+  /**
+   * Knitted from the bottom up: each piece begun with a cast-on of its own -
+   * the sleeves, then the body - and all of them joined into the last, the
+   * yoke, which ends at the neck. Its chart is the yoke over the rest (see
+   * reading/layout's layOutUp), each piece counts its own rounds (upRows),
+   * and its views are a chart for each piece and the whole (reading/views).
+   */
+  bottomUp?: boolean;
+  /** Knitted from the bottom up, where each stitch is in the same sweater knitted from the top down: see Twins. */
+  twins?: Twins;
+}
+
+/**
+ * A sweater knitted from the bottom up is the same sweater knitted from the
+ * top down, turned over: every stitch of its fabric is one of that one's,
+ * where it is and in its yarn - its twin - a few make-ones apart (see
+ * compiler/engine/bottom-up). So it comes to rest as that one does, and
+ * needs no shape of its own: that one's, stitch by stitch.
+ */
+export interface Twins {
+  /** The edition of the sweater knitted from the top down: its shape is this one's. See library/editions. */
+  from?: string;
+  /** For each stitch of this fabric, in id order, its twin's place among that one's: as a settled file numbers them. */
+  fabric: Int32Array;
+  /** A stitch beside one that one has and this has not, which stands half way over it: this fabric's place, and that one's. */
+  over: Map<number, number>;
 }
 
 /**

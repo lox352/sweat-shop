@@ -7,6 +7,7 @@ import { indexRounds, roundParts, runInstruction } from "../../reading/progress"
 import { KeyEntry, stitchKey } from "../../reading/stitch-key";
 import type { Hold, NeedleChange, Turn } from "./chart-marks";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
+import { pieceName } from "../../reading/holds";
 
 const Cell: React.FC<{ type?: ChartStitch; mark?: Mark; x: number }> = ({ type, mark = type && markFor(type), x }) => {
   return (
@@ -65,7 +66,7 @@ export const Swatch: React.FC<{ entry: KeyEntry }> = ({ entry }) => {
             <Cell x={1} mark={forkMark(entry.id === "kbf" ? -0.5 : 0.5, [0.5, -0.5], purled)} />
           </>
         )
-      ) : entry.id === "m1" || entry.id === "m1p" ? (
+      ) : entry.id === "m1" || entry.id === "m1r" || entry.id === "m1p" ? (
         <Cell x={0} mark={makeOneMark(entry.lean, entry.id === "m1p")} />
       ) : entry.id === "castOnUnderarm" ? (
         <Cell x={0} mark={castOnPartWayMark} />
@@ -275,11 +276,14 @@ export function KeyList({ entries, current, needles, holds, turns }: {
           <div>
             <strong>On hold</strong>
             <p>
-              Crosshatched: stitches waiting on waste yarn, and the whole of the
-              piece to be knitted from them - a sleeve, the stitches it picks up
-              from its underarm and all. None of it is knitted while it is on
-              hold, and the crosshatch goes when the stitches are taken up again
-              to begin that piece.
+              Crosshatched: stitches waiting on waste yarn, and everything to be
+              knitted from them - a sleeve held at the underarm, the stitches
+              it picks up from its underarm and all, or the yoke over a sleeve
+              held at its top. None of it is knitted while it is on hold. The
+              chart you knit from shows only what is on your needles, where it
+              came from and where it goes, so the held stitches are on the
+              other views of the chart, crosshatched while they wait. The
+              crosshatch goes when they are taken up again.
             </p>
           </div>
         </li>
@@ -333,13 +337,15 @@ export function TextRound({ stitches, rounds, round, labels, names, palette, pie
   const ids = rounds[round - 1] ?? [];
   const index = indexRounds(rounds, labels);
   const parts = roundParts(stitches, ids, index);
-  const pieceLabel = (id?: string) => (pieces.find((piece) => piece.id === id)?.label ?? id ?? "").toLowerCase();
+  const pieceLabel = (id?: string) => (id === undefined ? "" : pieceName(id, pieces)).toLowerCase();
   return <div><p>{[names?.[round - 1] ?? `Round ${round}`, labels?.[round - 1]].filter(Boolean).join(": ")}. Read in working order.</p>
     <ol>{parts.map(part => "run" in part
       ? <li key={part.run.startId}>{runInstruction(part.run)} in {yarnFor(palette, part.run.slot).name}</li>
       : part.step.type === "hold"
         ? <li key={part.step.id}>Put the next {part.count} stitches on hold for the {pieceLabel(part.step.holder)}.</li>
-        : null)}
+        : part.step.type === "resume"
+          ? <li key={part.step.id}>Take up the {part.step.count} stitches held for the {pieceLabel(part.step.holder)}, and knit on across them.</li>
+          : null)}
       {stitches[(ids.at(-1) ?? 0) + 1]?.type === "join" && <li>{joinsCastOn(stitches, (ids.at(-1) ?? 0) + 1)
         ? "Cast on one more stitch and join in the round, lifting the first stitch cast on over it."
         : "Without turning, join in the round across the gap."}</li>}

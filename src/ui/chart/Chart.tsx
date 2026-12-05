@@ -12,7 +12,7 @@ import { sceneFor } from "./view-scene";
 import { type ChartOverlay, defaultColours, leftMargin } from "./chart-painter";
 import { StitchLegend, TextRound } from "./ChartHelp";
 import { faceAfter, otherFaceRows } from "./chart-marks";
-import { type HoldRegion, knittedFromHeld, onHoldAt } from "../../reading/holds";
+import { type HoldRegion, knittedFromHeld, onHoldAt, pieceName } from "../../reading/holds";
 import StitchPicker from "./StitchPicker";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { useSettings } from "../../projects/settings";
@@ -130,6 +130,13 @@ interface ChartProps {
   layout?: ChartLayout;
   /** The stitch markers on the needles, each a line up the chart: see reading/view. */
   markers?: MarkerLine[];
+  /**
+   * Where it opens, looked over before the knitting has got into it: a view
+   * begun part way up its chart, as a sweater's knitted from the bottom up
+   * is over the pieces joined into it, opens where it begins rather than at
+   * its foot.
+   */
+  startAt?: number;
 }
 
 /**
@@ -167,6 +174,7 @@ const Chart: React.FC<ChartProps> = ({
   holdRegions,
   layout: given,
   markers,
+  startAt,
 }) => {
   const [picked, setPicked] = useState<number>();
   const makeOneLean = stitchNotes?.m1?.lean;
@@ -307,9 +315,16 @@ const Chart: React.FC<ChartProps> = ({
    */
   const holding = useMemo(() => {
     const next = stitches[progress + 1];
-    const held = next?.type === "hold" ? worksInto(next)[0] : undefined;
+    // And a held stitch to graft: the first of the pair, the one the run of them is at.
+    const held = next?.type === "hold" || next?.type === "graft" ? worksInto(next)[0] : undefined;
     return held !== undefined && layout.cells.has(held) ? held : undefined;
   }, [layout, progress, stitches]);
+  // The second of a pair to graft, which the first is grafted to: marked with it.
+  const holdingWith = useMemo(() => {
+    const next = stitches[progress + 1];
+    const with_ = next?.type === "graft" ? worksInto(next)[1] : undefined;
+    return holding !== undefined && with_ !== undefined && layout.cells.has(with_) ? with_ : undefined;
+  }, [holding, layout, progress, stitches]);
   /*
    * Where the knitting is, on this chart: at the needle, but for a stitch to
    * put on hold. There it is the stitch to be knitted into that one when its
@@ -411,7 +426,9 @@ const Chart: React.FC<ChartProps> = ({
    * round a little up from the foot. Coming back to the chart is coming back
    * to your place in it, not to the cast-on, however far up you are.
    */
-  const openAt = nextId === undefined && !onPick && progress > 0 && layout.cells.has(here) ? here : undefined;
+  const openAt = nextId === undefined && !onPick
+    ? progress > 0 && layout.cells.has(here) ? here : startAt !== undefined && layout.cells.has(startAt) ? startAt : undefined
+    : undefined;
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller || opened.current) return;
@@ -765,6 +782,7 @@ const Chart: React.FC<ChartProps> = ({
             follow={nextId}
             mark={nextId === undefined && !onPick ? here : undefined}
             holding={showAt === undefined ? holding : undefined}
+            holdingWith={showAt === undefined ? holdingWith : undefined}
             collapse
             // Placed again in the same frame as the tiles, or it would lag them a frame as lines open and close.
             onMove={picked !== undefined ? (now) => (now ? flushSync(moved) : moved()) : undefined}
@@ -804,8 +822,9 @@ const Chart: React.FC<ChartProps> = ({
                 onHold={(() => {
                   const region = onHold.find((one) => one.region.has(picked));
                   return region && {
-                    piece: pieces?.find((piece) => piece.id === region.holder)?.label ?? region.holder,
+                    piece: pieceName(region.holder, pieces),
                     waiting: region.stitches.includes(picked),
+                    takenUp: region.takenUp,
                   };
                 })()}
                 id={picked}

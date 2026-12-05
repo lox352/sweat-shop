@@ -46,12 +46,13 @@ const PatternUpdated: React.FC<{
 
   useEffect(() => {
     let open = true;
-    // The size's knitting now; where it cannot be fetched, the note does without how the two differ.
-    void whenKnitting(sweater, size.id).then((now) => {
+    // The size's knitting now, the way up it is knitted; where it cannot be fetched, the note does without how the two differ.
+    void whenKnitting(sweater, size.id, undefined, knitted.bottomUp).then((now) => {
       if (!open) return;
       const found = updateFor(knitted, now, progress);
-      // Knitting fitted to its knitter is not the pattern's to join an update to: only ever worked out again.
-      setUpdate(fit && found.kind !== "behind" ? { kind: "apart" } : found);
+      // Knitting fitted to its knitter is not the pattern's to join an update to: only ever worked out again. Nor is knitting from the bottom up,
+      // which is the same sweater from the top down stitch for stitch, and an update's rounds joined to it would be no sweater's.
+      setUpdate((fit && found.kind !== "behind") || (knitted.bottomUp && found.kind === "joined") ? { kind: "apart" } : found);
     }, () => undefined);
     return () => {
       open = false;
