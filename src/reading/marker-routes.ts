@@ -41,6 +41,12 @@ export interface MarkerRoute {
   /** The steps placing it and taking it off, where it comes off. */
   placed: number;
   off?: number;
+  /**
+   * Where no step takes it off: the last stitch of the last round it is in.
+   * Its piece is put down there - bound off, or its stitches put on hold for
+   * another to take up - and the marker comes off with it.
+   */
+  ends?: number;
   rounds: MarkerRound[];
 }
 
@@ -58,6 +64,13 @@ const fabricAfter = (stitches: Stitch[], id: number): number => {
 
 const routes = new WeakMap<Stitch[], MarkerRoute[]>();
 
+/** A route, with where it ends if no step takes the marker off: see MarkerRoute.ends. */
+const route = (knitting: SweaterStitches["knitting"], roundOf: Map<number, number>, found: Omit<MarkerRoute, "ends">): MarkerRoute => {
+  const last = found.rounds[found.rounds.length - 1];
+  const round = found.off === undefined && last ? knitting.rounds[roundOf.get(last.start) ?? -1] : undefined;
+  return round ? { ...found, ends: round[round.length - 1] } : found;
+};
+
 /** Every marker a pattern places, but the beginning of the round the knitting keeps for itself and moves with a new one. */
 export const markerRoutes = (built: Pick<SweaterStitches, "stitches" | "knitting">): MarkerRoute[] => {
   const { stitches, knitting } = built;
@@ -73,7 +86,7 @@ export const markerRoutes = (built: Pick<SweaterStitches, "stitches" | "knitting
     let after = fabricAfter(stitches, step.id + 1);
     let index = roundOf.get(before);
     if (index !== undefined && roundOf.get(after) !== undefined && roundOf.get(after) !== index) {
-      found.push({ marker: step.marker, placed: step.id, off, rounds: startsOf(built, roundOf.get(after)!, off) });
+      found.push(route(knitting, roundOf, { marker: step.marker, placed: step.id, off, rounds: startsOf(built, roundOf.get(after)!, off) }));
       continue;
     }
     if (index === undefined || roundOf.get(after) !== index) continue;
@@ -91,7 +104,7 @@ export const markerRoutes = (built: Pick<SweaterStitches, "stitches" | "knitting
       ({ before, after } = next);
       rounds.push({ ...next, start: round[0] });
     }
-    found.push({ marker: step.marker, placed: step.id, off, rounds });
+    found.push(route(knitting, roundOf, { marker: step.marker, placed: step.id, off, rounds }));
   }
   routes.set(stitches, found);
   return found;
@@ -100,8 +113,9 @@ export const markerRoutes = (built: Pick<SweaterStitches, "stitches" | "knitting
 /**
  * A marker placed between two rounds, where the next begins: the start of the
  * round. It stays at the start of every round of its ring after that - the
- * body's after the yoke's - until it comes off or a piece is begun afresh from
- * held stitches. A short row passes it part way along, and is counted as
+ * body's after the yoke's, or from the bottom up the yoke's after the body's -
+ * until it comes off or a piece is begun afresh, from held stitches or with a
+ * cast-on of its own. A short row passes it part way along, and is counted as
  * reaching it as the row before ends, as a round does.
  */
 const startsOf = ({ stitches, knitting }: Pick<SweaterStitches, "stitches" | "knitting">, from: number, off?: number): MarkerRound[] => {
@@ -110,8 +124,8 @@ const startsOf = ({ stitches, knitting }: Pick<SweaterStitches, "stitches" | "kn
     const round = knitting.rounds[index];
     if (off !== undefined && off < round[0]) break;
     const before = fabricBefore(stitches, round[0] - 1);
-    // A piece begun afresh: the stitches between it and the round before are a step taking held stitches up.
-    if (index > from && stitches.slice(before + 1, round[0]).some((one) => one.type === "resume")) break;
+    // A piece begun afresh: the stitches between it and the round before are a step taking held stitches up, or it is a cast-on.
+    if (index > from && (stitches[round[0]]?.type === "castOn" || stitches.slice(before + 1, round[0]).some((one) => one.type === "resume"))) break;
     // A short row begins wherever it turned: it is drawn where the round before it is.
     const turned = knitting.roundKinds[index] === "right" || knitting.roundKinds[index] === "wrong";
     rounds.push({ before, after: round[0], start: round[0], atStart: true, ...(turned ? { turned } : {}) });

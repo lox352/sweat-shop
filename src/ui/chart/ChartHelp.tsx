@@ -275,11 +275,14 @@ export function KeyList({ entries, current, needles, holds, turns }: {
           <div>
             <strong>On hold</strong>
             <p>
-              Crosshatched: stitches waiting on waste yarn, and the whole of the
-              piece to be knitted from them - a sleeve, the stitches it picks up
-              from its underarm and all. None of it is knitted while it is on
-              hold, and the crosshatch goes when the stitches are taken up again
-              to begin that piece.
+              Crosshatched: stitches waiting on waste yarn, and everything to be
+              knitted from them - a sleeve held at the underarm, the stitches
+              it picks up from its underarm and all, or the yoke over a sleeve
+              held at its top. None of it is knitted while it is on hold. The
+              chart you knit from shows only what is on your needles, where it
+              came from and where it goes, so the held stitches are on the
+              other views of the chart, crosshatched while they wait. The
+              crosshatch goes when they are taken up again.
             </p>
           </div>
         </li>
@@ -339,7 +342,9 @@ export function TextRound({ stitches, rounds, round, labels, names, palette, pie
       ? <li key={part.run.startId}>{runInstruction(part.run)} in {yarnFor(palette, part.run.slot).name}</li>
       : part.step.type === "hold"
         ? <li key={part.step.id}>Put the next {part.count} stitches on hold for the {pieceLabel(part.step.holder)}.</li>
-        : null)}
+        : part.step.type === "resume"
+          ? <li key={part.step.id}>Take up the {part.step.count} stitches held for the {pieceLabel(part.step.holder)}, and knit on across them.</li>
+          : null)}
       {stitches[(ids.at(-1) ?? 0) + 1]?.type === "join" && <li>{joinsCastOn(stitches, (ids.at(-1) ?? 0) + 1)
         ? "Cast on one more stitch and join in the round, lifting the first stitch cast on over it."
         : "Without turning, join in the round across the gap."}</li>}

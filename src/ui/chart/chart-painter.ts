@@ -3,6 +3,7 @@ import { rowsWithin } from "./column-window";
 import { tear } from "./breaks";
 import { type Palette, inkOn, yarnFor } from "../../reading/palette";
 import type { MarkerLine, MarkerRow } from "../../reading/view";
+import { rowName } from "../../reading/layout";
 
 /**
  * The chart painted a piece at a time, onto a canvas.
@@ -129,6 +130,8 @@ export interface PaintState {
   onHold: Set<number>[];
   /** The stitch to put on hold next, where that is what is to be done: its bracket painted in the marker's colour, the colour of the outline round a stitch to work. */
   holding?: number;
+  /** And where it is to be grafted, the held stitch it is grafted to: its bracket painted the same, the pair of them. */
+  holdingWith?: number;
   overlay?: ChartOverlay;
   colours: ChartColours;
   /** Device pixels to a CSS pixel, so the rules land on whole device pixels. */
@@ -236,11 +239,12 @@ export const roundNumbers = (
 ): number[] => {
   const every = cell * emphasis >= numberSpacing ? 0 : ([10, 25, 50, 100, 250].find((n) => n * cell >= numberSpacing) ?? 500);
   const rows: number[] = [];
+  const name = (row: number) => rowName(scene.layout, row);
   if (every) {
-    for (let row = Math.ceil(firstRow / every) * every; row <= lastRow; row += every) if (height[row] > 0) rows.push(row);
+    for (let row = firstRow; row <= lastRow; row++) if (name(row) % every === 0 && height[row] > 0) rows.push(row);
     return rows;
   }
-  for (const row of clearOfEachOther(scene.numbered, (row) => top[row], height, numberSize(cell))) {
+  for (const row of clearOfEachOther(scene.numbered, name, (row) => top[row], height, numberSize(cell))) {
     if (row >= firstRow && row <= lastRow && height[row] >= cell * markable) rows.push(row);
   }
   return rows;
@@ -253,10 +257,16 @@ export const roundNumbers = (
  * then every fifth, each left out where it would run into one kept already.
  * Worked out over the whole chart, so that every tile keeps the same.
  */
-const clearOfEachOther = (rows: number[], top: (row: number) => number, height: Float64Array, size: number): number[] => {
+const clearOfEachOther = (
+  rows: number[],
+  name: (row: number) => number,
+  top: (row: number) => number,
+  height: Float64Array,
+  size: number,
+): number[] => {
   const kept: number[] = [];
   const at: number[] = [];
-  const order = [...rows.filter((row) => row % emphasis !== 0), ...rows.filter((row) => row % emphasis === 0)];
+  const order = [...rows.filter((row) => name(row) % emphasis !== 0), ...rows.filter((row) => name(row) % emphasis === 0)];
   for (const row of order) {
     if (height[row] <= 0) continue;
     const y = top(row) + height[row] / 2;
@@ -275,14 +285,16 @@ const clearOfEachOther = (rows: number[], top: (row: number) => number, height: 
  * where it was passed in beginning that row's round: now while that round is
  * worked, been once the next is begun, or at the end, once it comes `off`.
  */
-const markerTense = (line: Pick<MarkerLine, "route" | "atStart" | "off">, k: number, progress: number): "been" | "now" | "ahead" => {
+const markerTense = (line: Pick<MarkerLine, "route" | "atStart" | "off" | "ends">, k: number, progress: number): "been" | "now" | "ahead" => {
   const { route } = line;
   const at = route[k];
   if (line.atStart) {
     if (progress < at.passed) return "ahead";
     const next = route[k + 1];
     // Behind you once the next round is begun: said outright where the rows that follow are not the rounds that do (see view's farEdge).
-    const done = at.upTo !== undefined ? progress >= at.upTo : next ? progress >= next.passed : line.off !== undefined && progress >= line.off;
+    // The last round it is in behind you once it comes off: by a step, or with its piece, put down.
+    const off = line.off ?? line.ends;
+    const done = at.upTo !== undefined ? progress >= at.upTo : next ? progress >= next.passed : off !== undefined && progress >= off;
     return done ? "been" : "now";
   }
   if (progress >= at.passed) return "been";
@@ -310,7 +322,7 @@ export const markerRowsChanging = (scene: ChartScene, from: number, to: number):
     const [first, last] = [route[0], route[route.length - 1]];
     if (!first || !last) continue;
     if (from >= line.placed !== to >= line.placed) both(first.row);
-    const off = line.off ?? last.passed;
+    const off = line.off ?? line.ends ?? last.passed;
     if (from >= off !== to >= off) both(last.row);
   }
   return rows;
@@ -428,7 +440,7 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     if (y < region.y - 1 || y > region.y + region.height + 1) continue;
     const up = aboveOf(row);
     const both = merged([...runsIn(scene, state, spanOf(row)), ...runsIn(scene, state, spanOf(up))]);
-    const fifth = row > 0 && row % emphasis === 0 && up === row + 1;
+    const fifth = row > 0 && rowName(layout, row) % emphasis === 0 && up === row + 1;
     if (cell < (fifth ? ruled : detailed)) continue;
     for (const [x0, x1] of both) across(fifth ? heavy : light, x0, x1, y);
   }
@@ -791,13 +803,14 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
    * A stitch put on hold: a bracket over the top of its cell, open below,
    * which runs on across a run of them as the holder they go onto. The one
    * to be held next is in the marker's colour, as the outline round a stitch
-   * to be worked next is: it has no outline of its own.
+   * to be worked next is: it has no outline of its own. So are the two held
+   * stitches to be grafted next.
    */
   if (scene.held.length > 0 && cell >= detailed) {
     const drop = cell * 0.22;
     const draw = (next: boolean) => () => {
       for (const id of scene.held) {
-        if ((id === state.holding) !== next) continue;
+        if ((id === state.holding || id === state.holdingWith) !== next) continue;
         const a = at(id);
         if (!a || a.w <= 0) continue;
         const y = a.y + a.h * 0.14;
@@ -901,7 +914,7 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
       });
       const [first, last] = [route[0], route[route.length - 1]];
       bars.push({ x: snap(left[first.after]), y: top(first.row) + height[first.row], done: state.progress >= line.placed });
-      bars.push({ x: snap(left[last.after]), y: top(last.row), done: state.progress >= (line.off ?? last.passed) });
+      bars.push({ x: snap(left[last.after]), y: top(last.row), done: state.progress >= (line.off ?? line.ends ?? last.passed) });
     }
     const reach = cell * 0.35;
     const segments = (list: number[]) => () => {
@@ -947,7 +960,7 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (const row of roundNumbers(scene, cell, state.top, height, firstRow, lastRow)) {
-      ctx.fillText(String(row), numbersAt, top(row) + height[row] / 2);
+      ctx.fillText(String(rowName(scene.layout, row)), numbersAt, top(row) + height[row] / 2);
     }
   }
 
