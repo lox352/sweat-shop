@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+// @ts-expect-error a script, with no types of its own
+import { measure } from "../../../e2e/scroll/metrics.mjs";
+
+/*
+ * The scroll harness's measure (e2e/scroll/metrics.mjs), of recordings made
+ * up here: a box 400 across at the top of the page, scrolled down a chart
+ * far bigger than it, and three stitches followed in a row across it.
+ */
+const period = 1000 / 60;
+
+interface Frame {
+  t: number;
+  /** The box's scroll down, and where the stitches are on screen. */
+  top: number;
+  y: number;
+  height?: number;
+}
+
+const frame = ({ t, top, y, height = 600 }: Frame) => ({
+  t,
+  ts: t + 3,
+  view: 1,
+  scaled: false,
+  s: {
+    scroll: { left: 0, top, width: 4000, height: 6000, clientWidth: 400, clientHeight: height },
+    sheet: { left: 0, top: 0, width: 4000, height: 6000 },
+    shift: { x: 0, y: 0, targetX: 0, targetY: 0 },
+    moving: { columns: false, rows: false },
+    touching: false,
+    cell: 16,
+    chart: { width: 4000, height: 6000 },
+    unpainted: 0,
+    unpaintedNear: 0,
+    cost: 4,
+    paints: 0,
+    paintTime: 0,
+    absorbed: { x: 0, y: 0 },
+  },
+  box: { left: 0, top: 0, width: 400, height },
+  sheetRect: { left: 0, top: -top },
+  transform: "",
+  a: [1, 2, 3].map((id) => [id, id * 100, y, 16]),
+  next: null,
+  vw: 400,
+  vh: 800,
+  dpr: 3,
+});
+
+/** The page setting the box's scroll itself, just before the frame `k` on time. */
+const setIn = (k: number) => ({ t: 1000 + k * period - 2, what: "scrollTop", value: 0, from: "", glide: false });
+
+const measured = (frames: Frame[], writes: ReturnType<typeof setIn>[] = []) =>
+  measure({ frames: frames.map(frame), writes, marks: [], loafs: [] });
+
+describe("measuring how the chart moves, a scroll the browser puts back", () => {
+  /*
+   * A window made shorter as a finger drags: the page keeps the box's
+   * bottom corner, scrolling it on by as much in the frame, and the finger
+   * drags on from there, the other way. A phone's does: the stitches move
+   * with every step of it. Once it had gone back over half the way the page
+   * set, the scroll seemed put back, and the finger's step was counted as a
+   * jump the page made.
+   */
+  it("is not a finger dragging on from where the page set it", () => {
+    const frames: Frame[] = [];
+    let [top, y] = [3000, 300];
+    for (let k = 0; k < 30; k++) {
+      if (k > 0 && k < 20) [top, y] = [top - 34, y + 34];
+      // 133 shorter, the box kept at its bottom corner: what was at its foot is still at its foot.
+      if (k === 10) [top, y] = [top + 133, y - 133];
+      frames.push({ t: 1000 + k * period, top, y, height: k < 10 ? 600 : 467 });
+    }
+    const { jumps } = measured(frames, [setIn(10)]);
+    expect(jumps.byKind).toEqual({ slip: 0, set: 0, lurch: 0 });
+  });
+
+  /*
+   * A fling going on as the page sets the scroll at rest, moving the layer
+   * by as much: an iPhone keeps its own scroll, putting the one set back in
+   * the next frame. The chart puts its layer back for it, and nothing jumps;
+   * left where it was, everything jumps by as far as the scroll was set.
+   */
+  it("is still one put back in a frame, nothing on screen to move for it", () => {
+    const flung = (layerPutBack: boolean) => {
+      const frames: Frame[] = [];
+      let [top, y] = [3000, 300];
+      for (let k = 0; k < 30; k++) {
+        if (k > 0 && k < 20) [top, y] = [top + 20, y - 20];
+        if (k === 10) top -= 200;
+        if (k === 11) [top, y] = [top + 200, layerPutBack ? y : y - 200];
+        frames.push({ t: 1000 + k * period, top, y });
+      }
+      return measured(frames, [setIn(10)]).jumps;
+    };
+    expect(flung(true).byKind.set).toBe(0);
+    const left = flung(false);
+    expect(left.byKind.set).toBe(1);
+    expect(left.list[0]).toMatchObject({ kind: "set", off: 220, putBack: true });
+  });
+});

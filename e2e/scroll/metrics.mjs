@@ -291,14 +291,22 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * that either: the chart puts its layer back for it (see
    * TileView.checkPutRight), where everything in the box would otherwise
    * jump by as much, with the scroll's seeming to account for it.
+   *
+   * Put back in one go, in this frame: the scroll's step in it nearer the
+   * set undone than no step at all. Come back nearer where it was over
+   * frames, it is a finger dragging on from where the page set the scroll,
+   * as a phone's does, against the way it was set: each step of it is the
+   * finger's, and what is on screen moves with it.
    */
-  const apart = (a, b) => hypot(a.left - b.left, a.top - b.top);
   const putBack = motion.map((m, k) => {
     if (!m || set[k]) return false;
     const wrote = [k - 1, k - 2, k - 3].find((j) => j >= 0 && set[j] && motion[j]);
     if (wrote === undefined) return false;
-    const [before, after, now] = [frames[motion[wrote].i - 1].s.scroll, frames[motion[wrote].i].s.scroll, frames[m.i].s.scroll];
-    return apart(before, after) >= 1 && apart(now, before) < apart(now, after);
+    const [before, after] = [frames[motion[wrote].i - 1].s.scroll, frames[motion[wrote].i].s.scroll];
+    const [was, now] = [frames[m.i - 1].s.scroll, frames[m.i].s.scroll];
+    const by = { left: after.left - before.left, top: after.top - before.top };
+    const step = { left: now.left - was.left, top: now.top - was.top };
+    return hypot(by.left, by.top) >= 1 && hypot(step.left + by.left, step.top + by.top) < hypot(step.left, step.top);
   });
   const zoomed = motion.map((m) => (m ? frames[m.i].s.cell !== frames[m.i - 1].s.cell || frames[m.i].scaled || frames[m.i - 1].scaled : false));
   const usable = (k) => motion[k] && Number.isFinite(motion[k].ux) && !set[k] && !putBack[k] && !zoomed[k];
