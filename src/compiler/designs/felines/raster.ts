@@ -1,4 +1,8 @@
 import model from "./model.json";
+import { CREAM, CannotTidy, type Cell, type FelineId, type Gauge, GROUND, K, type Point, RED, cellsAlong, crossings, offset } from "./geometry";
+import { tidy, tidying } from "./tidy";
+
+export { CREAM, GROUND, RED, type FelineId, type Felines } from "./geometry";
 
 /**
  * The tunic's two felines, drawn as stitches at whatever size a jumper has
@@ -12,7 +16,9 @@ import model from "./model.json";
  * photograph of its own (feline-left.svg and feline-right.svg, each in its
  * photograph's pixels) and put into one frame at one scale; the right-hand
  * one's left foot, turned away at the cloth's edge in its photograph, is
- * drawn out again to its other foot's width. Drawn at a size:
+ * drawn out again to its other foot's width, and the left-hand one's head -
+ * its outline from cheek to cheek, and all in its face - is turned 3 degrees
+ * about (226, 69), so its face is level. Drawn at a size:
  *
  * - The shapes are sampled: each stitch takes the colour covering most of it,
  *   and the cream where it covers a third, so a thin ring stays unbroken.
@@ -21,19 +27,13 @@ import model from "./model.json";
  *   number of stitches apart; a foot's five nest, a stitch of cream and one
  *   of red, out to the foot's top and back. Every claw stitch has red round
  *   it, as on the cloth.
+ * - Then each is tidied as pixel art (see tidy.ts): its face drawn again from
+ *   even glyphs, the back one's whiskers too, and its claws - but the back
+ *   one's hands', which are as traced.
  *
  * A stitch is wider than a row is tall, by the gauge, so a feline drawn
  * `width` stitches wide is that many times taller in rows than its picture is.
  */
-
-export type Felines = typeof model;
-export type FelineId = keyof Felines;
-type Point = [number, number];
-
-/** Codes in a feline's grid. */
-export const GROUND = 0;
-export const RED = 1;
-export const CREAM = 2;
 
 export interface Drawn {
   /** Rows top first as worn, each its stitches left to right as seen from the outside. */
@@ -41,51 +41,6 @@ export interface Drawn {
   width: number;
   height: number;
 }
-
-/** Samples across a stitch and down a row, for its coverage. */
-const K = 8;
-
-/** Which spans of a horizontal line at `y` are inside these polygons, by the even-odd rule. */
-const crossings = (polys: Point[][], y: number): number[] => {
-  const xs: number[] = [];
-  for (const poly of polys) {
-    for (let i = 0; i < poly.length; i++) {
-      const [x1, y1] = poly[i];
-      const [x2, y2] = poly[(i + 1) % poly.length];
-      if ((y1 > y) !== (y2 > y)) xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
-    }
-  }
-  return xs.sort((a, b) => a - b);
-};
-
-const area = (poly: Point[]) => poly.reduce((s, [x, y], i) => s + x * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * y, 0) / 2;
-
-/** A convex polygon moved out by `d` along every edge (in, for a negative `d`), its corners mitred. */
-const offset = (poly: Point[], d: number): Point[] => {
-  const sign = area(poly) > 0 ? -1 : 1;
-  const lines = poly.map(([x1, y1], i) => {
-    const [x2, y2] = poly[(i + 1) % poly.length];
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
-    const [nx, ny] = [-uy * sign, ux * sign];
-    return { p: [x1 + nx * d, y1 + ny * d] as Point, u: [ux, uy] as Point };
-  });
-  return lines.map((l, i) => {
-    const m = lines[(i + lines.length - 1) % lines.length];
-    const det = m.u[0] * -l.u[1] - -l.u[0] * m.u[1];
-    const t = ((l.p[0] - m.p[0]) * -l.u[1] - -l.u[0] * (l.p[1] - m.p[1])) / det;
-    return [m.p[0] + m.u[0] * t, m.p[1] + m.u[1] * t];
-  });
-};
-
-/** 8-connected cells along a line between two points in stitch coordinates. */
-const cellsAlong = ([x1, y1]: Point, [x2, y2]: Point): Point[] => {
-  const [a, b, c, d] = [x1 - 0.5, y1 - 0.5, x2 - 0.5, y2 - 0.5];
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(c - a), Math.abs(d - b))));
-  const out: Point[] = [];
-  for (let i = 0; i <= n; i++) out.push([Math.round(a + ((c - a) * i) / n), Math.round(b + ((d - b) * i) / n)]);
-  return out;
-};
 
 /**
  * A claw's stitches: one a row along its steep arms, every stitch along its
@@ -142,14 +97,24 @@ const snapped = (claws: Point[][], axis: 0 | 1, key: number, pitch?: number): Po
   return claws.map((c) => c.map((pt) => (axis === 0 ? [a * pt[0] + b, pt[1]] : [pt[0], a * pt[1] + b]) as Point));
 };
 
-/** A feline `width` stitches wide, as stitches; or, `sizeOnly`, only how tall it is. */
-export const drawFeline = (id: FelineId, width: number, gauge: { stitches: number; rounds: number }, sizeOnly = false): Drawn => {
+/** How many rows a feline `width` stitches wide is. */
+const heightOf = (id: FelineId, width: number, gauge: Gauge) => {
+  const [x0, y0, x1, y1] = model[id].box;
+  const sy = ((width / (x1 - x0)) * gauge.rounds) / gauge.stitches;
+  return Math.round((y1 - y0) * sy);
+};
+
+/**
+ * A feline `width` stitches wide as the model draws it, sampled and its lines
+ * laid on the grid: with its hands' and its feet's claws as traced, or either
+ * left off (the red of the hand or foot under them as the outline has it).
+ */
+export const rasterFeline = (id: FelineId, width: number, gauge: Gauge, claws = { hands: true, feet: true }): Drawn => {
   const f = model[id];
-  const [x0, y0, x1, y1] = f.box;
+  const [x0, y0, x1] = f.box;
   const sx = width / (x1 - x0);
   const sy = (sx * gauge.rounds) / gauge.stitches;
-  const height = Math.round((y1 - y0) * sy);
-  if (sizeOnly) return { grid: [], width, height };
+  const height = heightOf(id, width, gauge);
   const W = width * K;
   const H = height * K;
   const samples = new Uint8Array(W * H);
@@ -190,11 +155,12 @@ export const drawFeline = (id: FelineId, width: number, gauge: { stitches: numbe
   const st = (p: number[]): Point => [(p[0] - x0) * sx, (p[1] - y0) * sy];
   const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < width && r < height;
   const claw: boolean[][] = grid.map((row) => row.map(() => false));
-  const mark = (cells: Point[]) => cells.forEach(([c, r]) => inside(c, r) && (claw[r][c] = true));
+  const mark = (cells: Cell[]) => cells.forEach(([c, r]) => inside(c, r) && (claw[r][c] = true));
 
   // Hands: the outermost chevron as placed, the rest the same, each a whole number of stitches further in - at least
   // three, so that they never run together - and as many of the four as the hand has room for at that.
-  f.hands.forEach((hand, h) => {
+  if (claws.hands)
+    f.hands.forEach((hand, h) => {
     const inward = h === 0 ? 1 : -1;
     const claws = snapped(hand.map((c) => c.map(st)), 0, 1).sort((a, b) => (a[1][0] - b[1][0]) * inward);
     const first = rowwise(claws[0]);
@@ -209,7 +175,8 @@ export const drawFeline = (id: FelineId, width: number, gauge: { stitches: numbe
 
   // Feet: each claw the outermost as placed, moved in - its steep arms two stitches a claw towards the back of the
   // foot, its level run two rows a claw up - so they nest a stitch of cream and one of red, as many as the foot has.
-  f.feet.forEach((foot) => {
+  if (claws.feet)
+    f.feet.forEach((foot) => {
     const claws = snapped(foot.map((c) => c.map(st)), 1, 2, 2);
     const [top, tip, corner, back] = claws[0];
     const inward = Math.sign(back[0] - tip[0]) || 1;
@@ -250,4 +217,36 @@ export const drawFeline = (id: FelineId, width: number, gauge: { stitches: numbe
   draw(teeth.map(([x], i) => [x, cy + (i % 2 ? 0.5 : -0.5)] as Point), f.teeth.yarn === "red" ? RED : GROUND);
 
   return { grid, width, height };
+};
+
+/**
+ * Feline drawings already made, by feline, size and gauge: the jumper's
+ * fitting tries a size more than once, and its two constructions the same
+ * sizes. The latest DRAWINGS kept.
+ */
+const drawn = new Map<string, Drawn>();
+const DRAWINGS = 64;
+
+/**
+ * A feline `width` stitches wide, as stitches - as the model draws it, then
+ * tidied; or, where it can't be tidied at a size, as the model draws it - or,
+ * `sizeOnly`, only how tall it is.
+ */
+export const drawFeline = (id: FelineId, width: number, gauge: Gauge, sizeOnly = false): Drawn => {
+  const height = heightOf(id, width, gauge);
+  if (sizeOnly) return { grid: [], width, height };
+  const key = `${id} ${width} ${gauge.stitches} ${gauge.rounds}`;
+  let found = drawn.get(key);
+  if (!found) {
+    let grid: number[][];
+    try {
+      grid = tidy(id, width, gauge, rasterFeline(id, width, gauge, { hands: tidying[id].tracedHands, feet: false }).grid).grid;
+    } catch (e) {
+      if (!(e instanceof CannotTidy)) throw e;
+      grid = rasterFeline(id, width, gauge).grid;
+    }
+    if (drawn.size >= DRAWINGS) drawn.delete(drawn.keys().next().value!);
+    drawn.set(key, (found = { grid, width, height }));
+  }
+  return { ...found, grid: found.grid.map((row) => [...row]) };
 };
