@@ -1,5 +1,5 @@
 import model from "./model.json";
-import { CREAM, type Cell, Cells, type FelineId, type Gauge, GROUND, type Point, RED, copy, mean, round, stitcher } from "./geometry";
+import { CREAM, CannotTidy, type Cell, Cells, type FelineId, type Gauge, GROUND, type Point, RED, copy, mean, round, stitcher } from "./geometry";
 
 /**
  * Pixel-art claws for the felines' hands and feet, drawn from glyphs
@@ -63,7 +63,7 @@ const redWidth = (bare: number[][], claws: Point[][]): number => {
     while (b < row.length - 1 && row[b + 1] === RED) b++;
     widths.push(b - a + 1);
   }
-  if (!widths.length) throw new Error("a hand with no red to put its claws on");
+  if (!widths.length) throw new CannotTidy("a hand with no red to put its claws on");
   widths.sort((a, b) => a - b);
   return widths[Math.floor(widths.length / 2)];
 };
@@ -233,7 +233,7 @@ const endGaps = (g: number[][], group: Claw[]): Cell[] => {
   const r = top - 1;
   const out: Cell[] = [];
   for (let c = Math.min(...tops) - 1; c <= Math.max(...tops) + 1; c++)
-    if (!rim.has(c, r) && g[r][c] === RED && r > 0 && g[r - 1][c] === GROUND) out.push([c, r]);
+    if (r > 0 && c >= 0 && c < g[0].length && !rim.has(c, r) && g[r][c] === RED && g[r - 1][c] === GROUND) out.push([c, r]);
   return out;
 };
 

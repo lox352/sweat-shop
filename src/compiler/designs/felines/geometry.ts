@@ -179,6 +179,9 @@ export const coverage = (poly: Point[], cells: Cell[]): Map<number, number> => {
   return out;
 };
 
+/** Thrown where a feline can't be tidied at a size - too small for its whiskers to stand clear, say - so it is drawn as traced there instead. */
+export class CannotTidy extends Error {}
+
 /** A copy of a grid, to change. */
 export const copy = (grid: number[][]): number[][] => grid.map((row) => [...row]);
 

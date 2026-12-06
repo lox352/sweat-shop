@@ -1,5 +1,5 @@
 import model from "./model.json";
-import { CREAM, type Cell, type FelineId, type Gauge, GROUND, K, type Point, RED, cellsAlong, crossings, offset } from "./geometry";
+import { CREAM, CannotTidy, type Cell, type FelineId, type Gauge, GROUND, K, type Point, RED, cellsAlong, crossings, offset } from "./geometry";
 import { tidy, tidying } from "./tidy";
 
 export { CREAM, GROUND, RED, type FelineId, type Felines } from "./geometry";
@@ -241,7 +241,8 @@ export const drawFeline = (id: FelineId, width: number, gauge: Gauge, sizeOnly =
     let grid: number[][];
     try {
       grid = tidy(id, width, gauge, rasterFeline(id, width, gauge, { hands: tidying[id].tracedHands, feet: false }).grid).grid;
-    } catch {
+    } catch (e) {
+      if (!(e instanceof CannotTidy)) throw e;
       grid = rasterFeline(id, width, gauge).grid;
     }
     if (drawn.size >= DRAWINGS) drawn.delete(drawn.keys().next().value!);

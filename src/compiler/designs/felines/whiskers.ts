@@ -1,5 +1,5 @@
 import model from "./model.json";
-import { type Cell, Cells, type FelineId, type Gauge, GROUND, type Point, RED, cellsAlong, copy, coverage, maskOf, put, round, stitcher } from "./geometry";
+import { CannotTidy, type Cell, Cells, type FelineId, type Gauge, GROUND, type Point, RED, cellsAlong, copy, coverage, maskOf, put, round, stitcher } from "./geometry";
 
 /**
  * The back feline's whiskers as pixel art: one stitch wide, stepping out a
@@ -101,11 +101,12 @@ const spacings = (spacing: number) => {
 };
 
 /**
- * The whiskers, the same either side: the two sides' model whiskers averaged
- * into one set. The three spacings nearest the model's are tried, and the
- * placement nearest the model's that is clean on both sides is taken.
+ * The whiskers' placements, the same either side: the two sides' model
+ * whiskers averaged into one set. For each spacing, nearest the model's
+ * first, the placement nearest the model's that `ok` passes, if any, and how
+ * far it is from the model's.
  */
-const planMirrored = (id: FelineId, width: number, gauge: Gauge, mid: number, body: Cells, topRow: number, spacing = 5): Whisker[] => {
+function* placements(id: FelineId, width: number, gauge: Gauge, mid: number, ok: (ws: Whisker[]) => boolean, spacing = 5): Generator<{ err: number; ws: Whisker[] } | undefined> {
   const m = measure(id, width, gauge, mid);
   const n = Math.min(m.get(-1)!.length, m.get(1)!.length);
   const sides = [-1, 1].map((s) => m.get(s)!.slice(0, n).map((w) => ({ q: 2 * w.tip[0] - w.tip[1] + 0.5, y: w.tip[1] })));
@@ -115,28 +116,43 @@ const planMirrored = (id: FelineId, width: number, gauge: Gauge, mid: number, bo
   const yc = sides.flat().reduce((s, w) => s + w.y, 0) / (2 * n);
   const qc = sides.flat().reduce((s, w) => s + w.q, 0) / (2 * n);
   const off = ([T, Q]: [number, number]) => Math.abs(T - Tm) + Math.abs(Q - Qm);
-  const pairs = spacings(spacing)
-    .sort((a, b) => off(a) - off(b) || a[1] - b[1])
-    .slice(0, 3);
-  let best: { err: number; ws: Whisker[] } | undefined;
-  for (const [T, Q] of pairs) {
-    const dev = off([T, Q]);
+  for (const [T, Q] of spacings(spacing).sort((a, b) => off(a) - off(b) || a[1] - b[1])) {
     const cands: [number, number, number][] = [];
     for (let t = Math.floor(yc - T * k) - 3; t < Math.floor(yc - T * k) + 4; t++)
       for (let q = round(qc + Q * k) - 4; q < round(qc + Q * k) + 5; q++)
         if ((q + t) % 2 === 0) cands.push([Math.abs(t + 0.5 - (yc - T * k)) + Math.abs(q - (qc + Q * k)) / 2, t, q]);
     cands.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-    for (const [err, t0, q0] of cands) {
-      const ws = Array.from({ length: n }, (_, i) => ({ q: q0 - Q * i, t: t0 + T * i }));
-      if ([-1, 1].every((s) => clean(runs(s, mid, ws, body), body, topRow))) {
-        if (!best || dev + err < best.err) best = { err: dev + err, ws };
-        break;
-      }
-    }
+    const found = cands.map(([err, t0, q0]) => ({ err: off([T, Q]) + err, ws: Array.from({ length: n }, (_, i) => ({ q: q0 - Q * i, t: t0 + T * i })) })).find((p) => ok(p.ws));
+    yield found;
   }
-  if (!best) throw new Error(`no clean whiskers at width ${width}`);
+}
+
+/**
+ * The whiskers, the same either side: of the three spacings nearest the
+ * model's, the placement nearest the model's that is clean on both sides;
+ * where none of the three has one, the next nearest spacing's that does.
+ */
+const planMirrored = (id: FelineId, width: number, gauge: Gauge, mid: number, body: Cells, topRow: number): Whisker[] => {
+  let best: { err: number; ws: Whisker[] } | undefined;
+  let tried = 0;
+  for (const p of placements(id, width, gauge, mid, (ws) => [-1, 1].every((s) => clean(runs(s, mid, ws, body), body, topRow)))) {
+    if (tried++ >= 3 && best) break;
+    if (p && (!best || p.err < best.err)) best = p;
+  }
+  if (!best) throw new CannotTidy(`no clean whiskers at width ${width}`);
   return best.ws;
 };
+
+/**
+ * The placements clean on the left, and on the right but for where its top
+ * whisker meets the head - which the ear's joining it decides - nearest the
+ * model's first: for where no placement is clean on both sides as the head is.
+ */
+const plansJoined = (id: FelineId, width: number, gauge: Gauge, mid: number, body: Cells, topRow: number): Whisker[][] =>
+  [...placements(id, width, gauge, mid, (ws) => clean(runs(-1, mid, ws, body), body, topRow) && clean(runs(1, mid, ws, body).slice(1), body, topRow))]
+    .filter((p) => p !== undefined)
+    .sort((a, b) => a.err - b.err)
+    .map((p) => p.ws);
 
 /** The head's side as if the traced whisker roots were not in its outline (changes `g` and `body`). */
 const cheeksWithoutWedges = (id: FelineId, width: number, gauge: Gauge, g: number[][], body: Cells) => {
@@ -218,34 +234,38 @@ const rightEdge = (g: number[][], mid: number, r: number): number => {
   return k;
 };
 
-/** The right ear's outer edge as the line it steps along, over the `rows` rows above the whiskers' (the ear and the band below it), nearest in the lowest of them. */
-const earLine = (g: number[][], mid: number, top: number, rows = 6): number => {
-  const rs = Array.from({ length: rows }, (_, i) => top - rows + i);
+/** The right ear's lowest row: the first above the band under it, the head solid from the middle out. Its lowest two are its foot. */
+const earBase = (g: number[][], mid: number, top: number): number => {
+  let r = top - 1;
+  while (r > 0 && g[r][mid + 1] !== GROUND) r--;
+  return r;
+};
+
+/**
+ * The line the right ear's own outer edge steps along, measured on the ear
+ * itself - the band under it can reach further, and hide where the ear is:
+ * over the four rows above its foot, which flares out into the band, the
+ * outermost line it fits as well as any.
+ */
+const earLine = (g: number[][], mid: number, base: number): number => {
+  let rs = [2, 3, 4, 5].map((i) => base - i).filter((r) => r >= 0);
+  if (rs.length < 2) rs = [0, 1, 2, 3].map((i) => base - i).filter((r) => r >= 0);
   const e = rs.map((r) => rightEdge(g, mid, r));
+  const cost = (q: number) => rs.reduce((s, r, i) => s + Math.abs(e[i] - out(q, r)), 0);
   const qs = rs.map((r, i) => 2 * e[i] - r);
-  const cost = (q: number) => rs.reduce((s, r, i) => s + (1 + i) * Math.abs(e[i] - out(q, r)), 0);
-  let best = Math.min(...qs) - 3;
-  for (let q = best + 1; q <= Math.max(...qs) + 3; q++) if (cost(q) < cost(best) || (cost(q) === cost(best) && q > best)) best = q;
+  let best = Math.min(...qs) - 2;
+  for (let q = best + 1; q <= Math.max(...qs) + 2; q++) if (cost(q) <= cost(best)) best = q;
   return best;
 };
 
-/** The right ear moved out n stitches whole, up from the band to its tip (its border as thick as before), and the band below it filled out as far. */
-const earShift = (g: number[][], body: Cells, mid: number, n: number, top: number) => {
+/** The right ear moved out n stitches whole, from its base up to its tip, its border as thick as before. */
+const earShift = (g: number[][], body: Cells, mid: number, n: number, base: number) => {
   const W = g[0].length;
-  let ear = false;
-  for (let r = top - 1; r >= 0; r--) {
-    let k = 1;
-    while (mid + k < W && g[r][mid + k] === GROUND) k++;
-    if (mid + k >= W) break;
-    const [s, e] = [k, rightEdge(g, mid, r)];
-    if (s === 1 && !ear) {
-      for (let j = e + 1; j <= e + n; j++) {
-        put(g, mid + j, r, RED);
-        body.add([mid + j, r]);
-      }
-      continue;
-    }
-    ear = true;
+  for (let r = base; r >= 0; r--) {
+    let s = 1;
+    while (mid + s < W && g[r][mid + s] === GROUND) s++;
+    if (mid + s >= W) break;
+    const e = rightEdge(g, mid, r);
     const row = [...g[r]];
     for (let j = s; j <= e; j++) {
       put(g, mid + j, r, GROUND);
@@ -258,16 +278,27 @@ const earShift = (g: number[][], body: Cells, mid: number, n: number, top: numbe
   }
 };
 
-/** The right ear's outer edge moved out from its line qEar onto the line q, up from the band: every row whose edge is on the ear's line filled out to the new one. */
-const earOut = (g: number[][], body: Cells, mid: number, qEar: number, q: number, top: number) => {
-  for (let r = top - 1; r >= 0; r--) {
-    const e = rightEdge(g, mid, r);
-    const o = out(q, r);
-    if (e === o) continue;
-    if (e !== out(qEar, r)) {
-      if (r < top - 2) break;
-      continue;
+/** The right ear's outer edge, from its lowest row up `rows` rows, taken in to the line q where it is beyond it. */
+const earIn = (g: number[][], body: Cells, mid: number, q: number, base: number, rows = 6) => {
+  for (let r = base; r > base - rows && r >= 0; r--)
+    for (let k = out(q, r) + 1; k <= rightEdge(g, mid, r); k++) {
+      body.delete(mid + k, r);
+      if (g[r][mid + k] === RED) g[r][mid + k] = GROUND;
     }
+};
+
+/**
+ * The right ear's outer edge filled out to the line q: its foot's two rows,
+ * where it meets the band, where up to two stitches short of it; above, each
+ * row a stitch short, up to the first row further in, where its tip rounds
+ * off.
+ */
+const earOut = (g: number[][], body: Cells, mid: number, q: number, base: number) => {
+  for (let r = base; r >= 0; r--) {
+    const [e, o] = [rightEdge(g, mid, r), out(q, r)];
+    const foot = r > base - 2;
+    if (e >= o || (foot && e < o - 2)) continue;
+    if (!foot && e < o - 1) return;
     for (let k = e + 1; k <= o; k++) {
       put(g, mid + k, r, RED);
       body.add([mid + k, r]);
@@ -275,15 +306,23 @@ const earOut = (g: number[][], body: Cells, mid: number, qEar: number, q: number
   }
 };
 
-/** The band under the right ear, where it falls short of the line q, filled out to it. */
+/**
+ * The band under the right ear - the head solid from the middle out, above
+ * the whiskers' top row and on down through it - where it falls short of the
+ * line q, filled out to it: all but its last row, where the top whisker
+ * leaves the head, a stitch of the ground between them.
+ */
 const bandOut = (g: number[][], body: Cells, mid: number, q: number, top: number) => {
-  for (let r = top - 1; r >= 0; r--) {
-    if (g[r][mid + 1] === GROUND) break;
+  const fill = (r: number) => {
     for (let k = rightEdge(g, mid, r) + 1; k <= out(q, r); k++) {
       put(g, mid + k, r, RED);
       body.add([mid + k, r]);
     }
-  }
+  };
+  for (let r = top - 1; r >= 0 && g[r][mid + 1] !== GROUND; r--) fill(r);
+  let last = top - 1;
+  while (last + 1 < g.length && g[last + 1][mid + 1] !== GROUND) last++;
+  for (let r = top; r < last; r++) fill(r);
 };
 
 /** The head's right side kept within the line q from row r0 down, until the line leaves the head: stitches beyond it taken off, so the ear runs straight on into the top whisker. */
@@ -299,16 +338,6 @@ const followEar = (g: number[][], body: Cells, mid: number, q: number, r0: numbe
   }
 };
 
-/**
- * The back feline's head beside its face, and its whiskers, as pixel art: the
- * model's whiskers taken off, the head's sides the same either side of the
- * face's middle through the rows the whiskers grow from, and the whiskers
- * drawn again, alike and evenly spaced. On the right the ear's outer edge
- * and the top whisker are one line: whichever is further in is moved out onto
- * the other's - the whisker, its tip kept as near its row as a whole step
- * allows; or the ear, whole stitches by moving it, a half by filling out
- * every other row.
- */
 /** The back feline with its whiskers drawn again, and where they are, to check them by. */
 export interface Whiskered {
   grid: number[][];
@@ -321,6 +350,17 @@ export interface Whiskered {
   right: Cell[][];
 }
 
+/**
+ * The back feline's head beside its face, and its whiskers, as pixel art: the
+ * model's whiskers taken off, the head's sides the same either side of the
+ * face's middle through the rows the whiskers grow from, and the whiskers
+ * drawn again, alike and evenly spaced. On the right the ear's outer edge
+ * runs straight on into the top whisker: of the ear's own line and the
+ * whisker's, whichever is further in is moved out onto the other's - the
+ * whisker, its tip kept as near its row as a whole step allows; or the ear,
+ * whole stitches by moving it and the rest by filling its edge out - the band
+ * between them filled out to the line too, and the head beyond it taken in.
+ */
 export const tidyWhiskers = (id: FelineId, width: number, gauge: Gauge, grid: number[][], mid: number, face: Cells): Whiskered => {
   const g = copy(grid);
   const [H, W] = [g.length, g[0].length];
@@ -330,26 +370,42 @@ export const tidyWhiskers = (id: FelineId, width: number, gauge: Gauge, grid: nu
   const m = measure(id, width, gauge, mid);
   const top = Math.floor(Math.min(...[...m.values()].flat().map((w) => w.root[1])));
   const bottom = Math.max(...[...face].map(([, r]) => r));
-  if (top < 6) throw new Error(`no room for the ears above the whiskers at width ${width}`);
-  const qEar = earLine(g, mid, top);
+  if (top < 6) throw new CannotTidy(`no room for the ears above the whiskers at width ${width}`);
+  const base = earBase(g, mid, top);
+  const qEar = earLine(g, mid, base);
   mirrorCheeks(id, width, gauge, g, body, mid, [top, bottom], face);
-  const ws = planMirrored(id, width, gauge, mid, body, top - 1);
-  const right = ws.map((w) => ({ ...w }));
-  let line: number;
-  if (qEar > ws[0].q) {
-    const t = ws[0].t;
-    right[0] = { q: qEar, t: (qEar + t) % 2 === 0 ? t : t + 1 };
-    line = qEar;
-  } else {
-    line = ws[0].q;
+  // The ear and the top whisker joined on the line `line`: the whisker moved out onto it where the ear's is further out -
+  // or, where the whisker isn't clean there, the ear's lower rows taken in to the whisker's.
+  const joined = (ws: Whisker[], line: number) => {
+    const [gj, bj] = [copy(g), new Cells(body)];
+    const right = ws.map((w) => ({ ...w }));
+    if (line > ws[0].q) right[0] = { q: line, t: (line + ws[0].t) % 2 === 0 ? ws[0].t : ws[0].t + 1 };
     const n = Math.floor((line - qEar) / 2);
-    if (n) earShift(g, body, mid, n, top);
-    if ((line - qEar) % 2) earOut(g, body, mid, qEar + 2 * n, line, top);
+    if (n > 0) earShift(gj, bj, mid, n, base);
+    earIn(gj, bj, mid, line, base);
+    earOut(gj, bj, mid, line, base);
+    bandOut(gj, bj, mid, line, top);
+    followEar(gj, bj, mid, line, top - 2, bottom);
+    return clean(runs(1, mid, right, bj), bj, top - 6) ? { gj, bj, ws, right, line } : undefined;
+  };
+  const join = (ws: Whisker[]) => {
+    for (const line of qEar > ws[0].q ? [qEar, ws[0].q] : [ws[0].q]) {
+      const j = joined(ws, line);
+      if (j) return j;
+    }
+  };
+  let found: ReturnType<typeof join>;
+  try {
+    found = join(planMirrored(id, width, gauge, mid, body, top - 1));
+  } catch (e) {
+    if (!(e instanceof CannotTidy)) throw e;
   }
-  bandOut(g, body, mid, line, top);
-  followEar(g, body, mid, line, top - 2, bottom);
-  if (!clean(runs(1, mid, right, body), body, top - 6)) throw new Error(`the right whiskers are not clean at width ${width}`);
-  const drawn = { left: runs(-1, mid, ws, body), right: runs(1, mid, right, body) };
-  for (const run of [...drawn.left, ...drawn.right]) for (const [c, r] of run) put(g, c, r, RED);
-  return { grid: g, top, line, ...drawn };
+  // Where no placement is clean as the head is, or the nearest won't join the ear cleanly, the nearest that will - its right
+  // top whisker meeting the head where the ear's joining it puts the head.
+  if (!found) for (const ws of plansJoined(id, width, gauge, mid, body, top - 1)) if ((found = join(ws))) break;
+  if (!found) throw new CannotTidy(`no clean whiskers at width ${width}`);
+  const { gj: g2, bj: body2, ws, right, line } = found;
+  const drawn = { left: runs(-1, mid, ws, body2), right: runs(1, mid, right, body2) };
+  for (const run of [...drawn.left, ...drawn.right]) for (const [c, r] of run) put(g2, c, r, RED);
+  return { grid: g2, top, line, ...drawn };
 };

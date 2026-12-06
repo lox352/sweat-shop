@@ -1,5 +1,5 @@
 import model from "./model.json";
-import { CREAM, type Cell, Cells, type FelineId, type Gauge, GROUND, K, type Point, RED, copy, nearestLike, odd, offset, put, round, stitcher } from "./geometry";
+import { CREAM, CannotTidy, type Cell, Cells, type FelineId, type Gauge, GROUND, K, type Point, RED, copy, nearestLike, odd, offset, put, round, stitcher } from "./geometry";
 
 /**
  * A feline's face drawn again as pixel art, on the model's places: the face's
@@ -123,10 +123,11 @@ export const faceCells = (id: FelineId, width: number, gauge: Gauge, mid: number
 
 /**
  * The face drawn again. The front feline's eyes are rings two stitches
- * thick round a small middle of the ground and its mouth wider along its top,
- * as on the cloth; the back one's eyes' rings are as thick as its model's,
- * with `pupils` their middles red, and its mouth a band, its corners just
- * rounded.
+ * thick (three, once an eye is nine stitches wide) round a small middle of
+ * the ground, and its mouth wider along its top, as on the cloth; the back
+ * one's eyes' rings are as thick as its model's, with `pupils` their middles
+ * red, and its mouth a band, its corners just rounded. An eye is as many
+ * rows taller than it is stitches wide as its model's is at the gauge.
  */
 export const idealise = (id: FelineId, width: number, gauge: Gauge, grid: number[][], mid: number, face: FaceCells, pupils: boolean): number[][] => {
   const m = measure(id, width, gauge);
@@ -148,13 +149,18 @@ export const idealise = (id: FelineId, width: number, gauge: Gauge, grid: number
   const ratio = [e1, e2].reduce((s, e) => s + ((e.inn[2] - e.inn[0]) / (e.out[2] - e.out[0]) + (e.inn[3] - e.inn[1]) / (e.out[3] - e.out[1])), 0) / 4;
   const W = round(ow);
   const Wi = id === "left" ? Math.max(2 - (W % 2), W - (W >= 9 ? 6 : 4)) : Math.min(W - 2, nearestLike(ratio * W, W));
-  const eye = ring(W, W, Wi, Wi);
-  const full = hexagon(W, W);
+  if (W < 1 || Wi >= W) throw new CannotTidy(`no room for the eyes' rings at width ${width}`);
+  // As many rows taller than it is stitches wide as the model's eyes are at this gauge: as tall as wide at the patterns' own.
+  const taller = round([e1, e2].reduce((s, e) => s + (e.out[3] - e.out[1]) - (e.out[2] - e.out[0]), 0) / 2);
+  const H = Math.max(3, W + taller);
+  const Hi = Wi > 0 ? Math.max(2 - (H % 2), Wi + (H - W)) : 0;
+  const eye = ring(W, H, Wi, Hi);
+  const full = hexagon(W, H);
   const sep = e2.cx - e1.cx;
   const a = round(mid + 0.5 - sep / 2 - W / 2);
-  const top = round((e1.cy + e2.cy) / 2 - W / 2);
+  const top = round((e1.cy + e2.cy) / 2 - H / 2);
   for (const left of [a, 2 * mid - (a + W - 1)])
-    for (let r = 0; r < W; r++)
+    for (let r = 0; r < H; r++)
       for (let c = 0; c < W; c++) {
         if (eye[r][c]) put(g, left + c, top + r, CREAM);
         else if (full[r][c] && pupils) put(g, left + c, top + r, RED);

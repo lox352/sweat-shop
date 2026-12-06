@@ -1,6 +1,6 @@
 import { drawFeet, drawHands, paint, tops } from "./claws";
 import { faceCells, idealise, middleOf } from "./face";
-import type { FelineId, Gauge } from "./geometry";
+import { CannotTidy, type FelineId, type Gauge } from "./geometry";
 import { type Whiskered, tidyWhiskers } from "./whiskers";
 
 /**
@@ -20,7 +20,7 @@ export interface Tidied {
   grid: number[][];
   /** The face's middle column. */
   mid: number;
-  /** The whiskers drawn again, where they are. */
+  /** The whiskers drawn again, where they are: none where they are left as traced. */
   whiskers?: Omit<Whiskered, "grid">;
 }
 
@@ -35,7 +35,13 @@ export const tidy = (id: FelineId, width: number, gauge: Gauge, drawn: number[][
   const face = faceCells(id, width, gauge, mid);
   let g = idealise(id, width, gauge, drawn, mid, face, how.pupils);
   let whiskers: Tidied["whiskers"];
-  if (how.whiskers) ({ grid: g, ...whiskers } = tidyWhiskers(id, width, gauge, g, mid, face.cells));
+  if (how.whiskers)
+    try {
+      ({ grid: g, ...whiskers } = tidyWhiskers(id, width, gauge, g, mid, face.cells));
+    } catch (e) {
+      // Too small for its whiskers to stand clear: they are left as traced, and the rest tidied all the same.
+      if (!(e instanceof CannotTidy)) throw e;
+    }
   const feet = drawFeet(id, width, gauge);
   if (how.tracedHands) return { grid: tops(paint(g, feet.flat()), feet), mid, whiskers };
   const { claws, n } = drawHands(id, width, gauge, drawn);
