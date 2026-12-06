@@ -871,12 +871,19 @@ export const knit = (size: Measured, construction: Construction, prefix: string,
 };
 
 /**
- * A round of the hem band, `n` stitches: the creatures nose to tail as on
- * the tunic - as many as go round with hemGap stitches of red at least
- * between each and the next - spread evenly, one of them under the middle
- * of the front; and under them the band's two gold lines.
+ * A round of the hem band, `n` stitches from the beginning of the round at
+ * the middle of the back: the creatures nose to tail as on the tunic - as
+ * many as go round with hemGap stitches of red at least between each and the
+ * next - spread evenly, one of them under the middle of the front, a stitch
+ * ahead of it; and under them the band's two gold lines.
+ *
+ * A stitch ahead, towards their heads, for the beginning of the round, where
+ * each round steps up onto the next. Where the creatures are an even number,
+ * one of them is over it, and it runs down the back of that one's upper
+ * front foot, between the foot and the red behind it, not a stitch into the
+ * foot; where they are odd, it falls between two of them.
  */
-const hemRow = (r: number, n: number, frontMiddle: number): string[] => {
+export const hemRow = (r: number, n: number, frontMiddle: number): string[] => {
   const line = hemBand[r];
   const out: string[] = Array(n).fill(MOTIF_SLOT[line.ground]);
   if (line.creature === undefined) return out;
@@ -884,7 +891,7 @@ const hemRow = (r: number, n: number, frontMiddle: number): string[] => {
   const w = row.length;
   const creatures = Math.floor(n / (w + hemGap));
   for (let k = 0; k < creatures; k++) {
-    const start = Math.round(frontMiddle - w / 2 + (k * n) / creatures);
+    const start = Math.round(frontMiddle - w / 2 + (k * n) / creatures) - 1;
     for (let x = 0; x < w; x++) out[(((start + x) % n) + n) % n] = MOTIF_SLOT[row[x]];
   }
   return out;

@@ -695,7 +695,11 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   leaves the felines at least 72% of the width they would have without it -
   in every size, as it turns out - its creatures nose to tail as on the tunic,
   two stitches of red or more between each and the next, one under the middle
-  of the front. A picture is knitted top first from the
+  of the front, a stitch ahead of it: where the creatures are an even number,
+  one of them is over the beginning of the round, and a stitch ahead the
+  round begins at the back of its upper front foot, so that the step from
+  round to round runs down between the foot and the red behind it, not a
+  stitch into the foot. A picture is knitted top first from the
   neck down, and each round runs left to right as the jumper is seen from the
   outside, from the middle of the back: so the back's left half ends each
   round and its right half begins it. A round is a turn of a helix, each
