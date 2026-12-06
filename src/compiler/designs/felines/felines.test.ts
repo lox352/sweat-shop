@@ -201,9 +201,9 @@ describe("the felines, tidied as pixel art", () => {
   it("tidies the back one's whiskers where the head is narrower on the right above them than on the left", () => {
     // Mirrored, the right top whisker misses the head going up; joined to the ear, it meets it.
     const g = { stitches: 2.8, rounds: 3 };
-    const { whiskers } = tidied("right", 106, g);
+    const { grid, whiskers } = tidied("right", 106, g);
     expect(whiskers).toBeDefined();
-    expect(drawFeline("right", 106, g).grid).toEqual(tidied("right", 106, g).grid);
+    expect(drawFeline("right", 106, g).grid).toEqual(grid);
   });
 
   it("draws the back one's whiskers alike either side, each clear of the head but where it grows from it", () => {

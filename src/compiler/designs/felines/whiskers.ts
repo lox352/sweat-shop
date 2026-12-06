@@ -248,8 +248,11 @@ const earBase = (g: number[][], mid: number, top: number): number => {
  * outermost line it fits as well as any.
  */
 const earLine = (g: number[][], mid: number, base: number): number => {
-  let rs = [2, 3, 4, 5].map((i) => base - i).filter((r) => r >= 0);
-  if (rs.length < 2) rs = [0, 1, 2, 3].map((i) => base - i).filter((r) => r >= 0);
+  // The ear's rows: clear of the middle, with a stitch on the right.
+  const ear = (r: number) => r >= 0 && g[r][mid + 1] === GROUND && mid + rightEdge(g, mid, r) < g[0].length;
+  let rs = [2, 3, 4, 5].map((i) => base - i).filter(ear);
+  if (rs.length < 2) rs = [0, 1, 2, 3].map((i) => base - i).filter(ear);
+  if (!rs.length) throw new CannotTidy("no right ear above the whiskers to join the top one to");
   const e = rs.map((r) => rightEdge(g, mid, r));
   const cost = (q: number) => rs.reduce((s, r, i) => s + Math.abs(e[i] - out(q, r)), 0);
   const qs = rs.map((r, i) => 2 * e[i] - r);
@@ -280,11 +283,14 @@ const earShift = (g: number[][], body: Cells, mid: number, n: number, base: numb
 
 /** The right ear's outer edge, from its lowest row up `rows` rows, taken in to the line q where it is beyond it. */
 const earIn = (g: number[][], body: Cells, mid: number, q: number, base: number, rows = 6) => {
-  for (let r = base; r > base - rows && r >= 0; r--)
-    for (let k = out(q, r) + 1; k <= rightEdge(g, mid, r); k++) {
+  for (let r = base; r > base - rows && r >= 0; r--) {
+    // Measured once: taking a stitch off moves the edge.
+    const e = Math.min(rightEdge(g, mid, r), g[0].length - 1 - mid);
+    for (let k = out(q, r) + 1; k <= e; k++) {
       body.delete(mid + k, r);
       if (g[r][mid + k] === RED) g[r][mid + k] = GROUND;
     }
+  }
 };
 
 /**
