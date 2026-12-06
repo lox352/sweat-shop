@@ -144,9 +144,10 @@ const planMirrored = (id: FelineId, width: number, gauge: Gauge, mid: number, bo
 };
 
 /**
- * The placements clean on the left, and on the right but for where its top
- * whisker meets the head - which the ear's joining it decides - nearest the
- * model's first: for where no placement is clean on both sides as the head is.
+ * For each spacing, the placement nearest the model's that is clean on the
+ * left, and on the right but for where its top whisker meets the head - which
+ * the ear's joining it decides - the nearest of them first: for where no
+ * placement is clean on both sides as the head is.
  */
 const plansJoined = (id: FelineId, width: number, gauge: Gauge, mid: number, body: Cells, topRow: number): Whisker[][] =>
   [...placements(id, width, gauge, mid, (ws) => clean(runs(-1, mid, ws, body), body, topRow) && clean(runs(1, mid, ws, body).slice(1), body, topRow))]
@@ -331,12 +332,21 @@ const bandOut = (g: number[][], body: Cells, mid: number, q: number, top: number
   for (let r = top; r < last; r++) fill(r);
 };
 
-/** The head's right side kept within the line q from row r0 down, until the line leaves the head: stitches beyond it taken off, so the ear runs straight on into the top whisker. */
+/**
+ * The head's right side kept within the line q from row r0 down, until the
+ * line leaves the head: stitches beyond it taken off, so the ear runs
+ * straight on into the top whisker. Below the band, where the face's hole is
+ * at the middle, the head's first run out from it is the cheek, trimmed to
+ * the line - never taken off whole, where the line is in the hole.
+ */
 const followEar = (g: number[][], body: Cells, mid: number, q: number, r0: number, r1: number) => {
   for (let r = r0; r <= r1; r++) {
     const o = out(q, r);
     const e = rightEdge(g, mid, r);
     if (e < o) return;
+    let s = 1;
+    while (g[r][mid + s] === GROUND) s++;
+    if (o < s) return;
     for (let k = o + 1; k <= e; k++) {
       body.delete(mid + k, r);
       if (g[r][mid + k] === RED) g[r][mid + k] = GROUND;
@@ -381,7 +391,8 @@ export const tidyWhiskers = (id: FelineId, width: number, gauge: Gauge, grid: nu
   const qEar = earLine(g, mid, base);
   mirrorCheeks(id, width, gauge, g, body, mid, [top, bottom], face);
   // The ear and the top whisker joined on the line `line`: the whisker moved out onto it where the ear's is further out -
-  // or, where the whisker isn't clean there, the ear's lower rows taken in to the whisker's.
+  // or, where the whisker isn't clean there, the ear's lower rows taken in to the whisker's, a stitch at most: further in,
+  // the band under them and the ear above would stand out past it.
   const joined = (ws: Whisker[], line: number) => {
     const [gj, bj] = [copy(g), new Cells(body)];
     const right = ws.map((w) => ({ ...w }));
@@ -395,7 +406,7 @@ export const tidyWhiskers = (id: FelineId, width: number, gauge: Gauge, grid: nu
     return clean(runs(1, mid, right, bj), bj, top - 6) ? { gj, bj, ws, right, line } : undefined;
   };
   const join = (ws: Whisker[]) => {
-    for (const line of qEar > ws[0].q ? [qEar, ws[0].q] : [ws[0].q]) {
+    for (const line of qEar > ws[0].q ? (qEar - ws[0].q <= 2 ? [qEar, ws[0].q] : [qEar]) : [ws[0].q]) {
       const j = joined(ws, line);
       if (j) return j;
     }

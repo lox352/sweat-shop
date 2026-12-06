@@ -179,7 +179,7 @@ export const coverage = (poly: Point[], cells: Cell[]): Map<number, number> => {
   return out;
 };
 
-/** Thrown where a feline can't be tidied at a size - too small for its whiskers to stand clear, say - so it is drawn as traced there instead. */
+/** Thrown where a feline, or a part of it, can't be tidied at a size: where the back one's whiskers can't stand clear they are left as traced, and the rest tidied (see tidy); where there is no room for a feline's eyes' rings, it is drawn as traced (see drawFeline). */
 export class CannotTidy extends Error {}
 
 /** A copy of a grid, to change. */

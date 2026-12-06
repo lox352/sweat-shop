@@ -18,13 +18,25 @@ const hexagon = (W: number, H: number, T = W / 2): number[][] =>
     return Array.from({ length: W }, (_, c) => (Math.abs(c + 0.5 - W / 2) <= hw + EPS ? 1 : 0));
   });
 
-/** A hexagon's ring: one W x H, less one Wi x Hi in the middle of it. */
+/**
+ * A hexagon's ring: one W x H, less one Wi x Hi in the middle of it - but
+ * for a stitch of it always between the middle and what is round it, where
+ * an eye many rows taller than it is wide brings the middle's ends to its
+ * edge.
+ */
 const ring = (W: number, H: number, Wi: number, Hi: number): number[][] => {
   const o = hexagon(W, H);
   if (Wi <= 0 || Hi <= 0) return o;
+  const full = hexagon(W, H);
+  const within = (r: number, c: number) => full[r]?.[c] === 1;
   const hole = hexagon(Wi, Hi);
   const [dx, dy] = [Math.floor((W - Wi) / 2), Math.floor((H - Hi) / 2)];
-  hole.forEach((row, r) => row.forEach((v, c) => v && (o[r + dy][c + dx] = 0)));
+  hole.forEach((row, r) =>
+    row.forEach((v, c) => {
+      const [R, C] = [r + dy, c + dx];
+      if (v && within(R - 1, C) && within(R + 1, C) && within(R, C - 1) && within(R, C + 1)) o[R][C] = 0;
+    }),
+  );
   return o;
 };
 
@@ -144,12 +156,13 @@ export const idealise = (id: FelineId, width: number, gauge: Gauge, grid: number
     for (let r = Math.floor(by0) - 1; r < Math.floor(by1) + 2; r++)
       for (let c = Math.floor(bx0) - 1; c < Math.floor(bx1) + 2; c++) if (face.cells.has(c, r)) put(g, c, r, GROUND);
 
-  // Eyes.
-  const ow = [e1, e2].reduce((s, e) => s + (e.out[2] - e.out[0] + e.out[3] - e.out[1]) / 2, 0) / 2;
+  // Eyes: as wide as the model's.
+  const ow = [e1, e2].reduce((s, e) => s + (e.out[2] - e.out[0]), 0) / 2;
   const ratio = [e1, e2].reduce((s, e) => s + ((e.inn[2] - e.inn[0]) / (e.out[2] - e.out[0]) + (e.inn[3] - e.inn[1]) / (e.out[3] - e.out[1])), 0) / 4;
   const W = round(ow);
   const Wi = id === "left" ? Math.max(2 - (W % 2), W - (W >= 9 ? 6 : 4)) : Math.min(W - 2, nearestLike(ratio * W, W));
-  if (W < 1 || Wi >= W) throw new CannotTidy(`no room for the eyes' rings at width ${width}`);
+  // A ring round a middle - the front one's of the ground, the back one's a red pupil - or none.
+  if (W < 1 || Wi < 1 || Wi >= W) throw new CannotTidy(`no room for the eyes' rings at width ${width}`);
   // As many rows taller than it is stitches wide as the model's eyes are at this gauge: as tall as wide at the patterns' own.
   const taller = round([e1, e2].reduce((s, e) => s + (e.out[3] - e.out[1]) - (e.out[2] - e.out[0]), 0) / 2);
   const H = Math.max(3, W + taller);

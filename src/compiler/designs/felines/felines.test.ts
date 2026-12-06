@@ -8,7 +8,7 @@ import { type Knitted, countsOf, cuffBandOf, felineOn, gauge, knit } from "./kni
 import { cuffBand, cuffCreature, hemBand, hemCreature, hemGap, mirrored, neckBands, sleeveFeline } from "./motifs";
 import { CREAM, GROUND, RED, type FelineId, drawFeline, rasterFeline } from "./raster";
 import { faceCells } from "./face";
-import { CannotTidy, type Gauge, stitcher } from "./geometry";
+import { CannotTidy, type Gauge, type Point, offset, stitcher } from "./geometry";
 import { tidy, tidying } from "./tidy";
 import model from "./model.json";
 
@@ -122,6 +122,22 @@ describe("the felines, drawn at a size", () => {
 describe("the felines, tidied as pixel art", () => {
   /** A feline tidied, and where its face's middle and whiskers are. */
   const tidied = (id: FelineId, width: number, g: Gauge) => tidy(id, width, g, rasterFeline(id, width, g, { hands: tidying[id].tracedHands, feet: false }).grid);
+  /** A tidied feline's eye round its model's eye's middle: the grid, the eye's box, and its stitches across and rows down. */
+  const eyeAt = (id: FelineId, width: number, g: Gauge) => {
+    const { grid, mid } = tidied(id, width, g);
+    const [c0, r0, c1, r1] = faceCells(id, width, g, mid).box;
+    const ring = model[id].eyes[0].ring.map(stitcher(id, width, g));
+    const [x, y] = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
+    const span = (cells: number[][], i: number) => [Math.min(...cells.map((p) => p[i])), Math.max(...cells.map((p) => p[i]))];
+    const eye = groupsOf(grid, CREAM, [r0, r1 + 1], [c0, c1 + 1]).find((cells) => {
+      const [[top, bottom], [left, right]] = [span(cells, 0), span(cells, 1)];
+      return top <= y && y <= bottom + 1 && left <= x && x <= right + 1;
+    })!;
+    const [[top, bottom], [left, right]] = [span(eye, 0), span(eye, 1)];
+    return { grid, top, bottom, left, right, wide: right - left + 1, tall: bottom - top + 1 };
+  };
+  /** Where the head is narrower on the right above the whiskers than on the left: the right top whisker mirrored misses it going up. */
+  const narrower: [number, Gauge] = [106, { stitches: 2.8, rounds: 3 }];
 
   for (const id of ["left", "right"] as const)
     it(`draws the ${id} one tidied, its face the same either side of its middle`, () => {
@@ -132,21 +148,21 @@ describe("the felines, tidied as pixel art", () => {
       }
     });
 
+  it("draws each eye as wide as its model's, whatever the tension", () => {
+    // As many stitches across as the model's eye's outer edge spans: how tall its rows are is the tension's to say.
+    for (const id of ["left", "right"] as const)
+      for (const [width, g] of [...drawings, [100, { stitches: 1.6, rounds: 7.6 }] as [number, Gauge]]) {
+        const st = stitcher(id, width, g);
+        const across =
+          model[id].eyes.reduce((s, e) => {
+            const xs = offset(e.ring as Point[], e.width / 2).map((p) => st(p)[0]);
+            return s + Math.max(...xs) - Math.min(...xs);
+          }, 0) / 2;
+        expect(Math.abs(eyeAt(id, width, g).wide - across), `the ${id} one's, ${named(width, g)}`).toBeLessThanOrEqual(0.5);
+      }
+  });
+
   it("draws each eye as much taller than wide as its model's is at the tension", () => {
-    // The eye round its model's eye's middle: its stitches across and its rows down.
-    const eyeAt = (id: FelineId, width: number, g: Gauge) => {
-      const { grid, mid } = tidied(id, width, g);
-      const [c0, r0, c1, r1] = faceCells(id, width, g, mid).box;
-      const ring = model[id].eyes[0].ring.map(stitcher(id, width, g));
-      const [x, y] = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
-      const span = (cells: number[][], i: number) => [Math.min(...cells.map((p) => p[i])), Math.max(...cells.map((p) => p[i]))];
-      const eye = groupsOf(grid, CREAM, [r0, r1 + 1], [c0, c1 + 1]).find((cells) => {
-        const [[top, bottom], [left, right]] = [span(cells, 0), span(cells, 1)];
-        return top <= y && y <= bottom + 1 && left <= x && x <= right + 1;
-      })!;
-      const [[top, bottom], [left, right]] = [span(eye, 0), span(eye, 1)];
-      return { wide: right - left + 1, tall: bottom - top + 1 };
-    };
     for (const id of ["left", "right"] as const) {
       // As tall as wide at the patterns' tension, as the model's eyes are there; taller where rows are shorter for their width, and shorter where taller.
       const even = eyeAt(id, 142, gauge);
@@ -199,15 +215,15 @@ describe("the felines, tidied as pixel art", () => {
   });
 
   it("tidies the back one's whiskers where the head is narrower on the right above them than on the left", () => {
-    // Mirrored, the right top whisker misses the head going up; joined to the ear, it meets it.
-    const g = { stitches: 2.8, rounds: 3 };
-    const { grid, whiskers } = tidied("right", 106, g);
+    // Mirrored, the right top whisker misses the head going up; the ear's foot taken in a stitch to it, it meets it.
+    const [width, g] = narrower;
+    const { grid, whiskers } = tidied("right", width, g);
     expect(whiskers).toBeDefined();
-    expect(drawFeline("right", 106, g).grid).toEqual(grid);
+    expect(drawFeline("right", width, g).grid).toEqual(grid);
   });
 
   it("draws the back one's whiskers alike either side, each clear of the head but where it grows from it", () => {
-    for (const [width, g] of drawings) {
+    for (const [width, g] of [...drawings, narrower]) {
       const { grid, mid, whiskers } = tidied("right", width, g);
       expect(whiskers, `${named(width, g)}: its whiskers drawn again`).toBeDefined();
       const { left, right } = whiskers!;
@@ -237,22 +253,52 @@ describe("the felines, tidied as pixel art", () => {
     }
   });
 
-  it("leaves the back one's whiskers as traced where they are too short to stand clear, and tidies the rest", () => {
-    const width = 80;
-    const { grid, mid, whiskers } = tidied("right", width, gauge);
-    expect(whiskers).toBeUndefined();
-    expect(drawFeline("right", width, gauge).grid).toEqual(grid);
-    const face = faceCells("right", width, gauge, mid);
-    for (const [c, r] of face.cells) expect(grid[r][2 * mid - c], `${c}, ${r}`).toBe(grid[r][c]);
-    // Beside the face, down to its chin, as traced.
-    const traced = rasterFeline("right", width, gauge).grid;
-    const [c0, , c1, r1] = face.box;
-    for (let r = 0; r <= r1; r++) expect([...grid[r].slice(0, c0), ...grid[r].slice(c1 + 1)], `row ${r}`).toEqual([...traced[r].slice(0, c0), ...traced[r].slice(c1 + 1)]);
+  it("leaves the back one's whiskers as traced where they can't be tidied, and tidies the rest", () => {
+    // Too short to stand clear of the head; or, at a tension far from any knitter's, the ear's foot more than a stitch out
+    // from where the top one would leave the head - taken in further, the band under it and the ear above would stand out.
+    for (const [width, g] of [[80, gauge], [100, { stitches: 1.6, rounds: 7.6 }]] as [number, Gauge][]) {
+      const { grid, mid, whiskers } = tidied("right", width, g);
+      expect(whiskers, named(width, g)).toBeUndefined();
+      expect(drawFeline("right", width, g).grid).toEqual(grid);
+      const face = faceCells("right", width, g, mid);
+      for (const [c, r] of face.cells) expect(grid[r][2 * mid - c], `${named(width, g)}: ${c}, ${r}`).toBe(grid[r][c]);
+      // Beside the face, down to its chin, as traced.
+      const traced = rasterFeline("right", width, g).grid;
+      const [c0, , c1, r1] = face.box;
+      for (let r = 0; r <= r1; r++) expect([...grid[r].slice(0, c0), ...grid[r].slice(c1 + 1)], `${named(width, g)}: row ${r}`).toEqual([...traced[r].slice(0, c0), ...traced[r].slice(c1 + 1)]);
+    }
+  });
+
+  it("rings each eye whole round its middle - the front one's of the ground, the back one's a red pupil", () => {
+    // Down to the smallest a size knits them at - 66 stitches, an XL's round yoke at 20 stitches and 28 rounds to 10cm -
+    // and at a tension far from any knitter's, its rows so short its eyes are many rows taller than they are wide.
+    const more: [number, Gauge][] = [[66, { stitches: 2, rounds: 2.8 }], [100, { stitches: 1.6, rounds: 7.6 }]];
+    for (const id of ["left", "right"] as const)
+      for (const [width, g] of [...drawings, ...more]) {
+        // From the eye's middle, everything reached without crossing its ring: in the ring, and of the middle's colour.
+        const { grid, top, bottom, left, right } = eyeAt(id, width, g);
+        const start = [Math.floor((top + bottom) / 2), Math.floor((left + right) / 2)];
+        const [stack, seen] = [[start], new Set([`${start}`])];
+        while (stack.length) {
+          const [r, c] = stack.pop()!;
+          expect(grid[r][c], `the ${id} one's, ${named(width, g)}: ${c}, ${r}`).toBe(id === "left" ? GROUND : RED);
+          expect(top < r && r < bottom && left < c && c < right, `the ${id} one's, ${named(width, g)}: its ring open at ${c}, ${r}`).toBe(true);
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const next = [r + dr, c + dc];
+            if (grid[next[0]][next[1]] === CREAM || seen.has(`${next}`)) continue;
+            stack.push(next);
+            seen.add(`${next}`);
+          }
+        }
+      }
   });
 
   it("draws a feline too small for its eyes' rings as its model draws it", () => {
-    expect(() => tidied("left", 40, gauge)).toThrow(CannotTidy);
-    expect(drawFeline("left", 40, gauge).grid).toEqual(rasterFeline("left", 40, gauge).grid);
+    // No room for the front one's eyes' middles at 40 stitches; for the back one's red pupils at 64.
+    for (const [id, width] of [["left", 40], ["right", 64]] as const) {
+      expect(() => tidied(id, width, gauge), `the ${id} one`).toThrow(CannotTidy);
+      expect(drawFeline(id, width, gauge).grid, `the ${id} one`).toEqual(rasterFeline(id, width, gauge).grid);
+    }
   });
 });
 

@@ -625,35 +625,44 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   eye a stitch wider than the other, a nose off the middle - and the claws
   as the grid happens to fall; so at every size each feline is drawn again
   where its model puts things. Its face (`face.ts`) the same either side of
-  a middle stitch: the hole in the head mirrored, the eyes two alike rings -
-  the front one's two stitches thick round a little of the ground (three
-  from nine stitches wide), the back one's as thick as its model's, round
-  red pupils, each as many rows taller than wide as its model's - the nose
-  an hourglass, the mouth a band, wider along its top on the front one, and
-  the teeth an even zigzag across it, a row from peak to trough. The front
-  one's head is turned 3 degrees in the model, about (226, 69), so its face
-  is level. The back one's whiskers (`whiskers.ts`) a stitch wide, stepping
-  out a stitch every two rows, alike, evenly spaced and the same either
-  side, from cheeks made the same either side too; on the right its ear's
-  outer edge runs straight on into its top whisker, as on the cloth - one
-  line, a stitch every two rows, from the ear's lower rows down to the
-  whisker's tip, whichever of ear and whisker is further in moved out onto
-  the other's. The ear's line is measured on the ear itself, so that a band
-  under it reaching further - as it does at some sizes and tensions -
-  doesn't hide it. The claws (`claws.ts`): the front one's hands' a hooked
-  claw measured off the model's, repeated a whole number of stitches apart,
-  four to a hand where they fit; each foot's five nested, alike but for
-  their points, sharp and blunt by turns, a row of red between each and the
-  next - fewer where a foot hasn't the rows for five: no jumper's at the
-  patterns' tension, but a small size's at a knitter's coarser one, or one
-  whose rows are tall for their width; the back one's hands' as traced. Over
-  a hand's or a foot's claws its red is the claws' ends' and no more. Where
-  the back one's whiskers are too short to stand clear of its head - under
-  about 60 stitches wide, and at a few widths up to 92 - they are left as
-  traced and the rest tidied all the same: no jumper's felines are that
-  small at the patterns' tension, though at a knitter's own a small size can
-  be (the round yoke's 3XL at 18/24 is). A feline too small for its eyes'
-  rings, under about 50 stitches wide, is drawn as its model draws it.
+  a middle stitch: the hole in the head mirrored, the eyes two alike rings,
+  as many stitches wide as the model's and as many rows taller than wide as
+  its eyes are at the tension - the front one's two stitches thick round a
+  little of the ground (three from nine stitches wide), the back one's as
+  thick as its model's, round red pupils, and a stitch of ring kept all
+  round where an eye many rows taller than wide would bring its middle's
+  ends to its edge - the nose an hourglass, the mouth a band, wider along
+  its top on the front one, and the teeth an even zigzag across it, a row
+  from peak to trough. The front one's head is turned 3 degrees in the
+  model, about (226, 69), so its face is level. The back one's whiskers
+  (`whiskers.ts`) a stitch wide, stepping out a stitch every two rows,
+  alike, evenly spaced and the same either side, from cheeks made the same
+  either side too; on the right its ear's outer edge runs straight on into
+  its top whisker, as on the cloth - one line, a stitch every two rows, from
+  the ear's lower rows down to the whisker's tip, whichever of ear and
+  whisker is further in moved out onto the other's - or, where the whisker
+  won't stand clear of the head out there, the ear's lower rows taken in
+  onto the whisker's, a stitch at most: further in, the band under them and
+  the ear above would stand out past it, and the whiskers are left as
+  traced. The ear's line is measured on the ear itself, so that a band under
+  it reaching further - as it does at some sizes and tensions - doesn't hide
+  it. The claws (`claws.ts`): the front one's hands' a hooked claw measured
+  off the model's, repeated a whole number of stitches apart, four to a hand
+  where they fit; each foot's five nested, alike but for their points, sharp
+  and blunt by turns, a row of red between each and the next - fewer where a
+  foot hasn't the rows for five: no jumper's at the patterns' tension, but a
+  small size's at a knitter's coarser one, or one whose rows are tall for
+  their width; the back one's hands' as traced. Over a hand's or a foot's
+  claws its red is the claws' ends' and no more. Where the back one's
+  whiskers are too short to stand clear of its head - under about 60
+  stitches wide, and at a few widths up to 92 - they are left as traced and
+  the rest tidied all the same: no jumper's felines are that small at the
+  patterns' tension, though at a knitter's own a small size can be (the
+  round yoke's 3XL at 18/24 is). A feline too small for its eyes' rings
+  round their middles - the front one under 48 stitches wide, the back one,
+  for its red pupils, under 66, whatever the tension - is drawn as its model
+  draws it: no jumper's felines are, at the patterns' tension or the others
+  tried (the smallest, the round yoke's XL at 20/28, are 66).
 - **The small motifs** (`motifs.ts`), drawn stitch by stitch. The hem band's
   creature, 36 stitches by 23 rows, from a trace measured off a close
   photograph of the band (`hem-creature.svg`): its front feet with three
