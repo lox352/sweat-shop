@@ -373,12 +373,24 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * account for. A line easing open changes it smoothly; the layer put one
    * way then back, or a frame drawn with the lines of the frame before,
    * changes it back and forth.
+   *
+   * Each frame's speed is over the whole of its time, a late one's too (see
+   * above): so its speed is of a moment further from the frames either side
+   * than a frame of the display's, and how much it changes is taken over
+   * the time between, as it is. Taken as a frame's, lines easing smoothly
+   * through late frames, as a slow machine draws them, would seem to wobble
+   * by as much more as the square of how late they came. Frames on time,
+   * it is the change frame to frame as it was.
    */
   const accel = [];
   for (let k = 2; k < motion.length; k++) {
     const [a, b, c] = [motion[k - 2], motion[k - 1], motion[k]];
     if (![k - 2, k - 1, k].every(usable)) continue;
-    accel.push(hypot(c.vx - 2 * b.vx + a.vx, c.vy - 2 * b.vy + a.vy));
+    // From the middle of one frame's time to the middle of the next's, in frames of the display's.
+    const frameOf = (m) => Math.max(period, m.dt) / period;
+    const [ab, bc] = [(frameOf(a) + frameOf(b)) / 2, (frameOf(b) + frameOf(c)) / 2];
+    const change = (v) => (2 * ((c[v] - b[v]) / bc - (b[v] - a[v]) / ab)) / (ab + bc);
+    accel.push(hypot(change("vx"), change("vy")));
   }
   // What moves on screen that the box's scroll does not account for, frame to frame.
   const unexplained = motion.filter((m, k) => usable(k)).map((m) => hypot(m.ux, m.uy));

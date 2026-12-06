@@ -99,3 +99,44 @@ describe("measuring how the chart moves, a scroll the browser puts back", () => 
     expect(left.list[0]).toMatchObject({ kind: "set", off: 220, putBack: true });
   });
 });
+
+describe("measuring how the chart moves, jitter", () => {
+  /** Lines easing 60 across in 150ms, the box still, drawn every `every` milliseconds: at rest a while either side, frames on time. */
+  const easing = (every: number) => {
+    const frames: Frame[] = [];
+    const at = (s: number) => 300 + 60 * (3 * s * s - 2 * s * s * s);
+    let t = 1000;
+    for (let k = 0; k < 20; k++, t += period) frames.push({ t, top: 3000, y: at(0) });
+    const from = t - period;
+    for (let since = every; since < 150 + every; since += every) {
+      t = from + since;
+      frames.push({ t, top: 3000, y: at(Math.min(1, since / 150)) });
+    }
+    for (let k = 0; k < 20; k++) frames.push({ t: (t += period), top: 3000, y: at(1) });
+    return measured(frames).jitter;
+  };
+
+  /*
+   * A slow machine draws a frame in three of the display's: the lines move
+   * three times as far in it, which is right, and its speed is over the
+   * whole of its time. Taken as a frame's apart, the speeds seemed to change
+   * nine times as much as they do.
+   */
+  it("is of the lines' motion, not of how late the frames came", () => {
+    const onTime = easing(period);
+    const late = easing(3 * period);
+    expect(onTime.max).toBeLessThan(3);
+    expect(late.max).toBeLessThan(3);
+  });
+
+  it("is still a frame drawn with the lines of the frame before", () => {
+    const frames: Frame[] = [];
+    let y = 300;
+    for (let k = 0; k < 40; k++) {
+      // Going 5 a frame, then none in one and twice as far in the next.
+      if (k > 10 && k < 30 && k !== 20) y += k === 21 ? 10 : 5;
+      frames.push({ t: 1000 + k * period, top: 3000, y });
+    }
+    expect(measured(frames).jitter.max).toBe(15);
+  });
+});
