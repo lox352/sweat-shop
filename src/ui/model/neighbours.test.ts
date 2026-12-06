@@ -4,6 +4,7 @@ import { testSweater } from "../../compiler/engine/test-sweater";
 import { sweaterById } from "../../compiler/designs";
 import { pose } from "../../physics/pose";
 import { neighboursOf } from "./neighbours";
+import { worksInto } from "../../pattern/Stitch";
 import { extremesOf } from "./framing";
 
 it("finds something to measure every stitch of the test sweater against, both ways", () => {
@@ -22,13 +23,22 @@ const cases = [
 ] as const;
 
 describe.each(cases)("how the stitches of %s face", (_, built) => {
-  const { drawn, pairs } = neighboursOf(built.stitches, built.knitting.rounds);
+  const { drawn, pairs, children } = neighboursOf(built.stitches, built.knitting.rounds);
   const { positions } = pose(built.knitting);
   const at = (id: number) => [positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]];
   const minus = (a: number[], b: number[]) => a.map((value, axis) => value - b[axis]);
 
   it("finds something to measure every stitch against, both ways", () => {
     expect(pairs.every((id) => id >= 0)).toBe(true);
+  });
+
+  // From the bottom up, the stitch each was worked into, whose V a stitch turned over reaches into: see StitchInstances.
+  it("finds the first stitch worked into every stitch but those of the last rounds", () => {
+    drawn.forEach((stitch, index) => {
+      if (children[index] >= 0) expect(worksInto(built.stitches[children[index]])).toContain(stitch.id);
+    });
+    const last = new Set(built.rounds.filter((_, index) => built.roundPieces[index] !== built.roundPieces[index + 1]).flat());
+    expect(drawn.filter((stitch, index) => children[index] < 0 && !last.has(stitch.id))).toEqual([]);
   });
 
   const normals = drawn.map((_, index) => {

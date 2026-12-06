@@ -55,7 +55,9 @@ import "./Sweater.css";
  * designed, or from the bottom up, the same sweater turned over (see
  * compiler/engine/bottom-up) - each sleeve from its cuff and the body from
  * its hem, joined for the yoke. Chosen under the sizes, as the size is. It is
- * pictured the same either way, as it is worn.
+ * pictured either way as it is worn, in the same shape and the same colours,
+ * but with its stitches pointing the way they were knitted: from the bottom
+ * up, each V points down to the cuff or the hem (see SweaterModel).
  */
 /** The two ways up a sweater is knitted, as the size page offers them. */
 const constructions = [
@@ -480,7 +482,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         eyebrow="a design"
         stage={
           recalculated && fitted ? (
-            <OwnModel knitting={pictured} settled={shapes?.[0]} palette={onStage} progress={pictured.stitches[pictured.stitches.length - 1]?.id ?? 0} fill />
+            <OwnModel knitting={pictured} settled={shapes?.[0]} palette={onStage} progress={pictured.stitches[pictured.stitches.length - 1]?.id ?? 0} turned={!!settling.knitting} fill />
           ) : (
             <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} progress={stitches[stitches.length - 1]?.id ?? 0} fill />
           )

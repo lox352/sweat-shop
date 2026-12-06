@@ -5,6 +5,7 @@ import { Stitch, seen } from "../../pattern/Stitch";
 import { adjacentStitchDistance } from "../../constants";
 import { neighboursOf } from "./neighbours";
 import { createStitchGeometry, createStitchMaterial } from "./stitch-quad";
+import { squareStitch } from "./stitch-frame";
 
 interface StitchInstancesProps {
   stitches: Stitch[];
@@ -18,6 +19,14 @@ interface StitchInstancesProps {
   /** 1 where a stitch has been worked, 0 where it has not. */
   worked: Float32Array | null;
   reducedMotion: boolean;
+  /**
+   * Knitted the other way up from these stitches: a sweater from the bottom
+   * up, drawn as its twin from the top down. Each stitch is turned over, its
+   * V pointing to the cuff or the hem (see squareStitch), and is as tall as
+   * the gap to the stitch below it, which it was worked into from the bottom
+   * up, so that its point reaches into that one's V.
+   */
+  turned?: boolean;
 }
 
 /** Wool not yet knitted: the pale ghost of the pattern ahead of you. */
@@ -32,6 +41,7 @@ const from = new THREE.Vector3();
 const to = new THREE.Vector3();
 const across = new THREE.Vector3();
 const up = new THREE.Vector3();
+const below = new THREE.Vector3();
 const normal = new THREE.Vector3();
 const basis = new THREE.Matrix4();
 const quaternion = new THREE.Quaternion();
@@ -66,6 +76,7 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   colours,
   worked,
   reducedMotion,
+  turned = false,
 }) => {
   const invalidate = useThree((state) => state.invalidate);
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -95,7 +106,7 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
     [geometry, material],
   );
 
-  const { drawn, pairs } = useMemo(() => neighboursOf(stitches, rounds), [stitches, rounds]);
+  const { drawn, pairs, children } = useMemo(() => neighboursOf(stitches, rounds), [stitches, rounds]);
 
   /*
    * Which stitches are purls, for the shader. An attribute of the geometry,
@@ -109,13 +120,14 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   }, [drawn, geometry, invalidate]);
 
   /*
-   * A different sweater, or the same one somewhere else, has to be placed
-   * again. The stage only draws when it is asked to, so it asks.
+   * A different sweater, or the same one somewhere else - or turned the other
+   * way up - has to be placed again. The stage only draws when it is asked
+   * to, so it asks.
    */
   useEffect(() => {
     placedUpTo.current = 0;
     invalidate();
-  }, [drawn, positions, invalidate]);
+  }, [drawn, positions, turned, invalidate]);
 
   /*
    * A stitch newly worked fades into its wool, so that needs frames to do it
@@ -135,15 +147,16 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   const read = (id: number, into: THREE.Vector3) =>
     into.set(positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]);
 
-  /** The vector from the second of a pair to the first, or false if there is no pair. */
-  const between = (at: number, into: THREE.Vector3): boolean => {
-    const [a, b] = [pairs[at], pairs[at + 1]];
+  /** The vector from one stitch to another, or false if there is no such pair. */
+  const gap = (a: number, b: number, into: THREE.Vector3): boolean => {
     if (a < 0 || b < 0) return false;
     read(a, from);
     read(b, to);
     into.subVectors(from, to);
     return into.lengthSq() > 1e-8;
   };
+  /** The vector from the second of a pair to the first, or false if there is no pair. */
+  const between = (at: number, into: THREE.Vector3): boolean => gap(pairs[at], pairs[at + 1], into);
 
   useFrame((_, delta) => {
     const mesh = meshRef.current;
@@ -192,29 +205,26 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
         const height = stitch.rise ?? roundHeight;
         const hasAcross = between(index * 4, across);
         const hasUp = between(index * 4 + 2, up);
+        // Turned over, it reaches down to the stitch below it instead: as tall as the gap to that one.
+        const reaches = turned && gap(children[index], stitch.id, below);
         // Each is sized to its neighbours, within reason.
         size.set(
           hasAcross ? THREE.MathUtils.clamp(across.length(), width * 0.4, width * 2.5) : width,
-          hasUp ? THREE.MathUtils.clamp(up.length(), height * 0.4, height * 2.5) : height,
+          hasUp ? THREE.MathUtils.clamp((reaches ? below : up).length(), height * 0.4, height * 2.5) : height,
           1,
         );
         if (!hasAcross) across.set(1, 0, 0);
         if (!hasUp) up.set(0, -1, 0);
-        across.normalize();
-        up.normalize();
         /*
          * Across towards the stitch before, up the way the knitting grew:
          * crossed, that faces out of the sweater, everywhere. A round runs
          * left to right seen from outside, and the knitting grows down from
          * the neck - see physics/pose.ts - so at the front, across points to
          * the wearer's right and up points down, and their cross points
-         * forward.
+         * forward. Turned over, both are the other way, and it faces out
+         * all the same.
          */
-        normal.crossVectors(across, up);
-        if (normal.lengthSq() < 1e-8) normal.set(0, 0, 1);
-        normal.normalize();
-        // Square the basis: up need not be quite perpendicular to across.
-        up.crossVectors(normal, across).normalize();
+        squareStitch(across, up, normal, turned);
         basis.makeBasis(across, up, normal);
         quaternion.setFromRotationMatrix(basis);
         matrix.compose(position, quaternion, size);

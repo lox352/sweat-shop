@@ -271,6 +271,9 @@ same sweater: not designed again but the top down's knitting turned over
   It has no shape of its own: the sweater on the stage is that edition, in
   its settled shape, each stitch worked as its twin is (`src/reading/twins.ts`).
   So its sleeves come up from the cuffs, then the body, and the yoke last.
+  Each stitch is drawn turned over, its V pointing down to the cuff or the
+  hem, back to the stitch it was worked into, as a knitter's does
+  (`src/ui/model/stitch-frame.ts`).
 - **Fitted only from the cast-on.** The design's planner plans from the neck
   down, as ever, and the worker turns what it plans over, keeping both: the
   one to knit, and the one it is drawn as. Part way through there is nothing
