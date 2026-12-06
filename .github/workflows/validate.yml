@@ -10,10 +10,15 @@ concurrency:
   group: validate-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Three jobs side by side, each on a runner of its own: the checks, and the
+# browser tests on a desktop and on a phone. One after another on one runner
+# they came to 31 to 45 minutes, and a slow runner was stopped at the limit
+# part way through; side by side, the longest is the phone's, at about twenty.
 jobs:
-  validate:
+  checks:
+    name: Lint, unit tests, build and budgets
     runs-on: ubuntu-latest
-    # The browser tests run one at a time, on a desktop and a phone, and take a little over twenty minutes of it; the unit tests, five to ten.
+    # About ten minutes, nearly all of it the unit tests.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -30,11 +35,34 @@ jobs:
         run: npm run build
       - name: Budgets
         run: npm run budgets
+
+  browser:
+    name: Knitting regression tests on a ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    # The browser tests run one at a time, as some measure how smoothly the
+    # chart moves, frame by frame: about thirteen minutes on a desktop and
+    # sixteen on a phone.
+    timeout-minutes: 45
+    strategy:
+      # Each device says what it found, whatever the other does.
+      fail-fast: false
+      matrix:
+        # Every project in playwright.config.mjs.
+        project: [desktop, phone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Desktop and mobile knitting regression tests
-        run: npm run test:e2e
+      - name: Knitting regression tests
+        run: npm run test:e2e -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-failures
+          name: browser-failures-${{ matrix.project }}
           path: test-results/
