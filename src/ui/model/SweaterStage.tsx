@@ -33,9 +33,11 @@ export interface SweaterStageProps {
   scale?: number;
   /** What it is turned, moved and zoomed from, where that is not its own canvas: one surface over several stages, each doing the same with what happens on it. See SweaterComparison. */
   surface?: HTMLElement;
+  /** Knitted the other way up from this knitting, which it is drawn as: every stitch turned over. See StitchInstances. */
+  turned?: boolean;
 }
 
-export default function SweaterStage({ knitting: built, palette, progress, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface }: SweaterStageProps) {
+export default function SweaterStage({ knitting: built, palette, progress, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface, turned }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   // Settled positions only fit the knitting if it is still the shape that was settled.
   const positions = useMemo(
@@ -98,6 +100,7 @@ export default function SweaterStage({ knitting: built, palette, progress, worke
           colours={colours}
           worked={worked}
           reducedMotion={reducedMotion}
+          turned={turned}
         />
       </group>
     </Canvas>

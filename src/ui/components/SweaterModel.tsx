@@ -40,9 +40,11 @@ const Drawn: React.FC<{
   progress: number;
   /** Which of its stitches are worked, where that is not every one to `progress`: see SweaterStage. */
   worked?: Float32Array;
+  /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
+  turned?: boolean;
   fill?: boolean;
   shape: Shape;
-}> = ({ knitting, palette, progress, worked, fill, shape: { settled, waiting, settling, unsettled } }) => {
+}> = ({ knitting, palette, progress, worked, turned, fill, shape: { settled, waiting, settling, unsettled } }) => {
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -64,6 +66,7 @@ const Drawn: React.FC<{
                 worked={worked}
                 reducedMotion={reducedMotion}
                 settled={settled}
+                turned={turned}
               />
             )}
           </Suspense>
@@ -118,7 +121,10 @@ const useTwin = (sweater: Design, sizeId: string, from: string | undefined): Swe
  * top down, which it was turned over from (see compiler/engine/bottom-up):
  * every stitch is one of that one's, in its shape, worked as its twin is
  * (see reading/twins). So its sleeves grow from the cuffs, then the body
- * from the hem, and the yoke closes over them to the neck.
+ * from the hem, and the yoke closes over them to the neck. And each stitch
+ * is drawn turned over: a stitch's V points back to the one it was worked
+ * into, towards the cast-on, so from the bottom up it points down to the
+ * cuff or the hem (see model/stitch-frame).
  */
 const SweaterModel: React.FC<SweaterModelProps> = ({
   sweaterId,
@@ -137,7 +143,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const drawn = from ? twin : knitting;
   const shape = useShape(sweaterId, sizeId, from ?? edition, drawn);
   const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, progress) : undefined), [knitting, twin, from, progress]);
-  return <Drawn knitting={drawn} palette={palette} progress={progress} worked={worked} fill={fill} shape={shape} />;
+  return <Drawn knitting={drawn} palette={palette} progress={progress} worked={worked} turned={!!from} fill={fill} shape={shape} />;
 };
 
 /**
@@ -152,10 +158,12 @@ export const OwnModel: React.FC<{
   settled: Float32Array | undefined;
   palette: Palette;
   progress: number;
+  /** Knitted from the bottom up, and drawn as its twin from the top down: every stitch turned over. See SweaterModel. */
+  turned?: boolean;
   fill?: boolean;
-}> = ({ knitting, settled, palette, progress, fill }) => {
+}> = ({ knitting, settled, palette, progress, turned, fill }) => {
   const shape: Shape = useMemo(() => (settled ? { settled, waiting: false } : { waiting: false, unsettled: true }), [settled]);
-  return <Drawn knitting={knitting} palette={palette} progress={progress} fill={fill} shape={shape} />;
+  return <Drawn knitting={knitting} palette={palette} progress={progress} turned={turned} fill={fill} shape={shape} />;
 };
 
 export default SweaterModel;

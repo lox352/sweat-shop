@@ -21,10 +21,15 @@ import { kinds } from "../../pattern/kinds";
  * Four ids a stitch, by its place among the drawn: across is the first
  * position less the second, and up the third less the fourth. -1 where even
  * that fails, which leaves the drawing to fall back on something sensible.
+ *
+ * And for each, by the same place, the first stitch worked into it, or -1:
+ * from the bottom up, the stitch it was worked into, whose V a stitch turned
+ * over reaches into (see StitchInstances).
  */
 export interface Neighbours {
   drawn: Stitch[];
   pairs: Int32Array;
+  children: Int32Array;
 }
 
 export const neighboursOf = (stitches: Stitch[], rounds: number[][]): Neighbours => {
@@ -69,5 +74,5 @@ export const neighboursOf = (stitches: Stitch[], rounds: number[][]): Neighbours
       pairs[at + 3] = stitch.id;
     }
   });
-  return { drawn, pairs };
+  return { drawn, pairs, children: Int32Array.from(drawn, (stitch) => child[stitch.id]) };
 };
