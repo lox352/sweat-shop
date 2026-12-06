@@ -77,9 +77,12 @@ const kb = 1024;
  * eight sizes' tables of room kept as each depth's difference from the one
  * above (6KB; written out whole they were 18KB): 110KB. A sweater fitted
  * from the cast-on and turned over, to be knitted from the bottom up (see
- * compiler/engine/bottom-up), brings it to 110KB: 120KB.
+ * compiler/engine/bottom-up), brings it to 110KB: 120KB. The felines
+ * tidied as pixel art - their faces drawn again from even shapes, the back
+ * one's whiskers alike either side, and their claws - bring it to 117KB:
+ * 130KB.
  */
-const budgets = { page: 250 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 120 * kb, settling: 20 * kb };
+const budgets = { page: 250 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 130 * kb, settling: 20 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
