@@ -621,6 +621,28 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   outermost moved in, its steep arms two stitches and its level run two rows a
   claw, so they nest a stitch of cream and one of red. Every claw stitch has
   red round it, as on the cloth.
+- **Tidied as pixel art** (`tidy.ts`). Sampled, a face comes out uneven - an
+  eye a stitch wider than the other, a nose off the middle - and the claws
+  as the grid happens to fall; so at every size each feline is drawn again
+  where its model puts things. Its face (`face.ts`) the same either side of
+  a middle stitch: the hole in the head mirrored, the eyes two alike rings -
+  the front one's two stitches thick round a little of the ground, the back
+  one's as thick as its model's, round red pupils - the nose an hourglass,
+  the mouth a band, wider along its top on the front one, and the teeth an
+  even zigzag across it, a row from peak to trough. The front one's head is
+  turned 3 degrees in the model, about (226, 69), so its face is level. The
+  back one's whiskers (`whiskers.ts`) a stitch wide, stepping out a stitch
+  every two rows, alike, evenly spaced and the same either side, from cheeks
+  made the same either side too; on the right its ear's outer edge runs
+  straight on into its top whisker, as on the cloth. The claws
+  (`claws.ts`): the front one's hands' a hooked claw measured off the
+  model's, repeated a whole number of stitches apart, four to a hand where
+  they fit; each foot's five nested, alike but for their points, sharp and
+  blunt by turns, a row of red between each and the next; the back one's
+  hands' as traced. Over a hand's or a foot's claws its red is the claws'
+  ends' and no more. Where a feline is too small for this - the back one's
+  whiskers too close to stand clear, below about 80 stitches wide - it is
+  drawn as its model draws it.
 - **The small motifs** (`motifs.ts`), drawn stitch by stitch. The hem band's
   creature, 36 stitches by 23 rows, from a trace measured off a close
   photograph of the band (`hem-creature.svg`): its front feet with three
