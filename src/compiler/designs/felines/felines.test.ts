@@ -4,7 +4,7 @@ import { kinds } from "../../../pattern/kinds";
 import raglan from "../feline-raglan";
 import yoke from "../feline-yoke";
 import { measured } from "../wool-week/strips/design";
-import { type Knitted, countsOf, cuffBandOf, felineOn, gauge, knit } from "./knit";
+import { type Knitted, countsOf, cuffBandOf, felineOn, gauge, hemRow, knit } from "./knit";
 import { cuffBand, cuffCreature, hemBand, hemCreature, hemGap, mirrored, neckBands, sleeveFeline } from "./motifs";
 import { CREAM, GROUND, RED, type FelineId, drawFeline, rasterFeline } from "./raster";
 import { faceCells } from "./face";
@@ -53,6 +53,20 @@ const drawings: [number, Gauge][] = [
 ];
 /** A drawing's size, and its tension if not the patterns'. */
 const named = (width: number, g: Gauge) => (g === gauge ? `${width} stitches wide` : `${width} stitches wide at ${Math.round(g.stitches * 10)}/${Math.round(g.rounds * 10)}`);
+
+/** A round of the hem's band in the creature's own codes: "." red, "c" cream, "G" gold. */
+const hemCodes = (slots: string[]): string => slots.map((slot) => ({ B: ".", C: "c", D: "G" })[slot] ?? "?").join("");
+
+/** Where each of the hem's creatures begins, a stitch of the round, in its rows of them: each a round from its beginning. */
+const creaturesIn = (rows: string[]): number[] => {
+  const n = rows[0].length;
+  const starts: number[] = [];
+  for (let s = 0; s < n; s++) if (hemCreature.every((line, t) => [...line].every((ch, x) => rows[t][(s + x) % n] === ch))) starts.push(s);
+  return starts;
+};
+
+/** Where the round begins in a hem creature over its beginning: at the back of its upper front foot, its first row's first run of gold. */
+const footsBack = hemCreature[0].indexOf(".", hemCreature[0].indexOf("G"));
 
 describe("the felines, drawn at a size", () => {
   for (const id of ["left", "right"] as const) {
@@ -349,6 +363,24 @@ describe("the small motifs", () => {
     expect(hemBand.slice(first + hemCreature.length).every((row) => row.creature === undefined)).toBe(true);
   });
 
+  it("goes round the waist a stitch ahead of the front's middle, whatever the count: no creature over the round's beginning but at the back of its upper front foot", () => {
+    // Where each round steps up onto the next, so it runs down the foot's back and does not leave its last stitch on its own.
+    expect(footsBack).toBe(19);
+    const w = hemCreature[0].length;
+    const first = hemBand.findIndex((row) => row.creature !== undefined);
+    // A body's count is a multiple of four (see countsOf): every one from 120 to 800, more than every size spans from 1.6 to 4.6 stitches to the centimetre.
+    for (let n = 120; n <= 800; n += 4) {
+      const starts = creaturesIn(hemCreature.map((_line, t) => hemCodes(hemRow(first + t, n, n / 2))));
+      expect(starts.length, `${n}`).toBe(Math.floor(n / (w + hemGap)));
+      // One under the middle of the front, a stitch ahead of it: towards its head.
+      expect(starts, `${n}`).toContain(n / 2 - w / 2 - 1);
+      // One over the beginning of the round where they are an even number, and none where they are odd.
+      const over = starts.filter((s) => s + w > n);
+      expect(over.length, `${n}`).toBe(starts.length % 2 === 0 ? 1 : 0);
+      for (const s of over) expect(n - s, `${n}`).toBe(footsBack);
+    }
+  });
+
   it("draws the sleeves' feline 36 stitches by 44 rows, red and cream on the ground, lying with its head to the left", () => {
     expect(sleeveFeline.length).toBe(44);
     expect(sleeveFeline.every((row) => row.length === 36)).toBe(true);
@@ -607,7 +639,7 @@ describe.each([raglan, yoke].map((design) => [design.id, design] as const))("%s"
       expect(new Set(after.flat().map((id) => built.stitches[id].slot))).toEqual(new Set(["B"]));
     });
 
-    it("runs the hem's creatures round the waist nose to tail, every one whole, one under the middle of the front, over the two gold lines", () => {
+    it("runs the hem's creatures round the waist nose to tail, every one whole, one under the middle of the front a stitch ahead of it, over the two gold lines", () => {
       if (!placed.band) return;
       const built = buildSweater(design, size.id);
       const body = built.rounds.filter((_round, i) => built.roundPieces[i] === "body");
@@ -623,7 +655,10 @@ describe.each([raglan, yoke].map((design) => [design.id, design] as const))("%s"
       // Where a creature begins: where all its rows are read, one above the other.
       const starts = Array.from({ length: n }, (_v, x) => x).filter((x) => drawn.every((row, r) => at(r, x) === row));
       expect(starts.length).toBe(Math.floor(n / (w + hemGap)));
-      expect(starts).toContain(n / 2 - w / 2);
+      // A stitch ahead of the middle of the front, towards its head: so that where one is over the beginning of the round,
+      // at the middle of the back, the round begins at the back of its upper front foot.
+      expect(starts).toContain(n / 2 - w / 2 - 1);
+      for (const x of starts.filter((x) => x + w > n)) expect(n - x, `the creature at ${x}`).toBe(footsBack);
       starts.forEach((x, k) => expect((starts[(k + 1) % starts.length] - x + n) % n, `after the creature at ${x}`).toBeGreaterThanOrEqual(w + hemGap));
       // Nothing else in their rounds but the band's red: as many stitches of gold and of cream as the creatures have.
       const count = (rows: string[], slot: string) => rows.join("").split(slot).length - 1;

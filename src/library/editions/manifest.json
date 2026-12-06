@@ -1,101 +1,101 @@
 {
  "feline-raglan": {
   "2xl": {
-   "current": "19ac083d92e7",
+   "current": "e53973b48c72",
    "up": {
-    "current": "cbee280943d6"
+    "current": "f6879329b4a2"
    }
   },
   "3xl": {
-   "current": "2331a7ee445f",
+   "current": "c08bc9cc8583",
    "up": {
-    "current": "0b0f1f0ca867"
+    "current": "86207f7d9e51"
    }
   },
   "4xl": {
-   "current": "3ba6e7b4393b",
+   "current": "58f826bf87ea",
    "up": {
-    "current": "bbacd5f18b56"
+    "current": "8f4a350c5ded"
    }
   },
   "l": {
-   "current": "c6cc17da30a5",
+   "current": "b7a749e8dd75",
    "up": {
-    "current": "646c54c4108c"
+    "current": "48142abfa3d9"
    }
   },
   "m": {
-   "current": "8ba6e3de33a9",
+   "current": "95ef06616a6d",
    "up": {
-    "current": "85e2b42cd2a1"
+    "current": "58f54a4c8201"
    }
   },
   "s": {
-   "current": "426917eb0ff1",
+   "current": "2c5bea33589f",
    "up": {
-    "current": "d24c1e1e2a79"
+    "current": "7beddd4ac8aa"
    }
   },
   "xl": {
-   "current": "7f28058c11f3",
+   "current": "769e122f8992",
    "up": {
-    "current": "011f46dc8095"
+    "current": "a1b2306c988a"
    }
   },
   "xs": {
-   "current": "577e03157d11",
+   "current": "b6252ac9c660",
    "up": {
-    "current": "2d961dbfa94b"
+    "current": "93246dee9f75"
    }
   }
  },
  "feline-yoke": {
   "2xl": {
-   "current": "34c4ba2a4727",
+   "current": "a11e1251060e",
    "up": {
-    "current": "0504a77b209d"
+    "current": "a45ec1cd6a51"
    }
   },
   "3xl": {
-   "current": "815da367e647",
+   "current": "aad93ff8fb73",
    "up": {
-    "current": "fa54d29a6340"
+    "current": "5c982245beff"
    }
   },
   "4xl": {
-   "current": "e39bf123949c",
+   "current": "e02d84a2188e",
    "up": {
-    "current": "66f02c27c64e"
+    "current": "395b15769ae5"
    }
   },
   "l": {
-   "current": "a6dbfd85af8a",
+   "current": "e54a0379470b",
    "up": {
-    "current": "4feadd2e5b50"
+    "current": "f7872f5a24bb"
    }
   },
   "m": {
-   "current": "b9ea27a5b1f1",
+   "current": "cc0f78162940",
    "up": {
-    "current": "18e385169c0d"
+    "current": "bfb03c6743c4"
    }
   },
   "s": {
-   "current": "e2be93c8baa1",
+   "current": "eb32aa1b3b0f",
    "up": {
-    "current": "26082a6ffdea"
+    "current": "ddcb45ec6444"
    }
   },
   "xl": {
-   "current": "adc99c42ce0c",
+   "current": "cb6b9787e914",
    "up": {
-    "current": "8f7bd851c625"
+    "current": "7f2e0eb26f02"
    }
   },
   "xs": {
-   "current": "28ee89c4c800",
+   "current": "a3aaf04c3913",
    "up": {
-    "current": "88ae39b413ec"
+    "current": "aec31c961909"
    }
   }
  },
