@@ -1338,6 +1338,54 @@ describe("the chart on tiles, closed up", () => {
     view.destroy();
   });
 
+  it("eases the columns by each frame's own time, however late in it they are got round to, and never back", () => {
+    const { first, id, other } = heldStitch();
+    type Step = { frame: number; late: number } | { between: number };
+    /**
+     * How far apart two stitches in a row are after each step, as the
+     * columns ease to their places a row further up: a frame drawn for its
+     * time, `frame` on, got round to `late` after that; or the chart brought
+     * up to date between frames, `between` on, as a scroll does.
+     */
+    const easing = (steps: Step[]) => {
+      const { scroller, sheet, container, scrollTo } = scrollingBox(wide, 200);
+      const view = new TileView(container, scroller, sheet);
+      view.show(content({ collapse: true, follow: id }));
+      scrollTo(0, topFor(first));
+      now += 200;
+      view.update();
+      const gap = () => view.place(other)!.x - view.place(id)!.x;
+      const from = now;
+      const gaps = [gap()];
+      scrollTo(scroller.scrollLeft, topFor(first + 1));
+      for (const step of steps) {
+        if ("between" in step) {
+          now = from + step.between;
+          view.update();
+        } else {
+          now = from + step.frame + step.late;
+          view.update(false, from + step.frame);
+        }
+        gaps.push(gap());
+      }
+      view.destroy();
+      return gaps;
+    };
+    const frames = Array.from({ length: 12 }, (_, k) => 16 * (k + 1));
+    const onTime = easing(frames.map((frame) => ({ frame, late: 0 })));
+    const late = easing(frames.map((frame, k) => ({ frame, late: [2, 15, 3, 12, 8][k % 5] })));
+    // The columns ease there over the frames, each frame's own time saying how far, however late it got round to them.
+    expect(onTime[1]).not.toBeCloseTo(onTime[0], 3);
+    expect(onTime.at(-1)).not.toBeCloseTo(onTime[1], 3);
+    late.forEach((gap, k) => expect(gap, `frame ${k}`).toBeCloseTo(onTime[k], 6));
+    // Brought up to date between frames, then a frame begun before that: it leaves them where they were, rather than take them back.
+    const back = easing([{ frame: 16, late: 0 }, { between: 40 }, { frame: 32, late: 10 }, { frame: 48, late: 0 }]);
+    expect(back[2]).not.toBeCloseTo(back[1], 3);
+    expect(back[3]).toBeCloseTo(back[2], 6);
+    const way = Math.sign(back.at(-1)! - back[0]);
+    for (let k = 1; k < back.length; k++) expect(Math.sign(back[k] - back[k - 1]) * way, `step ${k}`).toBeGreaterThanOrEqual(0);
+  });
+
   it("finds the stitch at a point by the columns as they are drawn", () => {
     const margin = 16;
     const { scroller, sheet, container, scrollTo } = scrollingBox(wide, 200);

@@ -82,10 +82,10 @@ export class Glide {
   /** And that its time is to be counted from the frame it goes in, there at once. */
   private restart = false;
 
-  /** `onFrame` is told after each frame's scroll is written, to bring what is drawn up to it in the same frame. */
+  /** `onFrame` is told after each frame's scroll is written, with the frame's time it was written for, to bring what is drawn up to it in the same frame. */
   constructor(
     private readonly box: HTMLElement,
-    private readonly onFrame?: () => void,
+    private readonly onFrame?: (now: number) => void,
   ) {
     for (const event of theirs) box.addEventListener(event, this.stop, { passive: true });
   }
@@ -161,7 +161,7 @@ export class Glide {
     this.held = still && short && room === this.room ? this.held + 1 : 0;
     this.room = room;
     if (done || this.held >= 3) this.stop();
-    this.onFrame?.();
+    this.onFrame?.(now);
   };
 
   /**
