@@ -26,9 +26,12 @@ export const useTabAddress = <Tab extends string>(tabs: readonly Tab[], renamed:
   const first = useRef(wanted).current;
   const firstPage = useRef(wantedPage).current;
   const written = useRef<string>(first);
+  /** The tab shown last, written yet or not. */
+  const showing = useRef<string>(first);
   const settling = useRef<number>();
   const onShown = useCallback(
     (tab: string) => {
+      showing.current = tab;
       window.clearTimeout(settling.current);
       settling.current = window.setTimeout(() => {
         if (written.current === tab) return;
@@ -55,6 +58,22 @@ export const useTabAddress = <Tab extends string>(tabs: readonly Tab[], renamed:
     [setParams, home, pathname],
   );
   useEffect(() => () => window.clearTimeout(settling.current), []);
+  /*
+   * The query of an address with the tab shown in it, for the page to go to
+   * another address of its own and stay on its tab (see Sweater's makeAs):
+   * the tab is written there at once, as it is about to be, and not after.
+   */
+  const keepingTab = useCallback(
+    (search: string) => {
+      const next = new URLSearchParams(search);
+      if (showing.current === home) next.delete("tab");
+      else next.set("tab", showing.current);
+      written.current = showing.current;
+      const query = next.toString();
+      return query ? `?${query}` : "";
+    },
+    [home],
+  );
   const pager = useRef<PagesHandle>(null);
   const go = useCallback((tab: Tab, page?: string) => pager.current?.go(tab, page), []);
   useEffect(() => {
@@ -62,5 +81,5 @@ export const useTabAddress = <Tab extends string>(tabs: readonly Tab[], renamed:
     written.current = wanted;
     pager.current?.go(wanted, wantedPage);
   }, [wanted, wantedPage]);
-  return { first, firstPage, onShown, pager, go };
+  return { first, firstPage, onShown, pager, go, keepingTab };
 };

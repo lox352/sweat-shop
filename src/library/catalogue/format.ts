@@ -1,4 +1,4 @@
-import type { Colourway, Design, Shade, SizeAbout } from "../../pattern/design";
+import type { Colourway, Design, Family, Shade, SizeAbout } from "../../pattern/design";
 
 /**
  * The catalogue as its file holds it: every design without its knitting (see
@@ -37,6 +37,8 @@ export interface CatalogueFile {
   designs: PackedDesign[];
   wools: Wool[][];
   colourways: PackedColourway[];
+  /** The designs that are one jumper made different ways, each offered as one: as they are written. */
+  families: Family[];
 }
 
 const sizeKeys = ["id", "label", "toFitChestCm", "fits", "finished", "stitchesPer10cm", "roundsPer10cm", "needlesMm", "ribNeedlesMm", "colourNeedlesMm", "yardage"] as const;
@@ -80,7 +82,7 @@ const numbering = <T>(list: T[] = []) => {
   return { list, of };
 };
 
-export const encodeCatalogue = (patterns: Design[]): CatalogueFile => {
+export const encodeCatalogue = (patterns: Design[], families: Family[]): CatalogueFile => {
   const woolLists = numbering<Wool[]>();
   const colourways = numbering<PackedColourway>();
   const designs = patterns.map((pattern): PackedDesign => {
@@ -95,7 +97,7 @@ export const encodeCatalogue = (patterns: Design[]): CatalogueFile => {
     const packed = own.map(({ shades, trims, ...rest }): PackedColourway => ({ ...rest, shades: pack(shades), ...(trims ? { trims: pack(trims) } : {}) }));
     return { ...about, shadeSlots: slots.list, wools: woolLists.of(wools.list), colourways: packed.map(colourways.of) };
   });
-  return { designs, wools: woolLists.list, colourways: colourways.list };
+  return { designs, wools: woolLists.list, colourways: colourways.list, families };
 };
 
 export const decodeCatalogue = (file: CatalogueFile): Design[] =>

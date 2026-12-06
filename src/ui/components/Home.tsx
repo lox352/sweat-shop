@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { sweaters, sweaterById } from "../../library/catalogue";
+import { familyOf, offered, sweaterById } from "../../library/catalogue";
 import {
   Project,
   bareIdFor,
@@ -209,9 +209,11 @@ const Home: React.FC = () => {
       <section className="section">
         <h2>The designs</h2>
         <ul className="design-list">
-          {sweaters.map((sweater) => {
+          {/* A family of designs - one jumper made different ways - is one card, its first design's, which its page opens as: see pattern/design's Family. */}
+          {offered.map((sweater) => {
+            const family = familyOf(sweater.id);
             return (
-              <li key={sweater.id}>
+              <li key={family?.id ?? sweater.id}>
                 <Link to={`/sweater/${sweater.id}`} className="design-card">
                   <KnittingBoundary compact>
                     <Suspense fallback={<div className="design-card-body" aria-busy="true" />}>
@@ -223,7 +225,7 @@ const Home: React.FC = () => {
                       {/* Two halves, each whole: on a narrow card the line breaks between them, not after a number. */}
                       <span>{sweater.sizes.length} sizes ·</span> <span>{sweater.colourways.length} colourways</span>
                     </span>
-                    <strong>{sweater.name}</strong>
+                    <strong>{family?.name ?? sweater.name}</strong>
                     <span className="quiet">{sweater.designer}</span>
                   </span>
                 </Link>

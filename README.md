@@ -131,8 +131,24 @@ without them.
   creatures' squared spiral tails and the tunic's hem band of small gold
   creatures at the waist; the same band round each cuff, and above it the
   small red felines of the tunic's sleeves.
-  One is a raglan, the other a round yoke; both in eight sizes from 86 to
-  156cm finished chest.
+  Made with a raglan or a round yoke, in eight sizes from 86 to 156cm
+  finished chest.
+- **The Wool Week Sampler**: every Shetland Wool Week hat from 2014 to 2026
+  on one jumper, oldest at the neck, in eight sizes. Made four ways: its
+  yoke round, or fitted - shaped to the body, fewer new stitches down the
+  middle of the back and more over the shoulders; and its sleeves their
+  own, each hat once and the last five down the sleeves (*Each Year Once*),
+  or the body's, every hat a strip of about the same height down the yoke
+  and the body and the same strips again down each sleeve (*Thirteen
+  Strips*). It opens in *Night journey, in step, gentler*, each year's
+  yarns stepping gently down the jumper.
+
+A jumper made more than one way is a **family** of designs
+(`src/compiler/designs/families.ts`): one card on Home, and on its page a
+choice of each of its options, each choice another of its designs - at an
+address of its own, and keeping the size, the way up, the colours and the
+tension chosen. Each is a design like any other, with its own editions, and
+a project knits the one it was started on.
 
 See [DESIGN.md](DESIGN.md) for how each was made, and how Hamefarin's sizes
 were graded.
@@ -143,6 +159,12 @@ Adding a design is one file, one line and one command:
    characters), its colourways, and each size's script.
 2. Add it to the list in `src/compiler/designs/index.ts`.
 3. `npm run editions`, and commit what it writes: see Editions.
+
+A design that is another way of making one already here is also a line in
+that one's family in `src/compiler/designs/families.ts`, with its choice of
+each option. A family has a design for every way its options can be chosen,
+the same sizes and colourways in each, and opens as its first
+(`families.test.ts`).
 
 The tests then knit every size of it through and check that it states its
 counts truthfully and keeps the rules of Fair Isle: two colours a round and
@@ -288,7 +310,7 @@ Three places, and one chart.
 | Address | What it is |
 |---|---|
 | `/` | Your jumpers, then the designs. |
-| `/sweater/:design` | A design: choose a size, which way up, colours and a tension, and start. With `?knit=up`, from the bottom up. |
+| `/sweater/:design` | A design: choose a size, which way up, colours and a tension, and start. With `?knit=up`, from the bottom up. A family's choices go from one of its designs to another's address, in place of this one. |
 | `/project/:id` | Your jumper: how far along, its wool, its fit. |
 | `/project/:id/chart` | The chart, full screen. With `?knitting=1` the knitting panel is open; without it you are looking around, and the panel is folded to a bar; `?stats=1` lays your time over it. These replace one another as tabs do, so back leaves the chart. |
 
@@ -309,8 +331,9 @@ The rules every screen keeps, so that none has to be learnt twice:
 - **A design is one row of pages** (`ui/Pages.tsx`). Each page is the size of
   the room under the stage, all of them side by side, swiped along and coming
   to rest on one: *About*, the design's own story, which it opens on; a
-  size's three (choose it, which way up and at what tension it is to be
-  knitted, see it laid flat, and read its measurements); a page for each group of
+  size's three (choose it, how it is made - of a family, each of its
+  options - which way up and at what tension it is to be knitted, see it
+  laid flat, and read its measurements); a page for each group of
   colourways; and at the end *Start*, which says what
   was chosen and begins the knitting. The tabs mark where each kind begins, and
   a tab tapped goes to its first page; each page has its title over it and

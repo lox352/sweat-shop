@@ -7,8 +7,11 @@ import { measured } from "./design";
 import { shaperOf, shortRowsOf } from "./knit";
 import { gauge, planOf } from "./plan";
 
-const shaped = sweaterById("wool-week-strips-once-oldest-shaped")!;
-const once = sweaterById("wool-week-strips-once-oldest")!;
+/** Each fitted sampler, and the one with a round yoke it is shaped from, laid out the same way. */
+const fitted = [
+  { name: "Each Year Once, shaped", shaped: sweaterById("wool-week-strips-once-oldest-shaped")!, round: sweaterById("wool-week-strips-once-oldest")!, layout: { kind: "refit" } },
+  { name: "Thirteen Strips, shaped", shaped: sweaterById("wool-week-strips-lined-oldest-shaped")!, round: sweaterById("wool-week-strips-lined-oldest")!, layout: { kind: "lined" } },
+] as const;
 type Knitted = ReturnType<typeof buildSweater>;
 /** A yoke's rounds, short rows left out: each stitch's kind. */
 const yokeRounds = (knitted: Knitted): string[][] =>
@@ -69,13 +72,14 @@ describe("a round's increases, placed for the bodies", () => {
 
 });
 
-describe("Each Year Once, shaped", () => {
+for (const { name, shaped, round: once, layout } of fitted) describe(name, () => {
+  const sampler = name.split(",")[0];
   for (const id of ["xs", "l", "4xl"]) {
     const size = shaped.sizes.find((one) => one.id === id)!;
     const knitted = buildSweater(shaped, id);
     const plain = buildSweater(once, id);
 
-    it(`${id}: is Each Year Once round for round but for where its yoke's increases are`, () => {
+    it(`${id}: is ${sampler} round for round but for where its yoke's increases are`, () => {
       expect(knitted.checks).toEqual(plain.checks);
       expect(knitted.rounds.map((ids) => ids.length)).toEqual(plain.rounds.map((ids) => ids.length));
       expect(knitted.rounds.map((ids) => ids.map((id2) => knitted.stitches[id2].type).filter((type) => type === "m1").length)).toEqual(
@@ -89,18 +93,22 @@ describe("Each Year Once, shaped", () => {
       expect(yokeRounds(knitted).map((round) => round.join(""))).not.toEqual(yokeRounds(plain).map((round) => round.join("")));
     }, 120000);
 
-    it(`${id}: every round that increases between its bands' own doublings is the same either side of its middle`, () => {
+    it(`${id}: every round that increases between its bands' own doublings is the same either side of its middle, but for an odd one beside the middle of the front`, () => {
       const [now, even] = [yokeRounds(knitted), yokeRounds(plain)];
       let placed = 0;
       now.forEach((round, r) => {
         if (!round.includes("m1") || round.join() === even[r].join()) return;
         placed++;
-        expect(round.join(), `yoke round ${r + 1}`).toBe([...round].reverse().join());
+        const mirror = [...round].reverse();
+        const unlike = round.flatMap((type, at) => (type === mirror[at] ? [] : [at]));
+        // An odd one made goes beside the middle, which is all that tells the round from itself read the other way.
+        const odd = round.filter((type) => type === "m1").length % 2 === 1;
+        expect(unlike, `yoke round ${r + 1}`).toEqual(odd && unlike.length > 0 ? [round.length / 2 - 1, round.length / 2] : []);
       });
       expect(placed).toBeGreaterThan(6);
     }, 120000);
 
-    it(`${id}: lies more evenly round its body than Each Year Once does, all the way down its yoke`, () => {
+    it(`${id}: lies more evenly round its body than ${sampler} does, all the way down its yoke`, () => {
       const finished = measured.find((one) => one.id === id)!.finished;
       const neck = knitted.rounds[0].length;
       const setup = { body: bodyFor(finished.chestCm), neck, roundsPerCm: size.roundsPer10cm / 10, shortRows: shortRowsOf(neck) };
@@ -133,7 +141,7 @@ describe("Each Year Once, shaped", () => {
     it(`${id}: its increases are placed by its stitches alone - the yoke as it is planned and the yoke read back from its knitting are in the same place`, () => {
       const finished = measured.find((one) => one.id === id)!.finished;
       const body = bodyFor(finished.chestCm);
-      const told = shaperOf(finished, planOf(finished, { kind: "refit" }).rows.yoke, body);
+      const told = shaperOf(finished, planOf(finished, layout).rows.yoke, body);
       const end = knitted.roundPieces.indexOf("body");
       const neck = knitted.rounds[0].length;
       const read = shaperFrom(knitted, end, { body, neck, roundsPerCm: size.roundsPer10cm / 10, shortRows: shortRowsOf(neck) });

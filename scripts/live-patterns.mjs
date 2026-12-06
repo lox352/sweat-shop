@@ -66,12 +66,12 @@ export const livePatterns = () => {
       const file = id.split("?")[0];
       if (file.endsWith(`/${manifestFile}`)) return JSON.stringify(await manifestNow());
       if (!file.endsWith(`/${cataloguePath}`)) return undefined;
-      const { sweaters } = await load("/src/compiler/designs/index.ts");
+      const { sweaters, families } = await load("/src/compiler/designs/index.ts");
       const { buildSweater } = await load("/src/compiler/engine/engine.ts");
       const { encodeCatalogue } = await load("/src/library/catalogue/format.ts");
       // A sampler's yarns are those its sizes knit, known once they are knitted: see editions.mjs.
       for (const sweater of sweaters) if (sweater.slotsVaryBySize) for (const size of sweater.sizes) buildSweater(sweater, size.id);
-      return JSON.stringify(encodeCatalogue(sweaters));
+      return JSON.stringify(encodeCatalogue(sweaters, families));
     },
   };
 };

@@ -231,6 +231,45 @@ export interface Design {
   sizes: SizeAbout[];
 }
 
+/**
+ * Designs that are one jumper made different ways - with a raglan yoke or a
+ * round one, say - offered as one: one card on Home, and on the page of each
+ * of them a choice for every way they differ, which goes to whichever of
+ * them is made that way. Each is a design of its own all the same, with its
+ * own sizes, editions and projects; the family is only how they are offered.
+ *
+ * Every way of making it is one of the designs: as many designs as the
+ * options' choices make between them, so a choice changed always goes to
+ * one.
+ */
+export interface Family {
+  id: string;
+  /** What Home calls it, on its one card. */
+  name: string;
+  /** The ways its designs differ, in the order they are offered. */
+  options: FamilyOption[];
+  /** Each of its designs, and its choice of every option: the first the one Home shows, and opens. */
+  designs: { id: string; choices: Record<string, string> }[];
+}
+
+/** A way a family's designs differ: their yoke, say. Its choices in the order they are offered, the first its first design's. */
+export interface FamilyOption {
+  id: string;
+  /** What it is called over its choices: "Yoke". */
+  label: string;
+  choices: FamilyChoice[];
+}
+
+export interface FamilyChoice {
+  id: string;
+  /** What it is called: "Raglan". */
+  label: string;
+  /** In a few words, what it makes of the jumper. */
+  about: string;
+  /** How a line saying how the jumper is made says it, where that is not its label and its option's: "own sleeves", where the label and the option's would be "their own sleeves". */
+  said?: string;
+}
+
 /** One way a design can lay out the rest of a sweater part knitted. */
 export interface FitOption {
   id: string;

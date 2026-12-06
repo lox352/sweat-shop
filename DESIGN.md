@@ -4,7 +4,7 @@
 
 A top-down, circular-yoke Fair Isle jumper, knitted in one piece from the neck
 down in Shetland 2ply jumper weight. Its file is
-`src/data/sweaters/hamefarin.ts`.
+`src/compiler/designs/hamefarin.ts`.
 
 ### Construction
 
@@ -147,7 +147,7 @@ their charts is copied here.
 ## The Paul Klee Sweater
 
 Midori Hirose's pattern, bought and transcribed into
-`src/data/sweaters/paul-klee.ts` for its owner's own knitting. Its licence
+`src/compiler/designs/paul-klee.ts` for its owner's own knitting. Its licence
 is for personal use, and nothing of it here is to be shared.
 
 It was as much a test of the engine as a second design: it asks for
@@ -207,17 +207,22 @@ everything Hamefarin does and a good deal more.
 
 ## The Wool Week samplers
 
-Every Shetland Wool Week hat from 2014 to 2026 in one top-down jumper, two
-ways. Each is one file, `src/data/sweaters/wool-week-strips-*.ts`, a call to
-`stripSampler` with a name, a story and a layout; all they share is in
-`src/data/sweaters/wool-week/strips/`, and the hats' charts are in
-`src/data/sweaters/wool-week/` (see `WOOL-WEEK.md` for where they came from).
+Every Shetland Wool Week hat from 2014 to 2026 in one top-down jumper, made
+four ways and offered as one, the Wool Week Sampler: its yoke round or shaped
+to the body, and its sleeves their own or the body's (see
+`src/compiler/designs/families.ts`). Each way is one file,
+`src/compiler/designs/wool-week-strips-*.ts`, a call to `stripSampler` with a
+name, a story and a layout; all they share is in
+`src/compiler/designs/wool-week/strips/`, and the hats' charts are in
+`src/compiler/designs/wool-week/` (see `WOOL-WEEK.md` for where they came
+from).
 
 | File | Layout |
 | --- | --- |
 | `wool-week-strips-once-oldest.ts` | **Each Year Once.** 2014 to 2016 round the yoke, 2017 to 2021 down the body, 2022 to 2026 down both sleeves, each year as full as its piece has room for (`refit.ts`) |
 | `wool-week-strips-once-oldest-shaped.ts` | **Each Year Once, shaped.** Each Year Once round for round, with every round's increases on the yoke put where bodies of the size have room for them and not evenly round (`body.ts`, below) |
 | `wool-week-strips-lined-oldest.ts` | **Thirteen Strips.** All thirteen years from the neck to the hem, each in a strip of about the same height; the sleeves knit the body's strips round for round, with 2026 cut fuller to reach the cuff (`lined.ts`) |
+| `wool-week-strips-lined-oldest-shaped.ts` | **Thirteen Strips, shaped.** Thirteen Strips round for round, its yoke's increases put where bodies of the size have room for them, as Each Year Once, shaped's are |
 
 - **A yoke shaped to the body** (`body.ts`; `shaped` in a sampler's file).
   A round yoke that increases evenly has too many stitches down the middle
@@ -514,8 +519,8 @@ ways. Each is one file, `src/data/sweaters/wool-week-strips-*.ts`, a call to
     gold); from the hats (Buggiflooer brights; Sea anemone); and the samplers'
     first colours (Aa ae colour, classic). Each is two families, lights and
     darks, the first of each the ground, with perhaps some middle shades and
-    an accent. All dark in Shetland naturals is the default. Bohus's close
-    heathered shades keep 17 L* apart where the rest keep 20.
+    an accent. Bohus's close heathered shades keep 17 L* apart where the
+    rest keep 20.
   - **Thirteen of many colours**, tens of Spindrift yarns each, from the colour
     research: lightness carries the pattern, colours change their
     neighbours, brights go in small doses, and one organising idea holds tens
@@ -536,7 +541,9 @@ ways. Each is one file, `src/data/sweaters/wool-week-strips-*.ts`, a call to
     every two that meet in a round 20 L* apart (Bohus 17), the sheep Natural
     White with Black faces. Each is one colourway, its grounds light or dark
     as its idea has them; the sheep years and the Buggiflooer turn over in
-    the light ones.
+    the light ones. Night journey, in step, gentler is the samplers'
+    default, which they open in, so the many colours come first in the
+    picker, ahead of the palettes.
   - **Shaded bands.** Shaded Fair Isle gives every band's rounds their own
     shades, as Fair Isle does: the ground steps through four shades of one
     family and the pattern four of another, edge to centre and back, and the
@@ -585,9 +592,11 @@ ways. Each is one file, `src/data/sweaters/wool-week-strips-*.ts`, a call to
 ## The Nasca Felines
 
 Two jumpers after a tunic with felines, Nasca, 1st to 3rd century, in the
-Metropolitan Museum of Art: `src/data/sweaters/feline-raglan.ts` and
-`feline-yoke.ts`, each a call to `felineSweater` with a construction; all
-they share is in `src/data/sweaters/felines/`.
+Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
+(see `src/compiler/designs/families.ts`):
+`src/compiler/designs/feline-raglan.ts` and `feline-yoke.ts`, each a call to
+`felineSweater` with a construction; all they share is in
+`src/compiler/designs/felines/`.
 
 - **The felines are a vector model** (`model.json`), each traced from a close
   photograph of its own (`feline-left.svg` and `feline-right.svg`, each in its

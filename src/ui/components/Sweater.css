@@ -110,7 +110,8 @@
 }
 
 /* The tension a size is to be knitted at, under the sizes: what it is and whose, and the way to its card. See TensionSheet. */
-/* Which way up it is knitted, and the tension it is knitted at: each under a rule, below the sizes. */
+/* How it is made, of a family's designs; which way up it is knitted; and the tension it is knitted at: each under a rule, below the sizes. */
+.size-style,
 .size-construction,
 .size-tension {
   margin-top: 0.6rem;
@@ -118,25 +119,35 @@
   border-top: 1px solid var(--rule);
 }
 
+.size-style h3,
 .size-construction h3,
 .size-tension h3 {
   margin: 0 0 0.3rem;
 }
 
-/* The two ways up, as two cards like the sizes', side by side. */
-.construction-chooser {
+/* The two ways up, as two cards like the sizes', side by side; and an option's choices so, as many as it has. */
+.construction-chooser,
+.style-chooser {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
 
-.construction-chooser .construction-option {
+.style-chooser {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+
+.construction-chooser .construction-option,
+.style-chooser .style-option {
   min-height: 44px;
   padding: 0.4rem 0.55rem;
   gap: 0;
 }
 
-.construction-chooser .construction-option .quiet {
+.construction-chooser .construction-option .quiet,
+.style-chooser .style-option .quiet {
   font-size: var(--text-xs);
   line-height: 1.25;
 }
