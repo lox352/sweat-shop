@@ -18,7 +18,7 @@ jobs:
   checks:
     name: Lint, unit tests, build and budgets
     runs-on: ubuntu-latest
-    # About ten minutes, nearly all of it the unit tests.
+    # Ten to fifteen minutes, nearly all of it the unit tests.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -35,19 +35,21 @@ jobs:
         run: npm run build
       - name: Budgets
         run: npm run budgets
+      - name: A browser job for each Playwright project
+        run: node scripts/browser-jobs.mjs
 
   browser:
     name: Knitting regression tests on a ${{ matrix.project }}
     runs-on: ubuntu-latest
     # The browser tests run one at a time, as some measure how smoothly the
-    # chart moves, frame by frame: about thirteen minutes on a desktop and
-    # sixteen on a phone.
+    # chart moves, frame by frame: eleven to thirteen minutes on a desktop
+    # and sixteen to twenty on a phone.
     timeout-minutes: 45
     strategy:
       # Each device says what it found, whatever the other does.
       fail-fast: false
       matrix:
-        # Every project in playwright.config.mjs.
+        # Every project in playwright.config.mjs, as scripts/browser-jobs.mjs checks.
         project: [desktop, phone]
     steps:
       - uses: actions/checkout@v4
