@@ -59,6 +59,14 @@ export const useTabAddress = <Tab extends string>(tabs: readonly Tab[], renamed:
   );
   useEffect(() => () => window.clearTimeout(settling.current), []);
   /*
+   * A tab shown while the page was on its way to another address of its own
+   * (see keepingTab), and not written for being shown at the last: written
+   * now it has come, as it would have been.
+   */
+  useEffect(() => {
+    if (showing.current !== written.current) onShown(showing.current);
+  }, [onShown]);
+  /*
    * The query of an address with the tab shown in it, for the page to go to
    * another address of its own and stay on its tab (see Sweater's makeAs):
    * the tab is written there at once, as it is about to be, and not after.

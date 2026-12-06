@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useMemo, useState } from "react";
+import React, { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { choicesOf, familyOf, madeWith, sweaterById } from "../../library/catalogue";
 import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
@@ -12,7 +12,7 @@ import { currentEdition, knitsUp } from "../../library/editions";
 import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
-import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
+import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals } from "../../reading/progress";
 import { metresFor } from "../../reading/yardage";
 import { chartPath, keepKnitting, startProject } from "../../projects/projects";
@@ -98,6 +98,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const family = familyOf(sweaterId);
   /** This design's choice of each of its family's options. */
   const chose = family ? choicesOf(family, sweaterId) : {};
+  /*
+   * Another of the family's designs chosen, until the page is that one's: it
+   * is gone to once its knitting is to hand (see makeAs), and meanwhile the
+   * page is still wholly this one's. Its choices are what is chosen, and
+   * what another choice is made on.
+   */
+  const [goingTo, setGoingTo] = useState<string>();
+  const switching = goingTo !== undefined && goingTo !== sweaterId;
+  const choices = family && switching ? choicesOf(family, goingTo) : chose;
   const navigate = useNavigate();
   const { search } = useLocation();
   const [params] = useSearchParams();
@@ -263,44 +272,56 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     ask({ design: sweater.id, sizeId: size.id, tension: taken, ...(up ? { bottomUp: true } : {}) });
   };
   /*
-   * The other way up: the same sweater, and the same tension. A pattern
-   * recalculated for the knitter's, or being, is recalculated for it again,
-   * the other way up: it was asked for, and nothing else has changed.
+   * The other way up: the same sweater, and the same tension, once its
+   * knitting is to hand - until then the page is wholly as it was. See
+   * below for what is asked for again.
    */
   const knitUp = (bottomUp: boolean) => {
     if (bottomUp === up) return;
-    const again = !!tension && !!sweater.fitting && answer.at !== "rest";
-    reset();
     startTransition(() => setUp(bottomUp));
-    if (!again || !tension) return;
-    setAsked(askingFor(sweater.id, size.id, tension, bottomUp));
-    ask({ design: sweater.id, sizeId: size.id, tension, ...(bottomUp ? { bottomUp: true } : {}) });
   };
   /*
    * Another of the family's designs, by a choice of one of its options: that
    * design's page, at its own address in place of this one's, and the same
    * page all the same - the same tab, and the same size, the same way up,
-   * the same colours and tension. Only the knitter's own wools for yarns the
-   * other has go with it. A pattern recalculated for the knitter's tension,
-   * or being, is recalculated for the other: it was asked for, and nothing
-   * else has changed.
+   * the same colours and tension. It is gone to as another size is: the
+   * router's changes are transitions, so the page stays wholly this one's
+   * until the other's knitting is to hand, but for the choice, shown made at
+   * once, and nothing started meanwhile (see goingTo).
    */
   const makeAs = (designId: string) => {
-    const other = sweaterById(designId);
-    if (!other || designId === sweater.id) return;
-    const again = !!tension && !!other.fitting && answer.at !== "rest";
-    reset();
+    if (!sweaterById(designId) || designId === (goingTo ?? sweater.id)) return;
+    // Back to this one before the other came: going nowhere.
+    setGoingTo(designId === sweater.id ? undefined : designId);
     setSheet(undefined);
     setShowing(undefined);
-    const yarns = new Set((other.colourways.find((c) => c.id === colourwayId) ?? other.colourways[0]).shades.map((shade) => shade.slot));
-    setOwn((current) => (Object.keys(current).every((slot) => yarns.has(slot)) ? current : Object.fromEntries(Object.entries(current).filter(([slot]) => yarns.has(slot)))));
-    if (again && tension) {
-      setAsked(askingFor(designId, size.id, tension, up));
-      ask({ design: designId, sizeId: size.id, tension, ...(up ? { bottomUp: true } : {}) });
-    }
-    // Waited for as another size is: the router's own changes are transitions, so this page stays as it is until the other's knitting is to hand.
     navigate({ pathname: `/sweater/${designId}`, search: keepingTab(search) }, { replace: true });
   };
+  /*
+   * Come to be of other knitting - another of the family's designs, or the
+   * other way up - once it is to hand, and before it is first shown: the
+   * knitter's own wools go with it a ball at a time, by the wools they were
+   * shown it in (see ownCarried), and a pattern recalculated for their
+   * tension, or being, is recalculated for it: it was asked for, and nothing
+   * else has changed. Another size is another question: what was worked out
+   * for the last was let go when it was chosen.
+   */
+  const knitting = `${sweater.id} ${up ? "up" : "down"}`;
+  const knittingWas = useRef({ knitting, design: sweater.id, colourway });
+  useLayoutEffect(() => {
+    const was = knittingWas.current;
+    knittingWas.current = { knitting, design: sweater.id, colourway };
+    if (was.knitting === knitting) return;
+    if (was.design !== sweater.id) {
+      setGoingTo((going) => (going === sweater.id ? undefined : going));
+      setOwn((current) => ownCarried(was.colourway, current, colourway));
+    }
+    if (asked === undefined || asked === asking || fit.at === "rest") return;
+    reset();
+    if (!tension || !sweater.fitting) return;
+    setAsked(asking);
+    ask({ design: sweater.id, sizeId: size.id, tension, ...(up ? { bottomUp: true } : {}) });
+  }, [knitting, sweater, colourway, up, asked, asking, fit.at, reset, ask, tension, size.id]);
   const openTension = () => setSheet("tension");
   /** The tension the page is of: the pattern's, or the knitter's. */
   const shown = tension ?? size;
@@ -348,8 +369,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           {/* Each choice is another of the family's designs, as it is made that way and as this one is in every other. */}
           <div className="style-chooser">
             {option.choices.map((choice) => {
-              const to = madeWith(family, { ...chose, [option.id]: choice.id });
-              const chosen = chose[option.id] === choice.id;
+              const to = madeWith(family, { ...choices, [option.id]: choice.id });
+              const chosen = choices[option.id] === choice.id;
               return (
                 <button
                   key={choice.id}
@@ -493,7 +514,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         </button>
       </div>
       {/* Not while the pattern is being worked out: what would be started is not yet known. */}
-      <Button variant="primary" size="lg" className="ready-start" disabled={working} onClick={fitted ? () => startFitted(fitted) : start}>
+      <Button variant="primary" size="lg" className="ready-start" disabled={working || switching} onClick={fitted ? () => startFitted(fitted) : start}>
         Start knitting
       </Button>
       <p className="quiet ready-note">

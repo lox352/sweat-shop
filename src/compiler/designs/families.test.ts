@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FamilyOption } from "../../pattern/design";
+import { trimIdOf } from "../../reading/palette";
 import { families, sweaterById, sweaters } from ".";
 
 /** Every way there is of choosing one of each option's choices. */
@@ -39,11 +40,16 @@ describe.each(families.map((family) => [family.name, family] as const))("the fam
     expect(listed[0]).toBe(first.id);
   });
 
-  it("has the same sizes and the same colourways in each design, so what a knitter has chosen goes with them from one to another", () => {
+  it("has the same sizes at the same tensions, and the same colourways with the same trims, in each design, so what a knitter has chosen goes with them from one to another", () => {
     const [first, ...rest] = family.designs.map((one) => sweaterById(one.id)!);
+    // A size by what is chosen of it: which it is, and the tension a knitter's own is told from.
+    const sizes = (design: typeof first) => design.sizes.map((size) => [size.id, size.label, size.stitchesPer10cm, size.roundsPer10cm]);
+    // A colourway by what is chosen of it: which it is, and the trims it may be knitted with.
+    const colourways = (design: typeof first) => design.colourways.map((colourway) => [colourway.id, (colourway.trims ?? []).map(trimIdOf)]);
     for (const design of rest) {
-      expect(design.sizes.map((size) => [size.id, size.label]), design.id).toEqual(first.sizes.map((size) => [size.id, size.label]));
-      expect(design.colourways.map((colourway) => colourway.id), design.id).toEqual(first.colourways.map((colourway) => colourway.id));
+      expect(sizes(design), design.id).toEqual(sizes(first));
+      expect(design.trim?.slot, design.id).toBe(first.trim?.slot);
+      expect(colourways(design), design.id).toEqual(colourways(first));
     }
   });
 });

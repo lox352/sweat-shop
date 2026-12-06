@@ -16,6 +16,25 @@ const choose = (page, option, choice) => page.getByRole("region", { name: option
 /** A row of what is chosen, on the Start tab, by what it is of: read whichever tab is shown. */
 const ready = (page, what) => page.locator(".ready-choices button").filter({ has: page.locator(".ready-what", { hasText: what }) });
 const started = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((key) => key.startsWith("project-")))));
+/*
+ * Another design is gone to once its knitting is here, which on a slow
+ * machine is a few seconds: waited for as the knitting is elsewhere.
+ */
+const landing = { timeout: 30_000 };
+const title = (page) => page.getByRole("heading", { level: 1 });
+
+/** The knitting these fetch, held back until let go: the page as it is while it is on its way. */
+const holding = async (page, fetched) => {
+  let letGo;
+  const held = new Promise((resolve) => (letGo = resolve));
+  const asked = [];
+  await page.route(fetched, async (route) => {
+    asked.push(route.request().url());
+    await held;
+    await route.continue();
+  });
+  return { asked, letGo: () => letGo() };
+};
 
 /** The settling, answered at once, that the sweater did not come to rest: as the refit tests have it (see refit.spec), a recalculated pattern is shown once its sweater is settled. */
 const withoutSettling = (page) =>
@@ -38,14 +57,14 @@ test("Home offers each family as one card, named for the family, which opens as 
   for (const name of ["Each Year Once", "Thirteen Strips", "Nasca Felines,"]) await expect(cards.filter({ hasText: name })).toHaveCount(0);
 
   await cards.filter({ hasText: "Nasca Felines" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nasca Felines, raglan");
+  await expect(title(page)).toHaveText("Nasca Felines, raglan", landing);
   await expect(eyebrow(page)).toHaveText("Sweat Shop · Nasca Felines");
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
   await expect(chosen(page, "Yoke")).toContainText("Raglan");
   // A choice goes to another design in place of this one, as another size is chosen: back is back to Home.
   await choose(page, "Yoke", "Round");
   await expect(page).toHaveURL(/#\/sweater\/feline-yoke\?tab=size$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nasca Felines, round yoke");
+  await expect(title(page)).toHaveText("Nasca Felines, round yoke", landing);
   await page.goBack();
   await expect(page.getByRole("heading", { name: "The designs" })).toBeVisible();
 });
@@ -61,8 +80,8 @@ test("a choice of a family's option goes to the design made that way, keeping th
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
 
   await choose(page, "Yoke", "Round");
-  await expect(page).toHaveURL(/#\/sweater\/feline-yoke\?/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nasca Felines, round yoke");
+  await expect(page).toHaveURL(/#\/sweater\/feline-yoke\?(.+&)?tab=size(&|$)/);
+  await expect(title(page)).toHaveText("Nasca Felines, round yoke", landing);
   await expect(eyebrow(page)).toHaveText("Sweat Shop · Nasca Felines");
   await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { selected: true })).toHaveText("Size");
   await expect(chosen(page, "Yoke")).toContainText("Round");
@@ -91,7 +110,7 @@ test("the Wool Week Sampler is made one of four ways, a round yoke or a fitted o
     // Each a choice of one option from the last.
     if (k > 0) await choose(page, way.yoke === ways[k - 1].yoke ? "Sleeves" : "Yoke", way.yoke === ways[k - 1].yoke ? way.sleeves : way.yoke);
     await expect(page).toHaveURL(new RegExp(`#/sweater/${way.design}\\?`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(way.name);
+    await expect(title(page)).toHaveText(way.name, landing);
     await expect(chosen(page, "Yoke")).toContainText(way.yoke);
     await expect(chosen(page, "Sleeves")).toContainText(way.sleeves);
     await expect(page.locator(".size-option.is-chosen strong")).toHaveText("M");
@@ -99,6 +118,38 @@ test("the Wool Week Sampler is made one of four ways, a round yoke or a fitted o
     // Each opens in the night journey, in step.
     await expect(ready(page, "Colours")).toContainText("Night journey, in step, gentler");
   }
+});
+
+test("a choice made while another's knitting is on its way is made on that one, and nothing is started from either until it is here", async ({ page }) => {
+  await page.goto("#/sweater/wool-week-strips-once-oldest?size=m&tab=size");
+  await expect(title(page)).toHaveText("Each Year Once, oldest at the neck", landing);
+  await expect(page.locator(".ready-start")).toBeEnabled(landing);
+  const { asked, letGo } = await holding(page, /\/editions\/wool-week-strips-(once-oldest-shaped|lined-oldest-shaped|lined-oldest)--m--/);
+
+  await choose(page, "Yoke", "Fitted");
+  await expect(chosen(page, "Yoke")).toContainText("Fitted");
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  // The page is still the first's, the choice shown made, and what would start is neither.
+  await expect(title(page)).toHaveText("Each Year Once, oldest at the neck");
+  await expect(page.locator(".ready-start")).toBeDisabled();
+  // A second choice is of the design the first went to: a fitted yoke still, and now the body's sleeves.
+  await choose(page, "Sleeves", "The body's");
+  await expect(chosen(page, "Sleeves")).toContainText("The body's");
+  await expect(chosen(page, "Yoke")).toContainText("Fitted");
+  await expect(page).toHaveURL(/#\/sweater\/wool-week-strips-lined-oldest-shaped\?(.+&)?tab=size(&|$)/);
+  await expect(title(page)).toHaveText("Each Year Once, oldest at the neck");
+  await expect(page.locator(".ready-start")).toBeDisabled();
+
+  letGo();
+  await expect(title(page)).toHaveText("Thirteen Strips, shaped", landing);
+  await expect(chosen(page, "Yoke")).toContainText("Fitted");
+  await expect(chosen(page, "Sleeves")).toContainText("The body's");
+  await expect(ready(page, "Construction")).toContainText("Top down Fitted yoke, sleeves lined up");
+  await expect(page.locator(".ready-start")).toBeEnabled();
+  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: "Start knitting", exact: true }).click();
+  await expect(page.locator(".knitting-panel")).toContainText(/of \d+ stitches/, landing);
+  expect(await started(page)).toMatchObject({ sweaterId: "wool-week-strips-lined-oldest-shaped", sizeId: "m", edition: editions["wool-week-strips-lined-oldest-shaped"].m.current });
 });
 
 test("a pattern recalculated for the knitter's tension is recalculated for the design another choice goes to", async ({ page }) => {
@@ -114,9 +165,19 @@ test("a pattern recalculated for the knitter's tension is recalculated for the d
   await card.getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
   await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
 
+  // Chosen twice over, as a hurried tap is, while the round yoke's knitting is on its way.
+  const { asked, letGo } = await holding(page, /\/editions\/feline-yoke--m--/);
   await choose(page, "Yoke", "Round");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nasca Felines, round yoke");
-  // The other's is worked out afresh: the raglan's is let go, and the tension is still the knitter's.
+  await expect(chosen(page, "Yoke")).toContainText("Round");
+  await choose(page, "Yoke", "Round");
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  // Meanwhile the page is the raglan's still, recalculated, and nothing is started from it.
+  await expect(title(page)).toHaveText("Nasca Felines, raglan");
+  await expect(section.locator(".size-recalculated")).toBeVisible();
+  await expect(page.locator(".ready-start")).toBeDisabled();
+  letGo();
+  await expect(title(page)).toHaveText("Nasca Felines, round yoke", landing);
+  // Here, the round yoke is recalculated in its turn, at the tension that is still the knitter's.
   await expect(section).toContainText("28 stitches and 34 rounds to 10cm");
   await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
   await expect(page.locator(".stage-badge")).toContainText("28 sts & 34 rounds");
