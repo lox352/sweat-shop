@@ -297,6 +297,56 @@
    }
   }
  },
+ "wool-week-strips-lined-oldest-shaped": {
+  "2xl": {
+   "current": "a19d5a43a923",
+   "up": {
+    "current": "b000ff747635"
+   }
+  },
+  "3xl": {
+   "current": "29fc4f10c31f",
+   "up": {
+    "current": "be4cb26def47"
+   }
+  },
+  "4xl": {
+   "current": "3f213785d705",
+   "up": {
+    "current": "ea7fe51251d5"
+   }
+  },
+  "l": {
+   "current": "a6731ff9ba95",
+   "up": {
+    "current": "e952b2ad6819"
+   }
+  },
+  "m": {
+   "current": "2392cc71798f",
+   "up": {
+    "current": "254b95cb3bed"
+   }
+  },
+  "s": {
+   "current": "1aa5e94eb903",
+   "up": {
+    "current": "738e6cb26f3f"
+   }
+  },
+  "xl": {
+   "current": "6c20c9b53d10",
+   "up": {
+    "current": "a3fc3afc4553"
+   }
+  },
+  "xs": {
+   "current": "dc11ddf6ad23",
+   "up": {
+    "current": "856db4e97999"
+   }
+  }
+ },
  "wool-week-strips-once-oldest": {
   "2xl": {
    "current": "8fffbf40fbc3",

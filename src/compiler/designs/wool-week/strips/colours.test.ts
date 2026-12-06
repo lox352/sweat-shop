@@ -30,13 +30,15 @@ describe.each([eachYearOnce, thirteenStrips])("the colourways of $name", (design
   const traditions = design.colourways.filter((c) => !MANY.includes(c.id));
   const many = design.colourways.filter((c) => MANY.includes(c.id));
 
-  it("has fifteen palettes, each all dark and all light, all dark in Shetland naturals first; then thirteen of many colours", () => {
+  it("opens in Night journey, in step, gentler, the first of thirteen of many colours; then fifteen palettes, each all dark and all light", () => {
+    expect(design.colourways[0]).toMatchObject({ id: "night-gentle-dark", name: "Night journey, in step, gentler", stepped: true });
     expect(design.colourways.map((c) => c.id)).toEqual([
+      "night-gentle-dark",
+      ...MANY.filter((id) => id !== "night-gentle-dark"),
       ...["naturals", "early", "twenties", "vintage", "lopi", "selbu", "marius", "bohus", "muhu", "latvia", "andes", "sanquhar", "buggiflooer", "anemone", "classic"].flatMap((p) => [
         `${p}-dark`,
         `${p}-light`,
       ]),
-      ...MANY,
     ]);
   });
 
@@ -66,7 +68,8 @@ describe.each([eachYearOnce, thirteenStrips])("the colourways of $name", (design
     // Each tradition's colourways one after another, never split.
     const runs = families.filter((f, i) => f !== families[i - 1]);
     expect(new Set(runs).size).toBe(runs.length);
-    expect(runs[0]).toBe("Shetland and Fair Isle");
+    // The many colours first, which it opens in; then the traditions, Shetland's first.
+    expect(runs.slice(0, 2)).toEqual(["Many colours", "Shetland and Fair Isle"]);
   });
 
   it.each(design.colourways.map((c) => [c.name, c] as const))("knits the sheep white, in %s", (_, colourway) => {

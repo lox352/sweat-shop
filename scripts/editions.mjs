@@ -85,13 +85,13 @@ const main = async () => {
   const check = process.argv.includes("--check");
   const manifest = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, "utf8")) : {};
   const { now, catalogue, steps } = await withSite(async (load) => {
-    const { sweaters } = await load("/src/compiler/designs/index.ts");
+    const { sweaters, families } = await load("/src/compiler/designs/index.ts");
     const { encodeCatalogue } = await load("/src/library/catalogue/format.ts");
     // After the editions: a sampler's yarns are those its sizes knit, known once they are knitted.
     const now = await editionsNow(load);
     // Each stepped colourway's yarns by place, a file a colourway: see src/library/colourways.
     const steps = Object.assign({}, ...sweaters.map((sweater) => sweater.steps ?? {}));
-    return { now, catalogue: `${JSON.stringify(encodeCatalogue(sweaters))}\n`, steps };
+    return { now, catalogue: `${JSON.stringify(encodeCatalogue(sweaters, families))}\n`, steps };
   });
   const stale = [];
   let wrote = 0;

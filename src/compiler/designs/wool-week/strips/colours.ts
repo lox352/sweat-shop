@@ -17,7 +17,8 @@ import { allSlots, allTrims, letterOf, trimSlot, yearOfSlot, yearsOfTrim } from 
  * Shetland's places, undyed grounds, Fair Isle shading and more. One of them
  * shades its bands, giving each round of a band its own shades of ground and
  * figure (see slots' bandSlotsOfRow); every other colourway knits a shaded
- * slot in its yarn's own colour.
+ * slot in its yarn's own colour. The samplers open in one of the many:
+ * Night journey, in step, gentler (see opening).
  *
  * The ribbing is the trim's, no hat's: the neck's by default in the darkest
  * yarn the year beside it knits in the colourway, and the waist's and
@@ -75,7 +76,7 @@ const shadeOf = (slot: string, code: string): Shade => {
   return { slot, wool: y.wool, name: y.name, code: y.code, hex: y.hex, source: "library" };
 };
 
-// All dark first: the design's default is the first palette, all dark.
+// Each palette all dark, then all light.
 const modes = [
   ["dark", "all dark"],
   ["light", "all light"],
@@ -111,9 +112,8 @@ const trimShades = (codeOf: (slot: string) => string): Shade[] =>
     return shadeOf(trim, codes.reduce((dark, code) => (lightness(code) < lightness(dark) ? code : dark)));
   });
 
-/** Every colourway of a strip sampler: each palette, all dark then all light; then the many-colour palettes. */
-export const colourways: Colourway[] = [
-  ...palettes.flatMap((p) =>
+/** Each palette, all dark then all light. */
+const traditions: Colourway[] = palettes.flatMap((p) =>
   modes.map(([mode, label]): Colourway => {
     const { maps } = p[mode];
     return {
@@ -125,18 +125,36 @@ export const colourways: Colourway[] = [
       trims: p.yarns.map((code) => shadeOf(trimSlot, code)),
     };
   }),
-  ),
-  ...many.map(
-    (p): Colourway => ({
-      id: `${p.id}-${p.mode}`,
-      name: p.name,
-      family: p.family,
-      ...spindrift,
-      shades: [...allSlots.map((slot) => shadeOf(slot, codeFor(p.maps, slot, p.shading))), ...trimShades((slot) => codeFor(p.maps, slot, p.shading))],
-      trims: p.trims.map((code) => shadeOf(trimSlot, code)),
-      ...(p.steps ? { stepped: true as const } : {}),
-    }),
-  ),
+);
+
+/** The many-colour palettes. */
+const manyColours: Colourway[] = many.map(
+  (p): Colourway => ({
+    id: `${p.id}-${p.mode}`,
+    name: p.name,
+    family: p.family,
+    ...spindrift,
+    shades: [...allSlots.map((slot) => shadeOf(slot, codeFor(p.maps, slot, p.shading))), ...trimShades((slot) => codeFor(p.maps, slot, p.shading))],
+    trims: p.trims.map((code) => shadeOf(trimSlot, code)),
+    ...(p.steps ? { stepped: true as const } : {}),
+  }),
+);
+
+/**
+ * The colourway a sampler opens in, and the one Home shows it in: the night
+ * journey through the hats' own colours, each year's yarns stepping gently
+ * down the jumper. A design's first colourway is its default (see the site's
+ * Sweater), and the colours' pages are its groups in the order they first
+ * come, so it goes first, and its group, Many colours, before the palettes:
+ * the colours open on the page it is chosen on.
+ */
+export const opening = "night-gentle-dark";
+
+/** Every colourway of a strip sampler: the many-colour palettes, the one it opens in first; then each palette, all dark then all light. */
+export const colourways: Colourway[] = [
+  ...manyColours.filter((c) => c.id === opening),
+  ...manyColours.filter((c) => c.id !== opening),
+  ...traditions,
 ];
 
 /**

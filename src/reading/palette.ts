@@ -240,6 +240,33 @@ export const ballsOf = (
   }));
 };
 
+/** A shade's wool, told apart as ballsOf tells them: by its library id where it has one, and by what it looks like where it has not. */
+const woolOf = (shade: Shade) => (shade.wool ? `wool ${shade.wool}` : `look ${shade.name} ${shade.hex}`);
+
+/**
+ * The knitter's own wools taken over to another colourway - the same one of
+ * another design of a family, say - as they were chosen, a ball at a time:
+ * each yarn of it knitted in a wool they put their own in place of takes
+ * that, whatever the yarn is called, and a yarn called as one of theirs was
+ * but knitted in another wool - a colourway that steps down the garment
+ * gives a band the wools of where it sits - is that wool's. One they changed
+ * that it has none of is let go.
+ */
+export const ownCarried = (from: Colourway, overrides: Overrides, to: Colourway): Overrides => {
+  if (Object.keys(overrides).length === 0) return overrides;
+  const byWool = new Map<string, NonNullable<Overrides[SlotId]>>();
+  from.shades.forEach((shade) => {
+    const own = overrides[shade.slot];
+    if (own && !byWool.has(woolOf(shade))) byWool.set(woolOf(shade), own);
+  });
+  const out: Overrides = {};
+  to.shades.forEach((shade) => {
+    const own = byWool.get(woolOf(shade));
+    if (own) out[shade.slot] = own;
+  });
+  return out;
+};
+
 /** How many balls of a colourway have been swapped for wool of the knitter's own. */
 export const ownBalls = (colourway: Colourway, overrides: Overrides) =>
   ballsOf(colourway, {}, overrides).filter((ball) => ball.slots.some((slot) => overrides[slot])).length;

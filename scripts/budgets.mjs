@@ -65,8 +65,11 @@ const kb = 1024;
  * its chart laid out under the yoke, a view as each piece's stitches are
  * live, the words for its holds and grafts, the sweater drawn as its twin
  * from the top down, and the choice of it - brings it to 243KB: 250KB.
+ * Designs made more than one way offered as one, each family a card and its
+ * ways chosen on its page, and the samplers a fourth way, Thirteen Strips
+ * under a fitted yoke, bring it to 246KB.
  */
-// A frozen edition of the largest size is 19KB.
+// A frozen edition of the largest size is 28KB: Thirteen Strips, shaped, in 4XL from the bottom up.
 /*
  * The fitting worker was 78KB - every design's planner and charts, and the
  * engine - and had grown to 90KB. A yoke shaped to the body brings it to

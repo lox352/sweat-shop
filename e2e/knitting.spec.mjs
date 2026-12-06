@@ -102,7 +102,8 @@ test("the design and its projects work without WebGL, and nothing fetches the so
   page.context().on("request", request => { if (/solver/i.test(request.url())) physics.push(request.url()); });
   await page.goto("");
   const links = await page.locator(".design-card").evaluateAll(nodes => nodes.map(node => node.href));
-  expect(links).toHaveLength(7);
+  // A card a design, and one for each family of designs, which offers its ways of making it on its page.
+  expect(links).toHaveLength(4);
   await page.goto(links[0]);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("tab", { name: "Start", exact: true }).click();
@@ -587,12 +588,15 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   const groups = page.getByRole("tablist", { name: "Colours: its pages" });
   const shownPage = page.locator(".pages-page[data-current]");
   await expect(groups.getByRole("tab")).toHaveCount(7);
-  await expect(groups.getByRole("tab", { selected: true })).toHaveAccessibleName("Shetland and Fair Isle");
-  await expect(shownPage.getByRole("heading", { level: 2 })).toHaveText("Shetland and Fair Isle");
-  await expect(shownPage.locator(".colourway-option")).toHaveCount(8);
-  await expect(shownPage.locator(".is-chosen")).toContainText("Shetland naturals, all dark");
-  await groups.getByRole("tab", { name: "Many colours", exact: true }).click();
+  // It opens in Night journey, in step, gentler, and so on the many colours' page.
+  await expect(groups.getByRole("tab", { selected: true })).toHaveAccessibleName("Many colours");
+  await expect(shownPage.getByRole("heading", { level: 2 })).toHaveText("Many colours");
   await expect(shownPage.locator(".colourway-option")).toHaveCount(13);
+  await expect(shownPage.locator(".is-chosen")).toContainText("Night journey, in step, gentler");
+  await groups.getByRole("tab", { name: "Shetland and Fair Isle", exact: true }).click();
+  await expect(shownPage.locator(".colourway-option")).toHaveCount(8);
+  await groups.getByRole("tab", { name: "The samplers' first colours", exact: true }).click();
+  await expect(shownPage.locator(".colourway-option")).toHaveCount(2);
   // On from the colours' last page is the next tab's first: the whole design is one row.
   const track = page.locator(".pages-track");
   // Once the row has come to rest on the last of the colours - still for a fifth of a second, to a tenth of a page, a page not always being a whole number of pixels wide.
@@ -607,7 +611,7 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await track.evaluate((row) => row.scrollTo({ left: 11 * row.clientWidth, behavior: "instant" }));
   await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { selected: true })).toHaveText("Start");
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
-  await expect(shownPage.getByRole("heading", { level: 2 })).toHaveText("Shetland and Fair Isle");
+  await expect(shownPage.getByRole("heading", { level: 2 })).toHaveText("Many colours");
   // What is done to the colourway chosen is no one page's: a bar at the foot of the colours, in the same place whichever of their pages is shown, and down again when their tab is left.
   const foot = page.locator(".pages-foot");
   await expect(foot).toBeVisible();
@@ -619,7 +623,7 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
     });
   await expect.poll(footAt).toEqual([0, 0]);
   await page.getByRole("tablist", { name: "Colours: its pages" }).getByRole("tab").nth(1).click();
-  await expect(shownPage.getByRole("heading", { level: 2 })).not.toHaveText("Shetland and Fair Isle");
+  await expect(shownPage.getByRole("heading", { level: 2 })).not.toHaveText("Many colours");
   await expect(foot).toBeVisible();
   expect(await footAt()).toEqual([0, 0]);
   expect(await page.locator(".pages-foot").count()).toBe(1);
@@ -627,13 +631,13 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await expect(foot).toBeHidden();
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
   await expect(foot).toBeVisible();
-  // The trim is the chosen colourway's, in a card up from the foot: the darkest yarn of the hats beside each part to begin with, or any yarn of the palette.
+  // The trim is the chosen colourway's, in a card up from the foot: the darkest yarn of the hats beside each part to begin with, or any of the palette's trim yarns.
   await foot.getByRole("button", { name: /^Trim/ }).click();
   const trim = page.getByRole("dialog", { name: "Trim" }).getByRole("group", { name: "Trim" });
   await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Darkest beside each");
-  await trim.getByRole("button", { name: "Moorit" }).click();
-  await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Moorit");
-  await expect(foot.getByRole("button", { name: /^Trim/ })).toContainText("Moorit");
+  await trim.getByRole("button", { name: "Peat" }).click();
+  await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Peat");
+  await expect(foot.getByRole("button", { name: /^Trim/ })).toContainText("Peat");
   await trim.getByRole("button", { name: "Darkest beside each" }).click();
   await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Darkest beside each");
   await page.getByRole("dialog", { name: "Trim" }).getByRole("button", { name: "Close", exact: true }).click();

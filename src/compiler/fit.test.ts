@@ -451,6 +451,53 @@ describe("Each Year Once, shaped: planned on from anywhere along a plan, the pla
   }, 600000);
 });
 
+/*
+ * Thirteen Strips with its yoke shaped to the body is planned by the same
+ * machinery, and asks for the same: planned on at the pattern's own tension
+ * from anywhere it can be, it is itself, to the stitch.
+ */
+describe("Thirteen Strips, shaped: planned on from anywhere along a plan, the plan is itself", () => {
+  const shaped = "wool-week-strips-lined-oldest-shaped";
+  const pattern = sweaterById(shaped)!;
+  const whole = buildSweater(pattern, "m");
+  const own = { stitchesPer10cm: 32, roundsPer10cm: 38 };
+  const tight = { stitchesPer10cm: 34, roundsPer10cm: 42 };
+  const said = (knitted: typeof whole) => knitted.stitches.map(({ type, slot, links }) => ({ type, slot, links }));
+  const cuts: number[] = [];
+  for (let round = cutAfter(shaped, whole, 1); round !== undefined; round = cutAfter(shaped, whole, round + 1)) cuts.push(round);
+
+  it("says so, and has the two ways Thirteen Strips has", () => {
+    expect(pattern.fitting?.consistent).toBe(true);
+    expect(fitOptions(shaped).map((option) => option.id)).toEqual(["every", "fewer"]);
+    expect(cuts.length).toBeGreaterThan(2);
+  });
+
+  it("at the pattern's own tension from the cast-on is the size as published, to the stitch", () => {
+    const fitted = fit({ design: shaped, sizeId: "m", tension: own });
+    expect(said(fitted.knitted)).toEqual(said(whole));
+    expect(fitted.knitted.checks).toEqual(whole.checks);
+  }, 600000);
+
+  it("from every year's end, and part way down a year, at the pattern's own tension, the rest is the pattern's own, to the stitch", () => {
+    for (const round of [...cuts, cuts[0] + 5, cuts[1] + 3]) {
+      const again = fit({ design: shaped, sizeId: "m", knitted: whole, round, tension: own });
+      expect(again.round).toBe(round);
+      expect(again.knitted.rounds, `round ${round}`).toEqual(whole.rounds);
+      expect(said(again.knitted), `round ${round}`).toEqual(said(whole));
+      expect(again.notes[0]).toMatch(/the rest of that pattern/);
+    }
+  }, 600000);
+
+  it("a tension changed, and changed back before anything more is knitted, leaves the pattern as it was: the same edition", async () => {
+    const named = async (knitted: typeof whole) => (await asEdition(knitted, shaped, "m")).edition;
+    const away = fit({ design: shaped, sizeId: "m", knitted: whole, round: cuts[0], tension: tight });
+    expect(said(away.knitted)).not.toEqual(said(whole));
+    const back = fit({ design: shaped, sizeId: "m", knitted: away.knitted, round: cuts[0], tension: own });
+    expect(said(back.knitted)).toEqual(said(whole));
+    expect(await named(back.knitted)).toBe(await named(whole));
+  }, 600000);
+});
+
 describe("Each Year Once worked out for a tension from the cast-on", () => {
   const pattern = sweaterById(once)!;
   const plain = ({ type, slot, links }: { type: string; slot: string; links: number[] }) => ({ type, slot, links });
