@@ -285,28 +285,52 @@ export const measure = (recording, { allow = 24 } = {}) => {
   const set = motion.map((m) => (m ? writesIn(m.i).length > 0 : false));
   /*
    * And a frame, a few at most after one whose scroll the page set, whose
-   * scroll the browser has put back - nearer where it was than where it was
-   * set - as an iPhone still scrolling the box itself does, and the
-   * recorder's fling (see its `fling`). Nothing on screen should move by
-   * that either: the chart puts its layer back for it (see
-   * TileView.checkPutRight), where everything in the box would otherwise
+   * scroll the browser has put back, as an iPhone still scrolling the box
+   * itself does, and the recorder's fling (see its `fling`). Nothing on
+   * screen should move by that either: the chart puts its layer back for it
+   * (see TileView.checkPutRight), where everything in the box would otherwise
    * jump by as much, with the scroll's seeming to account for it.
    *
-   * Put back in one go, in this frame: the scroll's step in it nearer the
-   * set undone than no step at all. Come back nearer where it was over
-   * frames, it is a finger dragging on from where the page set the scroll,
-   * as a phone's does, against the way it was set: each step of it is the
-   * finger's, and what is on screen moves with it.
+   * Put back in one go, in this frame, to about where the scroll would have
+   * been: its step in the frame nearer the step of the frame the page set it
+   * in undone than no step at all; and, beyond the scroll going on as it was
+   * before the set - a finger's drag or a fling, each way at the median of
+   * its speeds over the frames before - both that step and how far the
+   * scroll has gone since the set within half the set of undoing it. What
+   * the page set is how far the scroll went in its frame beyond going on so.
+   *
+   * A finger dragging on from where the page set the scroll, as a phone's
+   * does, goes on as it was going, however fast or unevenly its moves come;
+   * one turned back after the set counts only where it comes back by about
+   * the set in a frame, as a put-back does. A fling slowing as it goes falls
+   * behind going on as it was by a few pixels a frame, as far as a small set
+   * goes; but its steps still go its way, as the step of the frame the page
+   * set did, and take none of it back.
    */
+  const scrollFrom = (i, j) => {
+    const [a, b] = [frames[i].s.scroll, frames[j].s.scroll];
+    return { left: b.left - a.left, top: b.top - a.top };
+  };
   const putBack = motion.map((m, k) => {
     if (!m || set[k]) return false;
     const wrote = [k - 1, k - 2, k - 3].find((j) => j >= 0 && set[j] && motion[j]);
     if (wrote === undefined) return false;
-    const [before, after] = [frames[motion[wrote].i - 1].s.scroll, frames[motion[wrote].i].s.scroll];
-    const [was, now] = [frames[m.i - 1].s.scroll, frames[m.i].s.scroll];
-    const by = { left: after.left - before.left, top: after.top - before.top };
-    const step = { left: now.left - was.left, top: now.top - was.top };
-    return hypot(by.left, by.top) >= 1 && hypot(step.left + by.left, step.top + by.top) < hypot(step.left, step.top);
+    const at = motion[wrote].i;
+    const [step, setStep] = [scrollFrom(m.i - 1, m.i), scrollFrom(at - 1, at)];
+    if (hypot(step.left + setStep.left, step.top + setStep.top) >= hypot(step.left, step.top)) return false;
+    // How the scroll was going before the set, each way: pixels a millisecond.
+    const before = [wrote - 1, wrote - 2, wrote - 3].filter((j) => j >= 0 && motion[j] && !set[j]).map((j) => motion[j].i);
+    const speed = (side) => median(before.map((i) => scrollFrom(i - 1, i)[side] / Math.max(1, frames[i].t - frames[i - 1].t)));
+    const going = { left: speed("left"), top: speed("top") };
+    // How far the scroll went from frame `i` to frame `j` beyond going on so.
+    const beyond = (i, j) => {
+      const [moved, time] = [scrollFrom(i, j), frames[j].t - frames[i].t];
+      return { left: moved.left - going.left * time, top: moved.top - going.top * time };
+    };
+    const by = beyond(at - 1, at);
+    const size = hypot(by.left, by.top);
+    const undoes = (d) => hypot(d.left + by.left, d.top + by.top) < size / 2;
+    return size >= 1 && undoes(beyond(m.i - 1, m.i)) && undoes(beyond(at, m.i));
   });
   const zoomed = motion.map((m) => (m ? frames[m.i].s.cell !== frames[m.i - 1].s.cell || frames[m.i].scaled || frames[m.i - 1].scaled : false));
   const usable = (k) => motion[k] && Number.isFinite(motion[k].ux) && !set[k] && !putBack[k] && !zoomed[k];
@@ -380,7 +404,10 @@ export const measure = (recording, { allow = 24 } = {}) => {
    * the time between, as it is. Taken as a frame's, lines easing smoothly
    * through late frames, as a slow machine draws them, would seem to wobble
    * by as much more as the square of how late they came. Frames on time,
-   * it is the change frame to frame as it was.
+   * it is the change frame to frame as it was. A wobble that comes in a late
+   * frame is taken over its time just the same, so reads less the later the
+   * frame: a frame drawn with the lines of the frame before reads 15, but
+   * 5.6 where the frame after it comes three of the display's late.
    */
   const accel = [];
   for (let k = 2; k < motion.length; k++) {

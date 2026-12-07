@@ -54,6 +54,10 @@ const measured = (frames: Frame[], writes: ReturnType<typeof setIn>[] = []) =>
   measure({ frames: frames.map(frame), writes, marks: [], loafs: [] });
 
 describe("measuring how the chart moves, a scroll the browser puts back", () => {
+  const none = { slip: 0, set: 0, lurch: 0 };
+  /** The frames whose scroll was counted as put back, among those counted as jumps. */
+  const putBack = (jumps: { list: { frame: number; putBack?: boolean }[] }) => jumps.list.filter((j) => j.putBack).map((j) => j.frame);
+
   /*
    * A window made shorter as a finger drags: the page keeps the box's
    * bottom corner, scrolling it on by as much in the frame, and the finger
@@ -62,17 +66,75 @@ describe("measuring how the chart moves, a scroll the browser puts back", () => 
    * set, the scroll seemed put back, and the finger's step was counted as a
    * jump the page made.
    */
-  it("is not a finger dragging on from where the page set it", () => {
+  const dragged = (move: (k: number) => number) => {
     const frames: Frame[] = [];
     let [top, y] = [3000, 300];
     for (let k = 0; k < 30; k++) {
-      if (k > 0 && k < 20) [top, y] = [top - 34, y + 34];
+      if (k > 0 && k < 20) [top, y] = [top - move(k), y + move(k)];
       // 133 shorter, the box kept at its bottom corner: what was at its foot is still at its foot.
       if (k === 10) [top, y] = [top + 133, y - 133];
       frames.push({ t: 1000 + k * period, top, y, height: k < 10 ? 600 : 467 });
     }
-    const { jumps } = measured(frames, [setIn(10)]);
-    expect(jumps.byKind).toEqual({ slip: 0, set: 0, lurch: 0 });
+    return measured(frames, [setIn(10)]).jumps.byKind;
+  };
+
+  it("is not a finger dragging on from where the page set it", () => {
+    expect(dragged(() => 34)).toEqual(none);
+  });
+
+  /*
+   * Its step in the frame the page set the scroll is the finger's as much
+   * as the rest: taken as all the page's, a finger going over a third of
+   * the set a frame seemed to take back more of it each frame than it went
+   * on; as did one whose moves came two in that frame, as a touch's come
+   * every 16 milliseconds and not every frame.
+   */
+  it("is not a finger dragging on however fast, or unevenly, its moves come", () => {
+    expect(dragged(() => 50)).toEqual(none);
+    expect(dragged((k) => 33.3 * (k === 10 ? 2 : k === 13 ? 0 : 1))).toEqual(none);
+  });
+
+  /*
+   * A finger turned back a frame or two after the page set the scroll,
+   * having gone on its way: as far back in a frame as the set went, it is a
+   * put-back as far as the measure can tell, but by more, or less, it is the
+   * finger's own.
+   */
+  it("is not a finger turned back after the page set it", () => {
+    const turned = (steps: Record<number, number>, set: number, layerTakesIt: boolean) => {
+      const frames: Frame[] = [];
+      let [top, y] = [3000, 300];
+      for (let k = 0; k < 30; k++) {
+        const step = steps[Math.min(k, 12)] ?? 0;
+        [top, y] = [top + step, y - step];
+        if (k === 10) [top, y] = [top + set, layerTakesIt ? y : y - set];
+        frames.push({ t: 1000 + k * period, top, y, height: k < 10 || layerTakesIt ? 600 : 600 - set });
+      }
+      return measured(frames, [setIn(10)]).jumps.byKind;
+    };
+    // Going 20 a frame, the window made 8 shorter, and the finger back the other way, 30 a frame, from two frames on.
+    const going: Record<number, number> = { 1: 20, 2: 20, 3: 20, 4: 20, 5: 20, 6: 20, 7: 20, 8: 20, 9: 20, 10: 20, 11: 20, 12: -30 };
+    expect(turned(going, 8, false)).toEqual(none);
+    // Still, the scroll set 40 on with nothing on screen moving for it, then dragged 50 on and back 30 a frame.
+    expect(turned({ 11: 50, 12: -30 }, 40, true)).toEqual(none);
+  });
+
+  /*
+   * A fling slowing as it goes, as an iPhone's does, falls behind where it
+   * would be going on as it was by a few pixels a frame: as far as a small
+   * set the page makes its way, which it takes none of back.
+   */
+  it("is not a fling slowing as it goes", () => {
+    for (const set of [10, 30]) {
+      const frames: Frame[] = [];
+      let [top, y, speed] = [3000, 300, 150];
+      for (let k = 0; k < 30; k++) {
+        if (k > 0) [top, y, speed] = [top + speed, y - speed, speed * 0.998 ** period];
+        if (k === 10) top += set;
+        frames.push({ t: 1000 + k * period, top, y });
+      }
+      expect(putBack(measured(frames, [setIn(10)]).jumps)).toEqual([]);
+    }
   });
 
   /*
@@ -97,6 +159,25 @@ describe("measuring how the chart moves, a scroll the browser puts back", () => 
     const left = flung(false);
     expect(left.byKind.set).toBe(1);
     expect(left.list[0]).toMatchObject({ kind: "set", off: 220, putBack: true });
+  });
+
+  /*
+   * And once: the fling going on from where it was put back is back where
+   * it would have been, and goes on as it was going, taking nothing back.
+   * Counted as put back again, each of its frames was a jump by all that
+   * moved on screen in it.
+   */
+  it("is put back in the frame it is, not in the fling's frames after", () => {
+    const frames: Frame[] = [];
+    let [top, y] = [3000, 300];
+    for (let k = 0; k < 30; k++) {
+      if (k > 0 && k < 20) [top, y] = [top + 30, y - 30];
+      if (k === 10) top -= 45;
+      // The layer left where it was: everything jumps as the scroll is put back.
+      if (k === 11) [top, y] = [top + 45, y - 45];
+      frames.push({ t: 1000 + k * period, top, y });
+    }
+    expect(putBack(measured(frames, [setIn(10)]).jumps)).toEqual([11]);
   });
 });
 
