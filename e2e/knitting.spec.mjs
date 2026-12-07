@@ -1924,6 +1924,12 @@ test("closed up, above the body's hem its columns stay as paper between the slee
   });
   await start(page);
   await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  /*
+   * The bar up in the knitting panel's place, the box is as tall as it will
+   * be. Measured before then, under the panel, a phone's box showed under
+   * 18 rows already, and the chart was left as it was.
+   */
+  await expect(page.getByRole("region", { name: "Your progress" })).toBeVisible();
   // Zoomed in until the box is shorter than the sleeves go on past the body - two dozen rounds - so that at the chart's top only they are in view.
   const chart = page.getByRole("region", { name: /Scrollable knitting chart/ });
   await chart.focus();
