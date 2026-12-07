@@ -807,6 +807,18 @@ export class TileView {
   };
   private movedAt = 0;
   /**
+   * The time the lines were last eased to: a frame's own, as the browser
+   * gives it to the frame - the time it is drawn for, the box's glide
+   * (see glide.ts) scrolled to it in the same frame - and not when the
+   * frame got round to them, which comes later the busier the frame. By
+   * that, the lines went on by more in a frame begun late, and less in the
+   * next, than the frame's own time had them going: uneven, and out of
+   * step with the box gliding under them. Never back: drawn afresh between
+   * frames, they are eased to the time then, and a frame begun before it
+   * leaves them there.
+   */
+  private easedTo = 0;
+  /**
    * A scroll the knitter set going - a finger, a wheel - where the browser
    * tells when one has ended: whether one is under way, whether it has
    * moved the box and not ended yet, fling and all, and when it last moved
@@ -1315,13 +1327,14 @@ export class TileView {
    * box's scroll is not where the chart is shown from until then. Lifted,
    * flung or still, the layer slides with the scroll again as it did, from
    * where the finger left it, the difference held (see Axis.held) and taken
-   * into the scroll at rest.
+   * into the scroll at rest. `time` is what the lines are eased to now
+   * (see easedTo).
    */
-  private fingerHold() {
+  private fingerHold(time: number) {
     const on = this.touching && !!this.finger && !!this.content?.collapse && !this.point && this.target === undefined;
     // A chart laid out afresh under the finger was let go of by that: taken hold of again as it is now.
     if (on && this.grab && this.columns.grabbing && this.rows.grabbing) return;
-    if (this.grab) this.letGo();
+    if (this.grab) this.letGo(time);
     if (on) this.takeHold();
   }
 
@@ -1412,11 +1425,12 @@ export class TileView {
    * The finger lifted, or the chart taken from it. Where it let paper show
    * past an edge of the chart, the chart goes back to that edge, eased: the
    * box's scroll can't show past it, and left there the chart would jump
-   * back as the box came to rest.
+   * back as the box came to rest. It sets off from `time`, what the lines
+   * are eased to in the frame (see easedTo): from later, the frame would
+   * take them back along the way.
    */
-  private letGo() {
+  private letGo(time: number) {
     this.grab = undefined;
-    const time = performance.now();
     const ways = [
       { axis: this.columns, keep: () => this.keepColumnsInBox(false) },
       { axis: this.rows, keep: () => this.keepRowsInBox() },
@@ -1739,9 +1753,9 @@ export class TileView {
 
   private schedule() {
     if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
+    this.frame = requestAnimationFrame((frame) => {
       this.frame = 0;
-      this.update();
+      this.update(false, frame);
     });
   }
 
@@ -2146,11 +2160,13 @@ export class TileView {
    * lines moved on the next frame, not in the middle of the drawing, which
    * would only draw it again.
    */
-  update(drawing = false) {
+  update(drawing = false, frame?: number) {
     const content = this.content;
     if (!content) return;
     const time = performance.now();
-    this.fingerHold();
+    // What the lines are eased to: the frame's own time, where this is a frame's (see easedTo).
+    const easeTo = (this.easedTo = Math.max(this.easedTo, frame ?? time));
+    this.fingerHold(easeTo);
     let moved = false;
     // Whether the lines changed where they are going, or the sheet its size: where the box is being sent may have moved (see reAim).
     let settled = false;
@@ -2170,8 +2186,8 @@ export class TileView {
           live.rows.low > columnsWere[1];
         const now = jumped || this.cost > budget || reducedMotion();
         const was = { columns: this.columns.places, rows: this.rows.places };
-        if (changed.columns) this.columns.go(time, now);
-        if (changed.rows) this.rows.go(time, now);
+        if (changed.columns) this.columns.go(easeTo, now);
+        if (changed.rows) this.rows.go(easeTo, now);
         this.movedOn(was.columns, this.columns.places, true);
         this.movedOn(was.rows, this.rows.places, false);
         moved = true;
@@ -2181,7 +2197,7 @@ export class TileView {
       if (!axis.moving) continue;
       const was = axis.places;
       // Finished at once when the frames of easing have turned out too slow.
-      axis.step(time, this.cost > budget);
+      axis.step(easeTo, this.cost > budget);
       this.movedOn(was, axis.places, across);
       moved = true;
     }
@@ -3024,16 +3040,17 @@ export class TileView {
   /**
    * The box scrolled by the page itself, this frame (see glide): the layer
    * is put to match at once, rather than a frame later when the browser
-   * tells of the scroll, and the box counts as moving.
+   * tells of the scroll, and the box counts as moving. `frame` is the
+   * frame's own time, which the glide scrolled the box to.
    */
-  scrolled(): { left: number; top: number } {
+  scrolled(frame?: number): { left: number; top: number } {
     this.putRight = undefined;
     this.movedAt = performance.now();
     if (this.frame) {
       cancelAnimationFrame(this.frame);
       this.frame = 0;
     }
-    this.update();
+    this.update(false, frame);
     return this.absorb();
   }
 

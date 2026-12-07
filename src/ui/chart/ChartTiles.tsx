@@ -13,8 +13,8 @@ export interface TilesHandle {
   stitchAt(clientX: number, clientY: number): number | undefined;
   /** Hold a stitch still while the chart scrolls to it. */
   hold(id: number | undefined): void;
-  /** The box scrolled by the page this frame, and how far it was moved on for what was held: see TileView.scrolled. */
-  scrolled(): { left: number; top: number } | undefined;
+  /** The box scrolled by the page this frame, for the frame's time `frame`, and how far it was moved on for what was held: see TileView.scrolled. */
+  scrolled(frame?: number): { left: number; top: number } | undefined;
   /** Where the stitch the box is going to will come to rest worked out again: see TileView.aimAgain. */
   aimAgain(): void;
   /** The box about to be sent straight to a stitch: see TileView.jumpTo. */
@@ -88,7 +88,7 @@ const ChartTiles = forwardRef<TilesHandle, ChartTilesProps>(({ onMove, onTargetM
     afloatShift: () => viewRef.current?.afloatShift() ?? { x: 0, y: 0 },
     stitchAt: (x, y) => viewRef.current?.stitchAt(x, y),
     hold: (id) => viewRef.current?.hold(id),
-    scrolled: () => viewRef.current?.scrolled(),
+    scrolled: (frame) => viewRef.current?.scrolled(frame),
     aimAgain: () => viewRef.current?.aimAgain(),
     jumpTo: (id, inBox) => viewRef.current?.jumpTo(id, inBox),
     aimTo: (id, inBox) => viewRef.current?.aimTo(id, inBox),
