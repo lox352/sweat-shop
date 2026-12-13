@@ -18,7 +18,7 @@ import { allSlots, allTrims, letterOf, trimSlot, yearOfSlot, yearsOfTrim } from 
  * shades its bands, giving each round of a band its own shades of ground and
  * figure (see slots' bandSlotsOfRow); every other colourway knits a shaded
  * slot in its yarn's own colour. The samplers open in one of the many:
- * Night journey, in step, gentler (see opening).
+ * Muhu stockings (see opening).
  *
  * The ribbing is the trim's, no hat's: the neck's by default in the darkest
  * yarn the year beside it knits in the colourway, and the waist's and
@@ -141,14 +141,13 @@ const manyColours: Colourway[] = many.map(
 );
 
 /**
- * The colourway a sampler opens in, and the one Home shows it in: the night
- * journey through the hats' own colours, each year's yarns stepping gently
- * down the jumper. A design's first colourway is its default (see the site's
+ * The colourway a sampler opens in, and the one Home shows it in: Muhu
+ * stockings, dark. A design's first colourway is its default (see the site's
  * Sweater), and the colours' pages are its groups in the order they first
  * come, so it goes first, and its group, Many colours, before the palettes:
  * the colours open on the page it is chosen on.
  */
-export const opening = "night-gentle-dark";
+export const opening = "muhu-stockings-dark";
 
 /** Every colourway of a strip sampler: the many-colour palettes, the one it opens in first; then each palette, all dark then all light. */
 export const colourways: Colourway[] = [

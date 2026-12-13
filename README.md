@@ -140,8 +140,7 @@ without them.
   own, each hat once and the last five down the sleeves (*Each Year Once*),
   or the body's, every hat a strip of about the same height down the yoke
   and the body and the same strips again down each sleeve (*Thirteen
-  Strips*). It opens in *Night journey, in step, gentler*, each year's
-  yarns stepping gently down the jumper.
+  Strips*). It opens in *Muhu stockings*.
 
 A jumper made more than one way is a **family** of designs
 (`src/compiler/designs/families.ts`): one card on Home, and on its page a

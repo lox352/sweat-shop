@@ -30,11 +30,11 @@ describe.each([eachYearOnce, thirteenStrips])("the colourways of $name", (design
   const traditions = design.colourways.filter((c) => !MANY.includes(c.id));
   const many = design.colourways.filter((c) => MANY.includes(c.id));
 
-  it("opens in Night journey, in step, gentler, the first of thirteen of many colours; then fifteen palettes, each all dark and all light", () => {
-    expect(design.colourways[0]).toMatchObject({ id: "night-gentle-dark", name: "Night journey, in step, gentler", stepped: true });
+  it("opens in Muhu stockings, the first of thirteen of many colours; then fifteen palettes, each all dark and all light", () => {
+    expect(design.colourways[0]).toMatchObject({ id: "muhu-stockings-dark", name: "Muhu stockings" });
     expect(design.colourways.map((c) => c.id)).toEqual([
-      "night-gentle-dark",
-      ...MANY.filter((id) => id !== "night-gentle-dark"),
+      "muhu-stockings-dark",
+      ...MANY.filter((id) => id !== "muhu-stockings-dark"),
       ...["naturals", "early", "twenties", "vintage", "lopi", "selbu", "marius", "bohus", "muhu", "latvia", "andes", "sanquhar", "buggiflooer", "anemone", "classic"].flatMap((p) => [
         `${p}-dark`,
         `${p}-light`,

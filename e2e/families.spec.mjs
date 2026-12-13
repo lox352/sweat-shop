@@ -115,8 +115,8 @@ test("the Wool Week Sampler is made one of four ways, a round yoke or a fitted o
     await expect(chosen(page, "Sleeves")).toContainText(way.sleeves);
     await expect(page.locator(".size-option.is-chosen strong")).toHaveText("M");
     await expect(ready(page, "Construction")).toContainText(`Top down ${way.said}`);
-    // Each opens in the night journey, in step.
-    await expect(ready(page, "Colours")).toContainText("Night journey, in step, gentler");
+    // Each opens in Muhu stockings.
+    await expect(ready(page, "Colours")).toContainText("Muhu stockings");
   }
 });
 
