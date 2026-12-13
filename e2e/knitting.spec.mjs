@@ -588,11 +588,11 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   const groups = page.getByRole("tablist", { name: "Colours: its pages" });
   const shownPage = page.locator(".pages-page[data-current]");
   await expect(groups.getByRole("tab")).toHaveCount(7);
-  // It opens in Night journey, in step, gentler, and so on the many colours' page.
+  // It opens in Muhu stockings, and so on the many colours' page.
   await expect(groups.getByRole("tab", { selected: true })).toHaveAccessibleName("Many colours");
   await expect(shownPage.getByRole("heading", { level: 2 })).toHaveText("Many colours");
   await expect(shownPage.locator(".colourway-option")).toHaveCount(13);
-  await expect(shownPage.locator(".is-chosen")).toContainText("Night journey, in step, gentler");
+  await expect(shownPage.locator(".is-chosen")).toContainText("Muhu stockings");
   await groups.getByRole("tab", { name: "Shetland and Fair Isle", exact: true }).click();
   await expect(shownPage.locator(".colourway-option")).toHaveCount(8);
   await groups.getByRole("tab", { name: "The samplers' first colours", exact: true }).click();
@@ -635,9 +635,9 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await foot.getByRole("button", { name: /^Trim/ }).click();
   const trim = page.getByRole("dialog", { name: "Trim" }).getByRole("group", { name: "Trim" });
   await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Darkest beside each");
-  await trim.getByRole("button", { name: "Peat" }).click();
-  await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Peat");
-  await expect(foot.getByRole("button", { name: /^Trim/ })).toContainText("Peat");
+  await trim.getByRole("button", { name: "Charcoal" }).click();
+  await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Charcoal");
+  await expect(foot.getByRole("button", { name: /^Trim/ })).toContainText("Charcoal");
   await trim.getByRole("button", { name: "Darkest beside each" }).click();
   await expect(trim.getByRole("button", { pressed: true })).toHaveAccessibleName("Darkest beside each");
   await page.getByRole("dialog", { name: "Trim" }).getByRole("button", { name: "Close", exact: true }).click();
