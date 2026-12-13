@@ -141,14 +141,13 @@ const manyColours: Colourway[] = many.map(
 );
 
 /**
- * The colourway a sampler opens in, and the one Home shows it in: the night
- * journey through the hats' own colours, each year's yarns stepping gently
- * down the jumper. A design's first colourway is its default (see the site's
+ * The colourway a sampler opens in, and the one Home shows it in: Muhu
+ * stockings, dark. A design's first colourway is its default (see the site's
  * Sweater), and the colours' pages are its groups in the order they first
  * come, so it goes first, and its group, Many colours, before the palettes:
  * the colours open on the page it is chosen on.
  */
-export const opening = "night-gentle-dark";
+export const opening = "muhu-stockings-dark";
 
 /** Every colourway of a strip sampler: the many-colour palettes, the one it opens in first; then each palette, all dark then all light. */
 export const colourways: Colourway[] = [
