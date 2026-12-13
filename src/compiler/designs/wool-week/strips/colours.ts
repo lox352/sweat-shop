@@ -18,7 +18,7 @@ import { allSlots, allTrims, letterOf, trimSlot, yearOfSlot, yearsOfTrim } from 
  * shades its bands, giving each round of a band its own shades of ground and
  * figure (see slots' bandSlotsOfRow); every other colourway knits a shaded
  * slot in its yarn's own colour. The samplers open in one of the many:
- * Night journey, in step, gentler (see opening).
+ * Muhu stockings (see opening).
  *
  * The ribbing is the trim's, no hat's: the neck's by default in the darkest
  * yarn the year beside it knits in the colourway, and the waist's and

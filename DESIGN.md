@@ -541,7 +541,7 @@ from).
     every two that meet in a round 20 L* apart (Bohus 17), the sheep Natural
     White with Black faces. Each is one colourway, its grounds light or dark
     as its idea has them; the sheep years and the Buggiflooer turn over in
-    the light ones. Night journey, in step, gentler is the samplers'
+    the light ones. Muhu stockings is the samplers'
     default, which they open in, so the many colours come first in the
     picker, ahead of the palettes.
   - **Shaded bands.** Shaded Fair Isle gives every band's rounds their own
