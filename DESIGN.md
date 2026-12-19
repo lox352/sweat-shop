@@ -884,6 +884,18 @@ the last such change. Stitches put on hold are no longer live, so they leave
 the chart, with the stitches below them that only they were worked out of
 and everything to be knitted from them, until they are taken up again.
 
+A piece begun with the needles empty begins on the chart of what it is
+knitted from, not of the piece put away before it. Taking a sleeve's
+stitches up is on the chart of the knitting they were held from, the
+body's, until the first stitch picked up - the second sleeve's as the
+first's - and the chart is at the underarm the sleeve's round begins at,
+where its first stitch is picked up, wherever the last stitch worked is.
+And setting up the needles for a piece cast on from nothing, as from the
+bottom up, goes with the cast-on: the knitter about to begin a piece sees
+its chart, and the panel names it. That change of needles, made with
+nothing on them, is ruled on no chart: nothing of the piece is knitted
+below it, and the round before it is another piece's.
+
 So the knitting passes through stages the finished pattern's views don't
 show. Between a sweater's two sleeves going on hold, the chart is what is
 left on the needles then: the first sleeve gone from the yoke, its underarm

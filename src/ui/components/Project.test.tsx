@@ -586,6 +586,82 @@ it("says under the chart where the knitting is as a piece is finished in the pat
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
+it("begins the second sleeve on the body's chart, the knitting it was held from, not on the first sleeve's", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body, sleeve, other] = segmentsOf(knitting).segments;
+  const [bodyAt, sleeveAt] = [body.last - 400, sleeve.first + 100];
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: bodyAt, pieces: [bodyAt, sleeveAt, other.first - 1] }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  const tab = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".view-tab")].find(b => b.textContent?.startsWith(label));
+  const view = () => host.querySelector(".chart-page")?.getAttribute("data-view");
+  try {
+    await act(async () => root.render(<App />));
+    await act(async () => tab("Right sleeve")!.click());
+    await act(async () => button("Begin this piece")!.click());
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(host.querySelector(".knitting-panel")).not.toBeNull();
+    // Taking its stitches up is on the body's chart, as the left sleeve's is - where on it, see chart-marks' needleOn - and its first stitch picked up is on its own.
+    expect(view()).toMatch(/^remaining-/);
+    // Out of the pattern's order, the needles in hand are another piece's, whichever: the panel doesn't say what they are.
+    const step = host.querySelector(".knitting-step")?.textContent ?? "";
+    expect(step).toContain("Put the 70 held stitches back onto 3.25mm needles.");
+    expect(step).not.toContain("changing from");
+    await act(async () => button("On the needles: carry on")!.click());
+    expect(view()).toBe("held-sleeve-right");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("from the bottom up, begins a piece cast on from nothing on its own chart, not the last piece's", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim", {}, undefined, { bottomUp: true });
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs", undefined, true);
+  const [sleeve] = segmentsOf(knitting).segments;
+  // The left sleeve finished, in the pattern's order: next, the right sleeve's needles, before its cast-on.
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: sleeve.last }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  const view = () => host.querySelector(".chart-page")?.getAttribute("data-view");
+  try {
+    await act(async () => root.render(<App />));
+    expect(view()).toBe("piece-sleeve-right");
+    // Its first step is the needles to cast it on with, no change between rounds, and another piece could be begun instead.
+    const step = host.querySelector(".knitting-step")?.textContent ?? "";
+    expect(step).toContain("Begin the right sleeve");
+    expect(step).toContain("Cast it on with 2.75mm needles, changing from the 3.25mm ones.");
+    expect(step).not.toContain("dashed rule");
+    expect(host.querySelector('.knitting-panel [role="status"]')?.textContent).toBe("Begin the right sleeve. Cast it on with 2.75mm needles.");
+    expect(button("Pieces")).toBeDefined();
+    await act(async () => button("Changed: carry on")!.click());
+    expect(view()).toBe("piece-sleeve-right");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("from the bottom up, offers the pieces as one is begun, not as the body knits on across a sleeve's held stitches", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim", {}, undefined, { bottomUp: true });
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs", undefined, true);
+  const [, , body] = segmentsOf(knitting).segments;
+  // Every piece before it knitted, in the pattern's order: next, the left sleeve's stitches taken up by the round that joins it to the body.
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: body.waits[0].at - 1 }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  try {
+    await act(async () => root.render(<App />));
+    expect(host.querySelector(".knitting-step")?.textContent).toContain("Knit across the left sleeve");
+    expect(button("On the needles: carry on")).toBeDefined();
+    expect(button("Pieces")).toBeUndefined();
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
 it("lists the pieces on the jumper's page once they are knitted out of order, and goes to knit another", async () => {
   const project = startProject("hamefarin", "xs", "simmer-dim");
   const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");

@@ -71,11 +71,13 @@ async function tapBeside(page, across) {
 }
 
 /*
- * In a medium: the yoke's last stitch, the body's bind-off's, and where the
- * steps fall in the order of work. See src/compiler/engine/engine.ts.
+ * In a medium: the yoke's last stitch, the body's bind-off's, the left
+ * sleeve's, and where the steps fall in the order of work. See
+ * src/compiler/engine/engine.ts.
  */
 const yokeDone = 21146;
 const bodyDone = 56235;
+const leftSleeveDone = 66419;
 /** The first stitch of the yoke's last round, its 75th, of 432 stitches. */
 const yokeLastRound = 20715;
 /*
@@ -491,9 +493,11 @@ test("a sleeve begins from its held stitches, picked up round from its underarm"
   // Both sleeves are on hold until each is taken up; the right waits for the left.
   const onHold = page.locator("[data-note=on-hold]");
   await expect(onHold).toHaveCount(2);
-  // The chart stays the body's until the first stitch picked up, which is the sleeve's.
+  // The chart stays the body's until the first stitch picked up, which is the sleeve's: at the underarm, where the sleeve's round begins, not at the hem just bound off.
   const view = page.locator(".chart-page");
   await expect(view).toHaveAttribute("data-view", /^remaining-/);
+  await expect(page.getByRole("img", { name: /You are on Body, round 76: dividing round\./ })).toBeVisible();
+  await expect(page.locator(".chart-next")).toBeInViewport();
   await page.getByRole("button", { name: "On the needles: carry on" }).click();
   await expect(view).toHaveAttribute("data-view", "held-sleeve-left");
   // The sleeve's chart, just opened, brings the stitch to be worked next into view.
@@ -507,6 +511,19 @@ test("a sleeve begins from its held stitches, picked up round from its underarm"
   // On the sleeve's chart, the stitch to be worked next is named as the sleeve's round.
   await tapBeside(page, 0);
   await expect(page.getByRole("dialog", { name: /^Left sleeve, round 77, stitch 1$/ })).toBeVisible();
+});
+
+test("the second sleeve is taken up from the body's chart too, at its underarm, not from the first sleeve's", async ({ page }) => {
+  await knittedTo(page, leftSleeveDone);
+  await expect(page.locator(".knitting-panel")).toContainText("Begin the right sleeve");
+  const view = page.locator(".chart-page");
+  await expect(view).toHaveAttribute("data-view", /^remaining-/);
+  await expect(page.getByRole("img", { name: /You are on Body, round 76: dividing round\./ })).toBeVisible();
+  await expect(page.locator(".chart-next")).toBeInViewport();
+  await page.getByRole("button", { name: "On the needles: carry on" }).click();
+  await expect(view).toHaveAttribute("data-view", "held-sleeve-right");
+  await expect(page.locator(".chart-next")).toBeInViewport();
+  await expect(position(page)).toContainText("Right sleeve, round 76, stitch 1.");
 });
 
 test("a bought design comes in every size it is written for, by its own wool, every colour of it yours to change", async ({ page }) => {

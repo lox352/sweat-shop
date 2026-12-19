@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
+import { bottomUp } from "../compiler/engine/bottom-up";
 import { type SweaterStitches } from "../pattern/knitted";
 import { testSweater, testSweaterDivided } from "../compiler/engine/test-sweater";
 import { seamLayout } from "./counted";
@@ -8,6 +9,7 @@ import { type ChartView, chartViews, layOutView, markersInView, viewFollowedAt, 
 import { isFabric, worksInto } from "../pattern/Stitch";
 import { sweaters } from "../compiler/designs";
 import { upTo } from "./places";
+import { segmentsOf } from "./segments";
 
 const built = buildSweater(testSweater, "one");
 const views = chartViews(built, testSweater.pieces);
@@ -102,6 +104,10 @@ describe("the chart's views", () => {
     expect(name(firstPickUp("sleeve-left"))).toBe("Left sleeve");
     expect(name(firstPickUp("sleeve-left") - 1)).toBe("Body");
     expect(name(firstPickUp("sleeve-right"))).toBe("Right sleeve");
+    // Each is taken up from the body's chart, the knitting its stitches were held from: the second as the first, not from the sleeve knitted before it.
+    expect(which(left.resumedAt!)).toBe("remaining-" + left.heldAt);
+    expect(which(right.resumedAt!)).toBe("remaining-" + left.heldAt);
+    expect(views[viewFollowedAt(views, built, right.resumedAt! - 1)].id).toBe("remaining-" + left.heldAt);
     const last = sleeve("sleeve-right").at(-1)!;
     expect(name(last)).toBe("Right sleeve");
     // The knitting is in the view of the stitch it is about to work.
@@ -180,9 +186,31 @@ describe("a sleeve held a part at a time", () => {
     expect(all[at[first.at + 1]].id).toBe("remaining-" + first.at);
     expect(all[at[second.at + 1]].id).toBe("remaining-" + second.at);
     expect(all[at[left.heldAt + 1]].id).toBe("remaining-" + left.heldAt);
+    // Taken up from the body's chart, as the stages lead to it, either way the sleeve was held.
+    for (const held of one.holds) expect(all[at[held.resumedAt!]].id).toBe("remaining-" + left.heldAt);
     const sleeve = all.find((view) => view.id === "held-sleeve-right")!;
     expect(sleeve.generator.slice(0, 8)).toEqual(right.stitches);
     checkLayouts(one, all);
+  });
+});
+
+describe("a piece cast on from nothing", () => {
+  // Hamefarin from the bottom up: its right sleeve and its body each begun with a change of needles, the needles empty, before the cast-on.
+  const up = bottomUp(buildSweater(sweaters.find((sweater) => sweater.id === "hamefarin")!, "xs"));
+  const all = chartViews(up, []);
+  const { segments, segmentOf } = segmentsOf(up);
+
+  it("is on its own chart from its first step: the change of needles goes with the cast-on it is for, not the piece put away", () => {
+    const at = viewsFollowed(all, up);
+    expect(segments.filter((segment) => up.stitches[segment.first].type === "needles")).toHaveLength(2);
+    segments.forEach((segment, index) => {
+      const next = all[viewFollowedAt(all, up, segment.first - 1)];
+      expect(segmentOf[next.begins], `piece ${index}`).toBe(index);
+      if (up.stitches[segment.first].type !== "needles") return;
+      // In the order worked the step is still in the view before it, the last piece's: only the knitting about to begin the piece looks on to the cast-on.
+      expect(segmentOf[all[at[segment.first]].begins]).toBe(index - 1);
+      expect(next.id).toBe(all[at[segment.first + 1]].id);
+    });
   });
 });
 

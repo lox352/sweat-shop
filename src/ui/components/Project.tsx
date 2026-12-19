@@ -731,9 +731,10 @@ const ProjectView: React.FC<{
   /*
    * Looking about the chart, the piece the tab you chose shows, where it
    * isn't the one in hand: the way to knit it is in the bar. Never the view
-   * the knitting is in, which a piece's first step - taking its stitches up,
-   * casting them on - leaves on the piece before it (see reading/views'
-   * viewsFollowed): the bar is the knitting's there.
+   * the knitting is in, which can be another piece's - a sleeve is taken up
+   * from the body's chart, the chart of the knitting it was held from, until
+   * its first stitch is picked up (see reading/views' viewsFollowed): the bar
+   * is the knitting's there.
    */
   const shownPiece = !knitting && shownView && shownView !== knittingIn ? pieceOfView(built, shownView) : undefined;
   const other = shownPiece !== undefined && shownPiece !== places.hand ? offered[shownPiece] : undefined;

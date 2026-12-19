@@ -4,6 +4,7 @@ import { type Cell, type ChartLayout, rowName, rowNames } from "./layout";
 import type { Held } from "../pattern/rounds";
 import { type MarkerLine, startLine } from "./view";
 import { pieceName } from "./holds";
+import { loopsOnNeedles, segmentsOf } from "./segments";
 
 /**
  * The chart's views: which of the sweater's stitches one chart shows.
@@ -404,29 +405,70 @@ const following = new WeakMap<ChartView[], Int16Array>();
  * of what is left on the needles, and the first stitch a sleeve picks up is
  * on the sleeve's. A hold or a taking up is itself in the view of the stitch
  * before it: until it is done, the stitches it moves are still where they
- * were.
+ * were. For held stitches taken up with the needles empty, to begin a piece
+ * of them, that is where they were held: the view the knitting went into as
+ * they went on hold, or where that is a stage on the way, the one it leads
+ * to - their round's, once its holds were all done. So each sleeve is taken
+ * up from the body's chart, the second as the first, not from the sleeve
+ * knitted before it.
  */
-export const viewsFollowed = (all: ChartView[], built: Pick<Built, "stitches">): Int16Array => {
+export const viewsFollowed = (all: ChartView[], built: Pick<Built, "stitches" | "holds">): Int16Array => {
   const known = following.get(all);
   if (known) return known;
-  const { stitches } = built;
+  const { stitches, holds } = built;
   const at = new Int16Array(stitches.length);
   // The views in the order the knitting comes to them.
   const order = all.map((view, index) => ({ begins: view.begins, index })).sort((a, b) => a.begins - b.begins);
+  const byId = new Map(all.map((view, index) => [view.id, index]));
+  const loops = loopsOnNeedles(stitches);
   let next = 0;
   let current = 0;
   for (let id = 0; id < stitches.length; id++) {
     while (next < order.length && order[next].begins <= id) current = order[next++].index;
     at[id] = current;
+    const stitch = stitches[id];
+    if (stitch.type !== "resume" || loops[id] !== 0) continue;
+    const held = holds.find((one) => one.holder === stitch.holder);
+    if (!held || held.heldAt + 1 >= id) continue;
+    const into = all[at[held.heldAt + 1]];
+    at[id] = (into.stageOf === undefined ? undefined : byId.get(into.stageOf)) ?? at[held.heldAt + 1];
   }
   following.set(all, at);
   return at;
 };
 
-/** The view the knitting is in once `progress` stitches are worked: the next stitch's. */
-export const viewFollowedAt = (all: ChartView[], built: Pick<Built, "stitches">, progress: number): number => {
+const ahead = new WeakMap<ChartView[], Int16Array>();
+
+/**
+ * The view the knitting is in with each instruction next, by its id: the
+ * one it is followed in (see viewsFollowed) - but at the start of a piece
+ * worked from nothing, the steps before it is on a chart of its own, as a
+ * change of needles before its cast-on is, go with what they set up for.
+ * They are the piece's, which the knitter is about to begin, and the chart
+ * is its, not the piece put away before it. Read from the pieces (see
+ * reading/segments), so never a graft's steps, on their own chart from the
+ * first, nor a piece taken up from held stitches, which waits on them.
+ */
+const viewsAhead = (all: ChartView[], built: Pick<Built, "stitches" | "holds">): Int16Array => {
+  const known = ahead.get(all);
+  if (known) return known;
   const at = viewsFollowed(all, built);
-  return at[Math.min(Math.max(progress + 1, 0), at.length - 1)] ?? 0;
+  const next = Int16Array.from(at);
+  const { segments, segmentOf } = segmentsOf(built);
+  const own = (id: number, piece: number) => segmentOf[all[at[id]].begins] === piece;
+  segments.forEach((segment, piece) => {
+    let id = segment.first;
+    while (id <= segment.last && !own(id, piece) && !segment.waits.some((wait) => wait.at === id)) id++;
+    if (id > segment.first && id <= segment.last && own(id, piece)) next.fill(at[id], segment.first, id);
+  });
+  ahead.set(all, next);
+  return next;
+};
+
+/** The view the knitting is in once `progress` stitches are worked: the next stitch's, as viewsAhead has it. */
+export const viewFollowedAt = (all: ChartView[], built: Pick<Built, "stitches" | "holds">, progress: number): number => {
+  const next = viewsAhead(all, built);
+  return next[Math.min(Math.max(progress + 1, 0), next.length - 1)] ?? 0;
 };
 
 /**

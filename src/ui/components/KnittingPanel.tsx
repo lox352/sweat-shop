@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from "react";
-import { Stitch } from "../../pattern/Stitch";
+import { Stitch, isStep } from "../../pattern/Stitch";
 import { doneWith, worksDoubleStitch } from "../../reading/spans";
 import {
   Position,
@@ -20,6 +20,7 @@ import { KeyEntry, keyEntryAt, keyRank } from "../../reading/stitch-key";
 import { HowTo, NeedlesSwatch, Swatch as StitchSwatch } from "../chart/ChartHelp";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
 import { pieceName } from "../../reading/holds";
+import { loopsOnNeedles } from "../../reading/segments";
 import type { SoFar } from "../../reading/places";
 import "./KnittingPanel.css";
 
@@ -394,19 +395,30 @@ const TurnStep: React.FC<{ side: "right" | "wrong" }> = ({ side }) => (
 );
 
 /**
- * A change of needles: a step between rounds. The size is the one the design
- * gives for the size being knitted.
+ * A change of needles: a step between rounds, which the chart rules. Or with
+ * nothing on them, the needles to cast a piece on with, beginning it from
+ * nothing, as from the bottom up: no rule, with nothing of it knitted yet to
+ * rule it under. The size is the one the design gives for the size being
+ * knitted.
  */
-const NeedlesStep: React.FC<{ to: number; from?: number }> = ({ to, from }) => (
-  <div className="knitting-step">
-    <StepHeading symbol={<NeedlesSwatch />}>Change to {to}mm needles</StepHeading>
-    <span className="quiet">
-      {from !== undefined && `From the ${from}mm ones, `}
-      {from !== undefined ? "before" : "Before"} you knit the next round. The
-      chart marks the change with a dashed rule.
-    </span>
-  </div>
-);
+const NeedlesStep: React.FC<{ to: number; from?: number; begins?: string }> = ({ to, from, begins }) =>
+  begins ? (
+    <div className="knitting-step">
+      <StepHeading symbol={<NeedlesSwatch />}>Begin the {begins.toLowerCase()}</StepHeading>
+      <span className="quiet">
+        Cast it on with {to}mm needles{from !== undefined && from !== to ? `, changing from the ${from}mm ones` : ""}.
+      </span>
+    </div>
+  ) : (
+    <div className="knitting-step">
+      <StepHeading symbol={<NeedlesSwatch />}>Change to {to}mm needles</StepHeading>
+      <span className="quiet">
+        {from !== undefined && `From the ${from}mm ones, `}
+        {from !== undefined ? "before" : "Before"} you knit the next round. The
+        chart marks the change with a dashed rule.
+      </span>
+    </div>
+  );
 
 /**
  * Joining the cast-on into a round: one stitch more is cast on and lifted
@@ -587,6 +599,23 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
     while (end + 1 < index.roundKinds.length && turning(index.roundKinds[end + 1])) end++;
     return { at: position.round - start, of: end - start + 1 };
   }, [position.kind, position.round, index.roundKinds]);
+  /*
+   * Beginning a piece, the needles empty (see reading/segments). From the
+   * bottom up a change of needles first begins one cast on from nothing: the
+   * panel names it, the piece about to be cast on, not the round finished
+   * before it, which is another piece's. And the needles to change from are
+   * the ones in hand only in the pattern's order: out of it, the knitter
+   * comes from another piece, maybe on other needles, so it doesn't say.
+   */
+  const loops = useMemo(() => loopsOnNeedles(stitches), [stitches]);
+  const beginning = loops[progress + 1] === 0;
+  const fromNeedles = beginning && soFar.runs ? undefined : stitches[progress]?.needles;
+  let begins: string | undefined;
+  if (beginning && position.needlesNext !== undefined) {
+    let id = progress + 1;
+    while (stitches[id] && isStep(stitches[id])) id++;
+    if (stitches[id]) begins = pieceLabel(stitches[id].piece);
+  }
 
   /*
    * Waiting for another piece: nothing here to knit until it is knitted
@@ -683,7 +712,9 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
                 ? `${where} done. Turn, and make a double stitch.`
                 : position.joinNext
                   ? `${where} done. Join in the round.`
-                  : `${where} done. Change to ${position.needlesNext}mm needles.`}
+                  : begins
+                    ? `Begin the ${begins.toLowerCase()}. Cast it on with ${position.needlesNext}mm needles.`
+                    : `${where} done. Change to ${position.needlesNext}mm needles.`}
         </p>
         <NoteSaid note={note} />
         {note && <NoteCard note={note} top />}
@@ -704,19 +735,19 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
             count={position.resumeNext.count}
             piece={pieceLabel(position.resumeNext.holder)}
             to={position.resumeNext.needles}
-            from={stitches[progress]?.needles}
+            from={fromNeedles}
           />
         ) : position.turnNext ? (
           <TurnStep side={position.turnNext.side} />
         ) : position.joinNext ? (
           <JoinStep how={notes?.join?.how} marked={position.nextStitchId !== undefined && stitches[position.nextStitchId + 1]?.type === "marker"} />
         ) : (
-          <NeedlesStep to={position.needlesNext ?? 0} from={stitches[progress]?.needles} />
+          <NeedlesStep to={position.needlesNext ?? 0} from={fromNeedles} begins={begins} />
         )}
         <div className="knitting-actions">
           <UndoButton onUndo={onUndo} canUndo={canUndo} />
-          {/* Beginning a piece, another could be begun instead, or carried on with. */}
-          {onPieces && position.resumeNext && !note?.action && (
+          {/* Beginning a piece, another could be begun instead, or carried on with: not knitting on across held stitches, as from the bottom up the body takes up the sleeves'. */}
+          {onPieces && beginning && !note?.action && (
             <Button variant="quiet" className="knitting-pieces-step" onClick={onPieces} aria-haspopup="dialog">
               Pieces
             </Button>

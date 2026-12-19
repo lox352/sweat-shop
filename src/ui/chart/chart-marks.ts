@@ -7,6 +7,7 @@ import { type Face, seenFrom } from "../../reading/sides";
 import { doneWith, holdFrom } from "../../reading/spans";
 import { pieceName } from "../../reading/holds";
 import type { SoFar } from "../../reading/places";
+import { loopsOnNeedles } from "../../reading/segments";
 
 export type { Face };
 
@@ -88,7 +89,10 @@ export interface NeedleChange {
 
 /**
  * The needle changes among these rounds, each placed after the last round
- * worked before it. Only those with fabric on both sides are drawn.
+ * worked before it. Only those with fabric on both sides are drawn: not one
+ * made with the needles empty, as a piece cast on from nothing is begun -
+ * nothing of it is knitted yet, and the last round worked is another
+ * piece's (see reading/segments).
  */
 export const needleChangesIn = perSweater((
   stitches: Stitch[],
@@ -99,10 +103,11 @@ export const needleChangesIn = perSweater((
   const roundOf = new Map<number, number>();
   rounds.forEach((ids, index) => ids.forEach((id) => roundOf.set(id, index + 1)));
   const out: NeedleChange[] = [];
+  const loops = loopsOnNeedles(stitches);
   let last = 0;
   for (const stitch of stitches) {
     last = roundOf.get(stitch.id) ?? last;
-    if (stitch.type === "needles" && stitch.needles !== undefined && last > 0 && last < rounds.length) {
+    if (stitch.type === "needles" && stitch.needles !== undefined && last > 0 && last < rounds.length && loops[stitch.id] > 0) {
       out.push({ after: last, to: stitch.needles, ...(names?.[last - 1] ? { where: names[last - 1] } : {}) });
     }
     const before = stitches[stitch.id - 1]?.needles;
@@ -195,6 +200,34 @@ export const turnsIn = perSweater((stitches: Stitch[], rounds: number[][]): Turn
   }
   return out;
 });
+
+/**
+ * Where the needle is on a chart, and so which round the knitting is in, once
+ * `progress` stitches are worked: the stitch to be worked next, where it is
+ * on the chart (`onChart`). When a step comes first - a sleeve going on hold
+ * part way round, a change of needles - that is the stitch after the step: a
+ * step has no cell to mark, and the knitting goes on from there.
+ *
+ * It may not be on the chart showing. A sleeve about to be taken up is on the
+ * chart of the knitting its stitches were held from, the body's from the top
+ * down, until its first stitch is picked up, which is on its own: the needle
+ * is then at the underarm, at the stitch that one is picked up out of, where
+ * the round of the sleeve begins - wherever the last stitch worked is, at the
+ * body's hem or on another sleeve, or not worked yet, the pieces knitted in
+ * any order. And a sleeve going on hold is followed by the underarm cast on
+ * in its place, on the chart of what is left on the needles, not shown until
+ * the step is taken: the needle is then at the last stitch worked before it.
+ */
+export const needleOn = (stitches: Stitch[], progress: number, onChart: (id: number) => boolean): number => {
+  let next = progress + 1;
+  while (stitches[next] && isStep(stitches[next])) next++;
+  if (onChart(next)) return next;
+  const from = stitches[next]?.from;
+  if (from !== undefined && onChart(from)) return from;
+  let id = Math.min(progress, stitches.length - 1);
+  while (id > 0 && isStep(stitches[id])) id--;
+  return onChart(id) ? id : next;
+};
 
 /**
  * Which side of the sweater is towards you where the knitting has got to:
