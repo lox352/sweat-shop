@@ -149,11 +149,81 @@ export const movedTo = (knitting: Knitting, places: Places, next: number): Place
     const progress = Math.min(Math.max(next, 0), segmentOf.length - 1);
     return progress === at[hand] ? places : inPatternOrder(segments, segmentOf, progress);
   }
-  const to = Math.min(Math.max(next, undoableTo(knitting, places, hand).to), knittableTo(knitting, places, hand).to);
-  if (to === at[hand]) return places;
-  const moved = at.map((place, i) => (i === hand ? to : place));
-  return { at: moved, hand: to < segments[hand].last ? hand : firstUnfinished(segments, moved) };
+  return workedTo(knitting, places, hand, next) ?? places;
 };
+
+/**
+ * The places once one segment alone, by its place, is worked to `next`,
+ * either way, as far as it can be, and in hand - or where that finishes it,
+ * the first not finished. Undefined where it can't be worked at all.
+ */
+const workedTo = (knitting: Knitting, places: Places, index: number, next: number): Places | undefined => {
+  const { segments } = segmentsOf(knitting);
+  const to = Math.min(Math.max(next, undoableTo(knitting, places, index).to), knittableTo(knitting, places, index).to);
+  if (to === places.at[index]) return undefined;
+  const moved = places.at.map((place, i) => (i === index ? to : place));
+  return { at: moved, hand: to < segments[index].last ? index : firstUnfinished(segments, moved) };
+};
+
+/** A move of the knitting, a piece worked either way: the places before it, and after (see movedTo). Its piece is the one in hand before it. */
+export interface Move {
+  before: Places;
+  after: Places;
+}
+
+/**
+ * The places once the last move of the piece in hand is undone, and that
+ * move - or undefined, where it has none that can be.
+ *
+ * Each piece's moves are its own: Undo never undoes another piece's, and
+ * taking another piece in hand is no move - taking the first back is how
+ * that is undone (see switchedTo). A move that finished a piece and went on
+ * to the one in hand is both's: undone, the piece it finished is back in
+ * hand, where it was. With nothing moved since, a move is undone exactly -
+ * in the pattern's order, from piece to piece as the pattern goes. With
+ * other pieces moved since, only its own piece goes back, as far as those
+ * allow (see knittableTo and undoableTo).
+ */
+export const undone = (knitting: Knitting, places: Places, moves: readonly Move[]): { places: Places; move: Move } | undefined => {
+  for (let i = moves.length - 1; i >= 0; i--) {
+    const move = moves[i];
+    const piece = move.before.hand;
+    if (piece !== places.hand && move.after.hand !== places.hand) continue;
+    if (move.after.at.every((place, j) => place === places.at[j])) return { places: move.before, move };
+    const back = workedTo(knitting, places, piece, move.before.at[piece]);
+    return back && { places: back, move };
+  }
+  return undefined;
+};
+
+/** How a piece stands, for a knitter choosing which to knit: see piecesAt. */
+export interface PieceAt {
+  /** Its last instruction worked, as Places.at; and its first and last. */
+  at: number;
+  first: number;
+  last: number;
+  begun: boolean;
+  finished: boolean;
+  /** Whether its next instruction can be worked now. */
+  ready: boolean;
+  /** Where it can't be, what it waits for: see knittableTo. */
+  waiting?: Wait;
+  /** And every segment, by its place, that the instruction it waits at waits for and isn't worked far enough yet - in the order the pattern knits them. */
+  waitingOn?: readonly number[];
+}
+
+/** How each segment stands at these places, in the order the pattern knits them. */
+export const piecesAt = (knitting: Knitting, places: Places): PieceAt[] =>
+  segmentsOf(knitting).segments.map((segment, i) => {
+    const at = places.at[i];
+    const finished = at >= segment.last;
+    const { to, waiting } = knittableTo(knitting, places, i);
+    const ready = !finished && to > at;
+    if (!waiting || ready || finished) return { at, first: segment.first, last: segment.last, begun: at !== unbegun(segment), finished, ready };
+    const on = segment.waits.filter((wait) => wait.at === waiting.at && places.at[wait.on] < wait.through).map((wait) => wait.on);
+    const waitingOn = [...new Set(on)].sort((a, b) => a - b);
+    return { at, first: segment.first, last: segment.last, begun: at !== unbegun(segment), finished, ready, waiting, waitingOn };
+  });
 
 /** The places with another segment in hand, by its place: any not finished, where it is. */
 export const switchedTo = (knitting: Knitting, places: Places, index: number): Places => {

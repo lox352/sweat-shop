@@ -22,6 +22,9 @@ stitch by stitch as you knit it.
   down, as it was designed, or from the bottom up: each sleeve from its cuff
   and the body from its hem, joined at the underarms for the yoke, which ends
   at the neck. See "Knitted from the bottom up", below.
+- **The pieces in any order.** Once the sleeves are on hold - or from the
+  bottom up, from the start - the body and each sleeve can be knitted in any
+  order, each keeping its own place. See "The pieces in any order", below.
 - **The sweater in three dimensions**, with the wool filling in as you work.
 - **Colourways as costumes.** A design is drawn once in yarn slots, and a
   colourway says which real shade goes in each - so any yarn can be swapped
@@ -310,6 +313,34 @@ same sweater: not designed again but the top down's knitting turned over
   to plan: the yoke a planner begins with is the last of it to be knitted.
   A joined update would be no sweater's, so an update is taken only where
   everything knitted is the same in it.
+
+## The pieces in any order
+
+Once a sweater is in pieces - from the top down, the sleeves on hold at the
+divide; from the bottom up, from the cast-on - they can be knitted in any
+order, each keeping its own place. That is read off the knitting alone, for
+any design either way up (`src/reading/segments.ts`): a piece begins where
+the needles are empty and the next instruction is of another part of the
+pattern, and waits only for the stitches it is knitted from.
+
+- **Where each piece is** (`src/reading/places.ts`): the last of its
+  stitches worked. The piece in hand is the one being knitted, and progress
+  is its place, so the panel reads it as it always has. A project knitted
+  in the pattern's order keeps progress alone, as every project did before.
+- **Choosing one.** Where another piece can be knitted now, the piece's name
+  in the panel opens the pieces (`PiecesSheet`): each with how far it has
+  got, and the way to knit it, or what it waits for. Nothing else is added
+  for a knitter who keeps to the pattern's order. Finishing a piece goes on
+  to the first the pattern has that isn't.
+- **Waiting.** A piece that can't go on until another is knitted further -
+  from the bottom up, the round that joins a sleeve before the sleeve is
+  finished - says which, and how far that has to go, and takes the knitter
+  to it (`src/reading/pieces.ts`).
+- **Undo, a piece at a time.** Each piece's moves are its own, and Undo
+  undoes the piece in hand's. Taking another piece in hand is no move:
+  taking the first back undoes it. A move that finished a piece is undone
+  from the piece it went on to, back to the one it finished.
+- **Pattern updates** carry each piece's place to the update: see "Editions".
 
 ## How the site is laid out
 

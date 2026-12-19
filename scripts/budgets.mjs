@@ -67,7 +67,10 @@ const kb = 1024;
  * from the top down, and the choice of it - brings it to 243KB: 250KB.
  * Designs made more than one way offered as one, each family a card and its
  * ways chosen on its page, and the samplers a fourth way, Thirteen Strips
- * under a fitted yoke, bring it to 246KB.
+ * under a fitted yoke, bring it to 246KB. Where each piece of a sweater is,
+ * read off its knitting, for the pieces to be knitted in any order, brings
+ * it to 249KB; and the way to choose one, with Undo a piece at a time and
+ * the panel waiting for a piece another must be knitted for, to 251KB: 260KB.
  */
 // A frozen edition of the largest size is 28KB: Thirteen Strips, shaped, in 4XL from the bottom up.
 /*
@@ -82,7 +85,7 @@ const kb = 1024;
  * one's whiskers alike either side, and their claws - bring it to 117KB:
  * 130KB.
  */
-const budgets = { page: 250 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 130 * kb, settling: 20 * kb };
+const budgets = { page: 260 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 130 * kb, settling: 20 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

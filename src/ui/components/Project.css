@@ -103,7 +103,7 @@
 
 /* All but the chart and panel is put away; a warning that progress is not
    being saved is not something to put away. */
-.knit-screen > :not(.chart-page, .knitting-panel, .look-bar, .key-sheet, .storage-notice) {
+.knit-screen > :not(.chart-page, .knitting-panel, .look-bar, .key-sheet, .pieces-sheet, .pieces-scrim, .storage-notice) {
   display: none;
 }
 
