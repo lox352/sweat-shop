@@ -1,26 +1,51 @@
 import React, { useEffect, useRef } from "react";
 import type { PieceOffered } from "../../reading/pieces";
-import { listed } from "./pieceNotes";
+import { standing } from "./pieceNotes";
 import "./PiecesSheet.css";
-
-/** How a piece stands, in a line: finished, its round, or not begun - and what it waits for, where it can't be knitted now. */
-const standing = (piece: PieceOffered, pieces: readonly PieceOffered[]): string => {
-  const where = piece.finished ? "Finished" : piece.round ? `Round ${piece.round.row} of ${piece.round.of}` : piece.begun ? "Begun" : "Not begun";
-  const on = (piece.waitingOn ?? []).flatMap((index) => (pieces[index] ? [`the ${pieces[index].name.toLowerCase()}`] : []));
-  return on.length ? `${where} · waits for ${listed(on)}` : where;
-};
 
 /** How much of a piece is worked, from 0 to 1, by its instructions. */
 const share = (piece: PieceOffered): number =>
   piece.finished ? 1 : piece.begun ? Math.min(1, Math.max(0, (piece.at - piece.first + 1) / (piece.last - piece.first + 1))) : 0;
 
 /**
+ * The pieces, each a row: its name, how far it has got, and the way to knit
+ * it - the one in hand is on your needles. A piece that can't be knitted yet
+ * says what it waits for. In the pieces' sheet, and on the jumper's page.
+ */
+export const PiecesList: React.FC<{
+  pieces: readonly PieceOffered[];
+  /** The piece in hand, by its place among them. */
+  hand: number;
+  /** Take a piece in hand, by its place among them, where it is. */
+  onKnit: (index: number) => void;
+}> = ({ pieces, hand, onKnit }) => (
+  <ul className="pieces-list">
+    {pieces.map((piece) => (
+      <li key={piece.index} className={piece.index === hand ? "pieces-piece is-in-hand" : "pieces-piece"}>
+        <div className="pieces-piece-text">
+          <strong>{piece.name}</strong>
+          <span className="quiet">{standing(piece, pieces)}</span>
+          <span className="pieces-bar" aria-hidden="true">
+            <span style={{ width: `${Math.round(share(piece) * 100)}%` }} />
+          </span>
+        </div>
+        {piece.index === hand ? (
+          <span className="pieces-in-hand">On your needles</span>
+        ) : piece.ready ? (
+          <button type="button" className="btn btn-secondary pieces-knit" onClick={() => onKnit(piece.index)} aria-label={`${piece.begun ? "Knit" : "Begin"} the ${piece.name.toLowerCase()}`}>
+            {piece.begun ? "Knit this" : "Begin it"}
+          </button>
+        ) : null}
+      </li>
+    ))}
+  </ul>
+);
+
+/**
  * The pieces of a sweater that can be knitted in any order (see
- * reading/places), over the lower part of the chart: each piece, how far it
- * has got, and the way to knit it - the one in hand is on your needles. A
- * piece that can't be knitted yet says what it waits for. Opened from the
- * piece's name in the panel, for a knitter who wants to; one who keeps to
- * the pattern's order never needs it.
+ * reading/places), over the lower part of the chart: see PiecesList. Opened
+ * from the piece's name in the panel, for a knitter who wants to; one who
+ * keeps to the pattern's order never needs it.
  */
 const PiecesSheet: React.FC<{
   pieces: readonly PieceOffered[];
@@ -53,26 +78,7 @@ const PiecesSheet: React.FC<{
         </div>
         <div className="key-sheet-body">
           <p className="pieces-lead">Knit them in any order. Each piece keeps its own place.</p>
-          <ul className="pieces-list">
-            {pieces.map((piece) => (
-              <li key={piece.index} className={piece.index === hand ? "pieces-piece is-in-hand" : "pieces-piece"}>
-                <div className="pieces-piece-text">
-                  <strong>{piece.name}</strong>
-                  <span className="quiet">{standing(piece, pieces)}</span>
-                  <span className="pieces-bar" aria-hidden="true">
-                    <span style={{ width: `${Math.round(share(piece) * 100)}%` }} />
-                  </span>
-                </div>
-                {piece.index === hand ? (
-                  <span className="pieces-in-hand">On your needles</span>
-                ) : piece.ready ? (
-                  <button type="button" className="btn btn-secondary pieces-knit" onClick={() => onKnit(piece.index)} aria-label={`${piece.begun ? "Knit" : "Begin"} the ${piece.name.toLowerCase()}`}>
-                    {piece.begun ? "Knit this" : "Begin it"}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <PiecesList pieces={pieces} hand={hand} onKnit={onKnit} />
           <p className="pieces-foot quiet">When a piece is finished, the next one in the pattern's order comes up.</p>
         </div>
       </section>

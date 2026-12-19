@@ -20,7 +20,7 @@ import type { ChartView } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
-import { momentOf, piecesOffered, waitingFor } from "../../reading/pieces";
+import { momentOf, pieceOfView, piecesOffered, waitingFor } from "../../reading/pieces";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { faceAfter, holdsIn, needleChangesIn, turnsIn } from "../chart/chart-marks";
 import { metresFor } from "../../reading/yardage";
@@ -58,8 +58,8 @@ import SweaterModel from "./SweaterModel";
 import Chart from "../chart/Chart";
 import KnittingPanel from "./KnittingPanel";
 import { KeySheet } from "./KnitKey";
-import PiecesSheet from "./PiecesSheet";
-import { pieceNote } from "./pieceNotes";
+import PiecesSheet, { PiecesList } from "./PiecesSheet";
+import { pieceNote, standing } from "./pieceNotes";
 import { recordProgress, recordSwitch } from "../../projects/timing/log";
 import { useKnittingTime, useTimeDetail, useTimeRecording } from "../useKnittingTime";
 import { TimeFigures } from "./KnittingTime";
@@ -104,11 +104,26 @@ const LookBar: React.FC<{
   onKey: () => void;
   /** Opens the time spent, over the chart; absent while there is none to show. */
   onStats?: () => void;
-}> = ({ percent, worked, where, finished, onKnit, onKey, onStats }) => (
+  /**
+   * Where the chart shows another piece than the one in hand (see
+   * reading/pieces' pieceOfView): that piece, how it stands, and the way to
+   * knit it, where it can be knitted now.
+   */
+  other?: { name: string; standing: string; begun: boolean; onKnit?: () => void };
+}> = ({ percent, worked, where, finished, onKnit, onKey, onStats, other }) => (
   <section className="stage-bar look-bar" aria-label="Your progress">
     <div className="stage-bar-text">
-      <strong>{finished ? "Finished" : where}</strong>
-      <span className="quiet">{finished ? "100%" : percentKnitted(worked, percent)} knitted</span>
+      {other ? (
+        <>
+          <strong>{other.name}</strong>
+          <span className="quiet">{other.standing}</span>
+        </>
+      ) : (
+        <>
+          <strong>{finished ? "Finished" : where}</strong>
+          <span className="quiet">{finished ? "100%" : percentKnitted(worked, percent)} knitted</span>
+        </>
+      )}
     </div>
     <Button variant="quiet" onClick={onKey}>
       Key
@@ -118,8 +133,8 @@ const LookBar: React.FC<{
         Time
       </Button>
     )}
-    <Button variant="primary" onClick={onKnit}>
-      {finished ? "See the last stitch" : worked > 0 ? "Keep knitting" : "Start knitting"}
+    <Button variant="primary" onClick={other?.onKnit ?? onKnit}>
+      {other?.onKnit ? (other.begun ? "Knit this piece" : "Begin this piece") : finished ? "See the last stitch" : worked > 0 ? "Keep knitting" : "Start knitting"}
     </Button>
   </section>
 );
@@ -713,6 +728,9 @@ const ProjectView: React.FC<{
     ...(waited.piece.ready ? { onKnit: () => switchTo(waited.piece.index) } : {}),
     onChoose: openPieces,
   };
+  // Looking about the chart, the piece the view shown is of, where it isn't the one in hand: the way to knit it is in the bar.
+  const shownPiece = !knitting && shownView ? pieceOfView(built, shownView) : undefined;
+  const other = shownPiece !== undefined && shownPiece !== places.hand ? offered[shownPiece] : undefined;
   // A moment to say the pieces can be knitted in any order, or that one is finished (see reading/pieces' momentOf), until put away.
   const moment = useMemo(() => momentOf(built, places, offered, index, moves.at(-1)), [built, places, offered, index, moves]);
   const momentKey = moment && `${moment.kind} ${moment.hand.index} ${moment.kind === "finished" ? moment.finished.index : ""}`;
@@ -798,7 +816,8 @@ const ProjectView: React.FC<{
   const title = project.name ?? sweater.name;
   // A jumper with a name of its own says which design it is in the small line; one without is that design, yours.
   const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}${project.bottomUp ? " · bottom up" : ""}`;
-  const knitLabel = counts.worked > 0 ? "Keep knitting" : "Start knitting";
+  // Out of the pattern's order, which piece: the others are knitted too.
+  const knitLabel = counts.worked > 0 ? (ordered ? "Keep knitting" : `Keep knitting the ${offered[places.hand]?.name.toLowerCase()}`) : "Start knitting";
 
   if (exploring && detail && time) {
     return (
@@ -897,6 +916,21 @@ const ProjectView: React.FC<{
             onKnit={() => setKnitting(true)}
             onKey={() => setKeyOpen(true)}
             onStats={time && (() => setExploring(true))}
+            other={
+              other && {
+                name: other.name,
+                standing: standing(other, offered),
+                begun: other.begun,
+                ...(other.ready
+                  ? {
+                      onKnit: () => {
+                        switchTo(other.index);
+                        setKnitting(true);
+                      },
+                    }
+                  : {}),
+              }
+            }
           />
         )}
         {keyOpen && (
@@ -950,6 +984,19 @@ const ProjectView: React.FC<{
           <span style={{ width: `${counts.percent}%` }} />
         </span>
       </p>
+      {/* Knitted out of the pattern's order, each piece where it is, and the way to knit another: see PiecesList. */}
+      {!ordered && !position.finished && (
+        <section className="jumper-pieces" aria-label="The pieces">
+          <PiecesList
+            pieces={offered}
+            hand={places.hand}
+            onKnit={(index) => {
+              switchTo(index);
+              navigate(chartPath(project.id, true));
+            }}
+          />
+        </section>
+      )}
       {/* The whole of the chart is a tap away. */}
       <Link to={chartPath(project.id)} className="chart-window" aria-label="View chart">
         <div className="chart-fills" {...{ inert: "" }}>

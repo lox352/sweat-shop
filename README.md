@@ -329,9 +329,11 @@ pattern, and waits only for the stitches it is knitted from.
   in the pattern's order keeps progress alone, as every project did before.
 - **Choosing one.** Where another piece can be knitted now, the piece's name
   in the panel opens the pieces (`PiecesSheet`): each with how far it has
-  got, and the way to knit it, or what it waits for. Nothing else is added
-  for a knitter who keeps to the pattern's order. Finishing a piece goes on
-  to the first the pattern has that isn't.
+  got, and the way to knit it, or what it waits for. Looking about the
+  chart, the tab of another piece says how it stands in the bar under the
+  chart, and offers to knit it there; and once the pieces are knitted out
+  of order, the jumper's page lists them, each where it is. Finishing a
+  piece goes on to the first the pattern has that isn't.
 - **Waiting.** A piece that can't go on until another is knitted further -
   from the bottom up, the round that joins a sleeve before the sleeve is
   finished - says which, and how far that has to go, and takes the knitter

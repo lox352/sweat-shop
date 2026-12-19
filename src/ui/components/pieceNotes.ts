@@ -6,6 +6,13 @@ export const listed = (names: readonly string[], or = false): string =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${or ? "or" : "and"} ${names.at(-1)}`;
 
 const the = (piece: PieceOffered) => `the ${piece.name.toLowerCase()}`;
+
+/** How a piece stands, in a line: finished, its round, or not begun - and what it waits for, where it can't be knitted now. */
+export const standing = (piece: PieceOffered, pieces: readonly PieceOffered[]): string => {
+  const where = piece.finished ? "Finished" : piece.round ? `Round ${piece.round.row} of ${piece.round.of}` : piece.begun ? "Begun" : "Not begun";
+  const on = (piece.waitingOn ?? []).flatMap((index) => (pieces[index] ? [the(pieces[index])] : []));
+  return on.length ? `${where} · waits for ${listed(on)}` : where;
+};
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /**

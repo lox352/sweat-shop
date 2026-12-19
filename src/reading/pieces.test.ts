@@ -3,10 +3,11 @@ import { bottomUp } from "../compiler/engine/bottom-up";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import type { SweaterStitches } from "../pattern/knitted";
-import { momentOf, piecesOffered, waitingFor } from "./pieces";
+import { momentOf, pieceOfView, piecesOffered, waitingFor } from "./pieces";
 import { type Places, movedTo, placesOf } from "./places";
 import { indexRounds } from "./progress";
 import { segmentsOf } from "./segments";
+import { chartViews } from "./views";
 
 const down = buildSweater(testSweater, "one");
 const up = bottomUp(buildSweater(testSweater, "one"));
@@ -156,5 +157,17 @@ describe("the moments to say the pieces can be knitted in any order", () => {
     const done = placesOf(down, { progress: last });
     const before = placesOf(down, { progress: last - 3 });
     expect(momentOf(down, done, piecesOffered(down, done, index, testSweater.pieces), index, { before, after: done })).toBeUndefined();
+  });
+});
+
+describe("the piece a view of the chart is of", () => {
+  it("is the one the knitting is in as it comes to the view, either way up", () => {
+    const of = (knitting: SweaterStitches) => chartViews(knitting, testSweater.pieces).filter((view) => !view.stageOf).map((view) => [view.label, pieceOfView(knitting, view)]);
+    // From the top down, the yoke's view and the body's are the first piece's; each sleeve's, its own.
+    expect(of(down)).toEqual([["From the neck", 0], ["Body", 0], ["Right sleeve", 2], ["Left sleeve", 1]]);
+    // From the bottom up, each sleeve's and the body's its own, the yoke's the body's it goes on from, and each graft's its own.
+    const upward = of(up);
+    expect(upward.slice(0, 3)).toEqual([["Left sleeve", 0], ["Right sleeve", 1], ["Body", 2]]);
+    expect(upward.slice(3).map(([, piece]) => piece)).toEqual([2, 3, 4]);
   });
 });
