@@ -11,7 +11,7 @@ import ChartNotes from "./ChartNotes";
 import { sceneFor } from "./view-scene";
 import { type ChartOverlay, defaultColours, leftMargin } from "./chart-painter";
 import { StitchLegend, TextRound } from "./ChartHelp";
-import { faceAfter, otherFaceRows } from "./chart-marks";
+import { faceAfter, needleOn, otherFaceRows } from "./chart-marks";
 import { type HoldRegion, knittedFromHeld, onHoldAt, pieceName } from "../../reading/holds";
 import type { SoFar } from "../../reading/places";
 import StitchPicker from "./StitchPicker";
@@ -231,16 +231,6 @@ const Chart: React.FC<ChartProps> = ({
   const cellNow = useRef(cellSize);
   cellNow.current = cellSize;
   /*
-   * The stitch to be worked next. When a step comes first - a sleeve going on
-   * hold part way round, a change of needles - it is the stitch after the
-   * step: a step has no cell to mark, and the knitting goes on from there.
-   */
-  const afterStep = useMemo(() => {
-    let id = progress + 1;
-    while (stitches[id] && isStep(stitches[id])) id++;
-    return id;
-  }, [progress, stitches]);
-  /*
    * Scrolled away from the stitch being worked, to look along the chart, the
    * way back to it without knitting on: a tap knits a run, and the next is
    * aimed at, but the chart may be wanted at the stitch before then. Which
@@ -299,19 +289,8 @@ const Chart: React.FC<ChartProps> = ({
     () => sceneFor(laid, { stitches, rounds, face, makeOneLean, markers, names, pieces, holdRegions }),
     [laid, stitches, rounds, face, makeOneLean, markers, names, pieces, holdRegions],
   );
-  /*
-   * Where the needle is on this chart, and so which round the knitting is
-   * in. The stitch after a step may not be on it: a sleeve going on hold is
-   * followed by the underarm cast on in its place, which is on the chart of
-   * what is left on the needles, not shown until the step is taken. It is
-   * then the last stitch worked before the step.
-   */
-  const needle = useMemo(() => {
-    if (layout.cells.has(afterStep)) return afterStep;
-    let id = Math.min(progress, stitches.length - 1);
-    while (id > 0 && isStep(stitches[id])) id--;
-    return layout.cells.has(id) ? id : afterStep;
-  }, [afterStep, layout, progress, stitches]);
+  // Where the needle is on this chart, and so which round the knitting is in: see needleOn.
+  const needle = useMemo(() => needleOn(stitches, progress, (id) => layout.cells.has(id)), [layout, progress, stitches]);
   /*
    * A stitch to put on hold next is one already made, in the round below:
    * the step that holds it says which, and its bracket is painted the colour

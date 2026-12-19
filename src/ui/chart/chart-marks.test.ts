@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
+import { bottomUp } from "../../compiler/engine/bottom-up";
 import { testBandedSweater, testSweater, testSweaterWithShortRows } from "../../compiler/engine/test-sweater";
-import { type Face, faceAfter, holdsIn, markAt, needleChangesIn, otherFaceRows, turnsIn } from "./chart-marks";
+import { type Face, faceAfter, holdsIn, markAt, needleChangesIn, needleOn, otherFaceRows, turnsIn } from "./chart-marks";
 import { upTo } from "../../reading/places";
 import hamefarin from "../../compiler/designs/hamefarin";
 import { layOut, layOutSweater, mirrorLayout } from "../../reading/layout";
 import { castOnPartWayMark, forkMark, markFor } from "../../reading/stitch-marks";
+import { seamLayout, viewChart } from "../../reading/counted";
+import { viewFor } from "../../reading/view";
+import { type ChartView, chartViews, viewFollowedAt } from "../../reading/views";
+import { isStep } from "../../pattern/Stitch";
+import { loopsOnNeedles } from "../../reading/segments";
 
 const { stitches, rounds, roundPieces } = buildSweater(testSweater, "one");
 const piece = (id: string) => rounds.filter((_, index) => roundPieces[index] === id);
@@ -26,6 +32,65 @@ describe("where the sleeves go on hold", () => {
   });
 });
 
+describe("where the needle is on the chart", () => {
+  const built = buildSweater(testSweater, "one");
+  const counted = viewFor(built, () => seamLayout(built), undefined);
+  const views = chartViews(built, testSweater.pieces);
+  const [left, right] = ["sleeve-left", "sleeve-right"].map((holder) => built.holds.find((held) => held.holder === holder)!);
+  const onChart = (view: ChartView) => {
+    const { layout } = viewChart(built, counted, view);
+    return (id: number) => layout.cells.has(id);
+  };
+  // The chart the knitting is in, once `progress` stitches are worked.
+  const followed = (progress: number) => views[viewFollowedAt(views, built, progress)];
+  const needleAt = (progress: number) => needleOn(built.stitches, progress, onChart(followed(progress)));
+  // The first stitch worked after any steps.
+  const nextAfter = (progress: number) => {
+    let id = progress + 1;
+    while (isStep(built.stitches[id])) id++;
+    return built.stitches[id];
+  };
+
+  it("is the stitch to be worked next, where that is on the chart", () => {
+    const progress = left.heldAt + 40;
+    expect(onChart(followed(progress))(progress + 1)).toBe(true);
+    expect(needleAt(progress)).toBe(progress + 1);
+  });
+
+  it("is at the underarm, taking a sleeve up from the body's chart, where its round begins: not where the body ends", () => {
+    // The body finished, in the pattern's order: next, the left sleeve's stitches back on the needles.
+    const progress = left.resumedAt! - 1;
+    expect(followed(progress).id).toBe("remaining-" + left.heldAt);
+    const first = nextAfter(progress);
+    expect(first.type).toBe("pickUp");
+    expect(needleAt(progress)).toBe(first.from);
+    expect(left.edge).toContain(first.from);
+    // Out of the pattern's order the body may not be finished, but the sleeve is begun from the same place.
+    expect(needleAt(progress)).not.toBe(progress);
+  });
+
+  it("is at the underarm too for the second sleeve, the last stitch worked another sleeve's, or not worked yet", () => {
+    const progress = right.resumedAt! - 1;
+    expect(followed(progress).id).toBe("remaining-" + left.heldAt);
+    expect(onChart(followed(progress))(progress)).toBe(false);
+    const first = nextAfter(progress);
+    expect(needleAt(progress)).toBe(first.from);
+    expect(right.edge).toContain(first.from);
+  });
+
+  it("is at the last stitch worked, a sleeve going on hold, the underarm cast on in its place on the chart to come", () => {
+    const progress = right.heldAt - 1;
+    const view = followed(progress);
+    const cast = nextAfter(progress);
+    expect(cast.type).toBe("castOn");
+    expect(onChart(view)(cast.id)).toBe(false);
+    let last = progress;
+    while (isStep(built.stitches[last])) last--;
+    expect(needleAt(progress)).toBe(last);
+    expect(onChart(view)(last)).toBe(true);
+  });
+});
+
 describe("where the needles change", () => {
   it("is ruled between rounds, and noted where held stitches are taken up onto other needles", () => {
     const knitting = buildSweater(hamefarin, "m");
@@ -37,6 +102,20 @@ describe("where the needles change", () => {
       [3.25, true], // the right sleeve
       [2.75, false], // for its cuff
     ]);
+  });
+
+  it("is not ruled where a piece cast on from nothing is begun, the needles empty: nothing of it is knitted yet, and the round before is another piece's", () => {
+    const knitting = bottomUp(buildSweater(hamefarin, "m"));
+    expect(needleChangesIn(knitting.stitches, knitting.rounds).map((change) => [change.to, knitting.roundPieces[change.after - 1]])).toEqual([
+      [3.25, "sleeve-left"], // after its cuff
+      [3.25, "sleeve-right"], // after its cuff
+      [3.25, "body"], // after its hem
+      [2.75, "yoke"], // for the neck's rib
+    ]);
+    // The right sleeve and the body each begin with a change to their rib's needles, with nothing on them: not drawn at the top of the piece before.
+    const loops = loopsOnNeedles(knitting.stitches);
+    const empty = knitting.stitches.filter((stitch) => stitch.type === "needles" && loops[stitch.id] === 0);
+    expect(empty.map((stitch) => [stitch.needles, stitch.piece])).toEqual([[2.75, "sleeve-right"], [2.75, "body"]]);
   });
 });
 
