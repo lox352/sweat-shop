@@ -54,6 +54,21 @@ interface KnittingPanelProps {
   onPieces?: () => void;
   /** Where the piece in hand can't go on until another is knitted further: see Waiting. */
   waiting?: Waiting;
+  /** A note on the pieces, at a moment to say they can be knitted in any order: see PanelNote. */
+  note?: PanelNote;
+}
+
+/**
+ * A note on the pieces, as the panel shows it over the one thing to do: at a
+ * moment to say they can be knitted in any order (see pieceNotes), or that
+ * one is finished - with the way to another, and a way to put it away.
+ */
+export interface PanelNote {
+  kind: "pieces" | "finished";
+  heading: string;
+  text: string;
+  action?: { label: string; onClick: () => void };
+  onDismiss: () => void;
 }
 
 /**
@@ -166,6 +181,48 @@ const WaitSwatch: React.FC = () => (
   <svg className="key-swatch" width="24" height="24" viewBox="0 0 1 1" aria-hidden="true">
     <path d="M0.36 0.2V0.8M0.64 0.2V0.8" className="key-join" />
   </svg>
+);
+
+/** The pieces in any order: a way that forks. */
+const PiecesSwatch: React.FC = () => (
+  <svg className="key-swatch" width="24" height="24" viewBox="0 0 1 1" aria-hidden="true">
+    <path d="M0.2 0.14V0.3A0.3 0.3 0 0 0 0.8 0.3V0.14M0.5 0.6V0.88" className="key-join" />
+  </svg>
+);
+
+/** A piece finished: a tick. */
+const FinishedSwatch: React.FC = () => (
+  <svg className="key-swatch" width="24" height="24" viewBox="0 0 1 1" aria-hidden="true">
+    <path d="M0.18 0.52L0.4 0.74L0.82 0.28" className="key-join" />
+  </svg>
+);
+
+/** A note on the pieces: see PanelNote. At the top of the panel, it leaves room for the way to fold it down. */
+const NoteCard: React.FC<{ note: PanelNote; top?: boolean }> = ({ note, top }) => (
+  <div className={top ? "knitting-note knitting-note-top" : "knitting-note"}>
+    <span className="knitting-note-symbol">{note.kind === "finished" ? <FinishedSwatch /> : <PiecesSwatch />}</span>
+    <div className="knitting-note-text">
+      <strong>{note.heading}</strong>
+      <span className="quiet">{note.text}</span>
+      {note.action && (
+        <button type="button" className="knitting-note-action" onClick={note.action.onClick}>
+          {note.action.label}
+        </button>
+      )}
+    </div>
+    <button type="button" className="knitting-note-close" onClick={note.onDismiss} aria-label="Put the note away" title="Put the note away">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </button>
+  </div>
+);
+
+/** A note said as it comes, and not again at every stitch, as the panel's status is. */
+const NoteSaid: React.FC<{ note?: PanelNote }> = ({ note }) => (
+  <p className="visually-hidden" aria-live="polite" aria-atomic="true">
+    {note ? `${note.heading}. ${note.text}` : ""}
+  </p>
 );
 
 /** The way to the pieces from where the panel names one: a button on the name, saying what it opens. */
@@ -422,6 +479,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   stepNote,
   onPieces,
   waiting,
+  note,
 }) => {
   const { progress } = soFar;
   const position = positionOf(stitches, progress, index);
@@ -627,6 +685,8 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
                   ? `${where} done. Join in the round.`
                   : `${where} done. Change to ${position.needlesNext}mm needles.`}
         </p>
+        <NoteSaid note={note} />
+        {note && <NoteCard note={note} top />}
         {own ? (
           <OwnStep words={own} symbol={symbol} />
         ) : position.holdNext ? (
@@ -656,7 +716,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
         <div className="knitting-actions">
           <UndoButton onUndo={onUndo} canUndo={canUndo} />
           {/* Beginning a piece, another could be begun instead, or carried on with. */}
-          {onPieces && position.resumeNext && (
+          {onPieces && position.resumeNext && !note?.action && (
             <Button variant="quiet" className="knitting-pieces-step" onClick={onPieces} aria-haspopup="dialog">
               Pieces
             </Button>
@@ -742,6 +802,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
         {run && ` ${runInstruction(run)} in ${yarnFor(palette, run.slot).name}${run.marker ? `, to the marker for ${run.marker}` : ""}.`}
         {atMarker && ` M1, then slip the marker for ${atMarker}.`}
       </p>
+      <NoteSaid note={note} />
       <div className="knitting-readout">
         {shortRows ? (
           <span className="knitting-figure">
@@ -819,6 +880,8 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
       )}
 
       {inRound.length > 0 && <StitchHint entries={inRound} current={current} />}
+
+      {note && <NoteCard note={note} />}
 
       <div className="knitting-actions">
         <UndoButton onUndo={onUndo} canUndo={canUndo} />

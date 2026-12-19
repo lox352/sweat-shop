@@ -3,8 +3,8 @@ import { bottomUp } from "../compiler/engine/bottom-up";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import type { SweaterStitches } from "../pattern/knitted";
-import { piecesOffered, waitingFor } from "./pieces";
-import { placesOf } from "./places";
+import { momentOf, piecesOffered, waitingFor } from "./pieces";
+import { type Places, movedTo, placesOf } from "./places";
 import { indexRounds } from "./progress";
 import { segmentsOf } from "./segments";
 
@@ -71,5 +71,90 @@ describe("what the piece in hand waits for", () => {
     const dividing = down.roundLabels.indexOf("Body · dividing round") + 1;
     expect(index.roundOf.get(last.through)).toBe(dividing);
     expect(waiting.to).toEqual({ row: index.rows[dividing - 1], of: index.pieces.find((span) => span.label === "Body")!.lastRow });
+  });
+});
+
+describe("the moments to say the pieces can be knitted in any order", () => {
+  const names = (pieces: readonly { name: string }[]) => pieces.map((piece) => piece.name);
+
+  it("from the top down, say so through the round after the divide, in the pattern's order", () => {
+    const index = indexOf(down);
+    const [body, left, right] = segmentsOf(down).segments;
+    const moment = (places: Places) => momentOf(down, places, piecesOffered(down, places, index, testSweater.pieces), index);
+    // The dividing round puts the sleeves on hold; the next is the first all after it.
+    const dividing = index.roundOf.get(left.waits[1].through)!;
+    const [roundEnd, nextEnd] = [index.rounds[dividing - 1].at(-1)!, index.rounds[dividing].at(-1)!];
+    expect(index.roundOf.get(right.waits[1].through)).toBe(dividing);
+    expect(moment(placesOf(down, { progress: 0 }))).toBeUndefined();
+    expect(moment(placesOf(down, { progress: left.waits[0].through + 1 }))).toBeUndefined();
+    for (const progress of [roundEnd, roundEnd + 1, nextEnd - 1]) {
+      const at = moment(placesOf(down, { progress }));
+      expect(at?.kind, `at ${progress}`).toBe("opened");
+      expect(names([at!.hand]), `at ${progress}`).toEqual(["Body"]);
+      expect(names(at!.others), `at ${progress}`).toEqual(["Left sleeve", "Right sleeve"]);
+    }
+    expect(moment(placesOf(down, { progress: nextEnd }))).toBeUndefined();
+    // Once a sleeve is begun, nothing more to say.
+    expect(moment({ at: [roundEnd + 1, left.first + 3, right.first - 1], hand: 0 })).toBeUndefined();
+    expect(body.last).toBeGreaterThan(nextEnd);
+  });
+
+  it("say a piece finished, and what is next as the pattern goes, until anything else moves", () => {
+    const index = indexOf(down);
+    const [body, left, right] = segmentsOf(down).segments;
+    const offered = (places: Places) => piecesOffered(down, places, index, testSweater.pieces);
+    // In the pattern's order, the body finished: on to the left sleeve, the right still to choose instead.
+    const before = placesOf(down, { progress: body.last - 5 });
+    const after = movedTo(down, before, body.last);
+    expect(after.hand).toBe(1);
+    const finished = momentOf(down, after, offered(after), index, { before, after });
+    expect(finished?.kind).toBe("finished");
+    expect(finished?.kind === "finished" && names([finished.finished, finished.hand, ...finished.others])).toEqual(["Body", "Left sleeve", "Right sleeve"]);
+    // A stitch on, or another piece taken in hand, and it is said.
+    const on = movedTo(down, after, after.at[1] + 1);
+    expect(momentOf(down, on, offered(on), index, { before, after })).toBeUndefined();
+    const other = { at: after.at, hand: 2 };
+    expect(momentOf(down, other, offered(other), index, { before, after })).toBeUndefined();
+    // Out of order, the left sleeve finished with the body in hand to go back to.
+    const sleeving = { at: [body.last - 5, left.last - 2, right.first - 1], hand: 1 };
+    const back = movedTo(down, sleeving, left.last);
+    expect(back.hand).toBe(0);
+    const backTo = momentOf(down, back, offered(back), index, { before: sleeving, after: back });
+    expect(backTo?.kind === "finished" && [names([backTo.finished, backTo.hand, ...backTo.others]), backTo.hand.begun]).toEqual([["Left sleeve", "Body", "Right sleeve"], true]);
+  });
+
+  it("from the bottom up, say any piece can be begun with, and the grafts once the joining round is knitted", () => {
+    const index = indexOf(up);
+    const [leftSleeve, rightSleeve, body] = segmentsOf(up).segments;
+    const moment = (places: Places) => momentOf(up, places, piecesOffered(up, places, index, testSweater.pieces), index);
+    const start = moment(placesOf(up, { progress: 0 }));
+    expect(start?.kind).toBe("start");
+    expect([names([start!.hand]), names(start!.others)]).toEqual([["Left sleeve"], ["Right sleeve", "Body"]]);
+    expect(moment(placesOf(up, { progress: 1 }))).toBeUndefined();
+    // Another piece taken in hand first: not the pattern's beginning, and the knitter knows.
+    expect(moment({ at: placesOf(up, { progress: 0 }).at, hand: 2 })).toBeUndefined();
+    // The sleeves knitted, the body ready all along: nothing to say as it goes on to the joining round.
+    expect(moment(placesOf(up, { progress: leftSleeve.last + 3 }))).toBeUndefined();
+    expect(moment(placesOf(up, { progress: body.first + 20 }))).toBeUndefined();
+    // The joining round knitted, which holds the underarms: the grafts can be. Taking up a sleeve is a step; its stitches are of the round.
+    let joinedAt = body.waits[1].at;
+    while (!index.roundOf.has(joinedAt)) joinedAt++;
+    const joining = index.roundOf.get(joinedAt)!;
+    expect(index.rounds[joining - 1][0]).toBeLessThan(body.waits[1].at);
+    const [roundEnd, nextEnd] = [index.rounds[joining - 1].at(-1)!, index.rounds[joining].at(-1)!];
+    expect(moment(placesOf(up, { progress: roundEnd - 1 }))).toBeUndefined();
+    const opened = moment(placesOf(up, { progress: roundEnd }));
+    expect(opened?.kind).toBe("opened");
+    expect([names([opened!.hand]), names(opened!.others)]).toEqual([["Yoke"], ["Left sleeve's underarm", "Right sleeve's underarm"]]);
+    expect(moment(placesOf(up, { progress: nextEnd }))).toBeUndefined();
+    expect(rightSleeve.last).toBeLessThan(body.first);
+  });
+
+  it("say nothing once every piece is finished", () => {
+    const index = indexOf(down);
+    const last = down.stitches.length - 1;
+    const done = placesOf(down, { progress: last });
+    const before = placesOf(down, { progress: last - 3 });
+    expect(momentOf(down, done, piecesOffered(down, done, index, testSweater.pieces), index, { before, after: done })).toBeUndefined();
   });
 });
