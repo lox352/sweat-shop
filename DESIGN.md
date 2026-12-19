@@ -945,4 +945,3 @@ piece in hand's moves, never another's, as a knitter putting down one piece
 and taking up another would expect - but for the move that finished a piece
 and went on to the one in hand, which was both's, and brings the finished
 one back.
-
