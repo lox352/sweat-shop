@@ -716,9 +716,12 @@ const ProjectView: React.FC<{
   // A moment to say the pieces can be knitted in any order, or that one is finished (see reading/pieces' momentOf), until put away.
   const moment = useMemo(() => momentOf(built, places, offered, index, moves.at(-1)), [built, places, offered, index, moves]);
   const momentKey = moment && `${moment.kind} ${moment.hand.index} ${moment.kind === "finished" ? moment.finished.index : ""}`;
-  const [putAway, setPutAway] = useState<string>();
+  const [putAway, setPutAway] = useState<readonly string[]>([]);
   const note = useMemo(
-    () => (moment && momentKey !== putAway && !waited ? pieceNote(moment, { onKnit: switchTo, onChoose: openPieces, onDismiss: () => setPutAway(momentKey) }) : undefined),
+    () =>
+      moment && momentKey && !putAway.includes(momentKey) && !waited
+        ? pieceNote(moment, { onKnit: switchTo, onChoose: openPieces, onDismiss: () => setPutAway((away) => [...away, momentKey]) })
+        : undefined,
     [moment, momentKey, putAway, waited, switchTo, openPieces],
   );
   // The chart is a view over the jumper's page: the way out of it, in the corner every view's is in.

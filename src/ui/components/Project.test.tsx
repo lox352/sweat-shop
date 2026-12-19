@@ -438,6 +438,22 @@ it("says through the round after the divide that the pieces can be knitted in an
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Put the note away"]')!.click());
     expect(note()).toBeUndefined();
     expect(readProject(project.id)!.progress).toBe(next[0] - 1);
+    // And stays away once another is put away: the knitting moved on, as from another tab, to the body's last round; the body finished, and that note put away too.
+    const [body] = segmentsOf(knitting).segments;
+    const lastRound = knitting.rounds.filter(round => round[0] <= body.last).at(-1)!;
+    const moveTo = async (progress: number) => {
+      localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress, updatedAt: new Date(Date.now() + progress).toISOString() }));
+      await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: project.id })));
+    };
+    await moveTo(lastRound[0] - 1);
+    for (let i = 0; i < 12 && readProject(project.id)!.progress < body.last; i++) {
+      await act(async () => (button("End of round") ?? host.querySelector<HTMLButtonElement>("button.knitting-go"))!.click());
+    }
+    expect(note()).toContain("The body is finished");
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Put the note away"]')!.click());
+    expect(note()).toBeUndefined();
+    await moveTo(next[0] - 1);
+    expect(note()).toBeUndefined();
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
