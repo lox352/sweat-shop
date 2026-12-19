@@ -155,6 +155,8 @@ export const projectOf = (linked: Linked, remade: Remade, carriedOn: boolean): P
     ...(linked.trim ? { trim: linked.trim } : {}),
     ...(linked.shades ? { shades: linked.shades } : {}),
     progress: carriedOn ? Math.max(0, Math.min(linked.progress, remade.last)) : 0,
+    // Each piece's place, where they are not knitted in the pattern's order: the knitting is the one the link names, stitch for stitch, so they are where they were.
+    ...(carriedOn && linked.pieces && linked.progress <= remade.last && linked.pieces.every((place) => place <= remade.last) ? { pieces: linked.pieces } : {}),
     ...(remade.edition ? { edition: remade.edition } : {}),
     ...(linked.bottomUp ? { bottomUp: true as const } : {}),
     ...(linked.tension ? { tension: linked.tension } : {}),

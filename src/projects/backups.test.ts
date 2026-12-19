@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { sweaters } from "../compiler/designs";
 import { backupText, parseBackup, restoreBackup } from "./backups";
-import { deleteProject, listProjects, startProject } from "./projects";
+import { deleteProject, listProjects, startProject, writeProject } from "./projects";
 import { readLog, writeLog } from "./timing/log";
 afterEach(() => localStorage.clear());
 
@@ -29,6 +29,18 @@ it("rejects progress past the end of the size's knitting", () => {
   text.projects[0].progress = 10_000_000;
   expect(() => parseBackup(JSON.stringify(text))).toThrow("invalid progress");
   expect(listProjects()).toEqual([p]);
+});
+
+it("carries each piece's place with a project, and lets go of places it can't read, keeping the project", () => {
+  const p = startProject(s.id, s.sizes[0].id, s.colourways[0].id);
+  writeProject({ ...p, progress: 450, pieces: [300, 450, 479] });
+  const [copy] = restoreBackup(parseBackup(backupText()));
+  expect(copy).toMatchObject({ progress: 450, pieces: [300, 450, 479] });
+  const broken = JSON.parse(backupText());
+  broken.projects[0].pieces = [300, "450"];
+  const [kept] = parseBackup(JSON.stringify(broken));
+  expect(kept).toMatchObject({ progress: 450 });
+  expect(kept).not.toHaveProperty("pieces");
 });
 
 it("carries each project's knitting times with it, and refuses a broken log", () => {

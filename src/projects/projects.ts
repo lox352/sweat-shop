@@ -31,8 +31,15 @@ export interface Project {
   /** The trim chosen among the colourway's own, by its wool: see SweaterPattern.trim. */
   trim?: string;
   shades?: Overrides;
-  /** Id of the last stitch worked. 0 means nothing knitted yet. */
+  /** Id of the last stitch worked: of the piece in hand, where `pieces` are kept. 0 means nothing knitted yet. */
   progress: number;
+  /**
+   * Each piece's place - the last of its stitches worked, by id - in the
+   * order the pattern knits them, where they are not knitted in that order
+   * (see reading/places). Left out where they are, as progress then says it
+   * all, as it did before they could be knitted in any order.
+   */
+  pieces?: number[];
   /**
    * The edition of its size's knitting it knits: see library/editions.
    * Left out by a project saved before editions, which knits the size's edition now.
@@ -162,6 +169,19 @@ const isBefore = (value: unknown): value is Before => {
     (before.made === undefined || isMade(before.made)) &&
     (before.upTo === undefined || isEditionName(before.upTo));
 };
+
+/**
+ * Whether something read back is each piece's place: one for each of a few
+ * pieces, in the order the pattern knits them, so each no earlier than the
+ * last. Whether they fit the knitting is for when it is to hand: see
+ * reading/places.
+ *
+ * Places that can't be read are let go, never the project with them: its
+ * progress says where it is, as it did before pieces were kept.
+ */
+export const isPieces = (value: unknown): value is number[] =>
+  Array.isArray(value) && value.length >= 2 && value.length <= 64 &&
+  value.every((place: unknown, i) => Number.isSafeInteger(place) && (place as number) >= (i === 0 ? 0 : (value[i - 1] as number)));
 
 const isEditionName = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{1,64}$/.test(value);
 const isRound = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0;
@@ -422,8 +442,10 @@ export const readProject = (id: string): Project | undefined => {
     const stamp = Number.isFinite(savedAt.getTime())
       ? savedAt.toISOString()
       : new Date(0).toISOString();
+    const { pieces, ...rest } = parsed;
     return {
-      ...parsed,
+      ...rest,
+      ...(isPieces(pieces) ? { pieces } : {}),
       version: currentVersion,
       id: storageKeyFor(id),
       startedAt: parsed.startedAt ?? stamp,

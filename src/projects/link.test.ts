@@ -63,6 +63,24 @@ describe("a jumper's link", () => {
     });
   });
 
+  it("says each piece's place, where they are not knitted in the pattern's order, and reads back with them", () => {
+    const project = writeProject({ ...whole(), pieces: [3000, 4321, 6000] });
+    expect(readLink(linkOf(project))).toMatchObject({ progress: 4321, pieces: [3000, 4321, 6000] });
+    // In the pattern's order, there are none to say.
+    expect(readLink(linkOf(whole()))).not.toHaveProperty("pieces");
+    expect(JSON.parse(atob(linkOf(whole()).replace(/-/g, "+").replace(/_/g, "/")))).not.toHaveProperty("k");
+  });
+
+  it("with places it can't read, is the jumper all the same, in the pattern's order", () => {
+    const written = (change: Record<string, unknown>) =>
+      btoa(JSON.stringify({ v: 1, i: "abc", d: "hamefarin", s: size.id, c: colourway.id, p: 4321, ...change })).replace(/=+$/, "");
+    for (const bad of [{ k: [4321] }, { k: [3000, "4321"] }, { k: [3000, -1] }, { k: [4321, 3000] }, { k: "3000,4321" }]) {
+      const linked = readLink(written(bad));
+      expect(linked, JSON.stringify(bad)).toMatchObject({ progress: 4321 });
+      expect(linked).not.toHaveProperty("pieces");
+    }
+  });
+
   it("is refused where it is not one, or names what the site has not got", () => {
     const written = (change: Record<string, unknown>) =>
       btoa(JSON.stringify({ v: 1, i: "abc", d: "hamefarin", s: size.id, c: colourway.id, ...change })).replace(/=+$/, "");
@@ -144,6 +162,15 @@ describe("a linked jumper made again", () => {
     const remade = { edition: "0123456789ab", file: {} as EditionFile, last: 4000, fit: { tension: loose, finished: size.finished, round: 30 } };
     expect(projectOf(linked, remade, true)).toMatchObject({ id: project.id, name: project.name, progress: 4000, edition: "0123456789ab", made: project.made, fit: remade.fit, tension: loose, shades: project.shades });
     expect(projectOf(linked, remade, true).startedAt.slice(0, 19)).toBe(new Date(Math.round(Date.parse(project.startedAt) / 1000) * 1000).toISOString().slice(0, 19));
+  });
+
+  it("keeps each piece's place where it is carried on and they are in the knitting it has: not where it is begun, or they are past its end", () => {
+    const linked = readLink(linkOf(writeProject({ ...whole(), pieces: [3000, 4321, 6000] })))!;
+    const remade = { edition: "0123456789ab", file: {} as EditionFile, last: 7000 };
+    expect(projectOf(linked, remade, true)).toMatchObject({ progress: 4321, pieces: [3000, 4321, 6000] });
+    expect(projectOf(linked, remade, false)).not.toHaveProperty("pieces");
+    expect(projectOf(linked, { ...remade, last: 5000 }, true)).not.toHaveProperty("pieces");
+    expect(projectOf(linked, { ...remade, last: 4000 }, true)).not.toHaveProperty("pieces");
   });
 
   it("is one like it where it is begun: an id of its own, no name, the cast-on", () => {

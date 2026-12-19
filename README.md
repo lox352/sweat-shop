@@ -385,7 +385,7 @@ and what comes back is an edition of the project's own, kept on the device
 | `src/compiler/` | The designs as they are written (`designs/`) and the engine that knits them (`engine/`). Run by the scripts and the tests, and by the site only in the fitting worker. | anything |
 | `src/physics/` | Posing and settling a sweater. | `pattern` |
 | `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes. The only place that knows an address. | `pattern` |
-| `src/reading/` | What is read off a knitted sweater: the chart's layout, the rounds as counted, the views, the pieces that can be knitted in any order, yardage, colours. | `pattern` |
+| `src/reading/` | What is read off a knitted sweater: the chart's layout, the rounds as counted, the views, the pieces that can be knitted in any order and where each one is, yardage, colours. | `pattern` |
 | `src/projects/` | What the knitter owns: projects, their links and backups, settings, knitting time. | the above |
 | `src/ui/` | The pages, the chart, the sweater in three dimensions. | all but `compiler` |
 | `scripts/` | The command line over the compiler and the physics: `editions`, `settle`, the dev server's live patterns. | |

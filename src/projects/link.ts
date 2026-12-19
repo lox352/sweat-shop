@@ -1,7 +1,7 @@
 import { sweaterById } from "../library/catalogue";
 import type { Design, Tension } from "../pattern/design";
 import type { Overrides } from "../reading/palette";
-import { type Made, type Project, type Step, bareIdFor, isMade, isShadesOf, isTension, madeOf, overviewPath, storageKeyFor } from "./projects";
+import { type Made, type Project, type Step, bareIdFor, isMade, isPieces, isShadesOf, isTension, madeOf, overviewPath, storageKeyFor } from "./projects";
 
 /**
  * A jumper's link: its address, with everything that makes it in it.
@@ -47,6 +47,8 @@ interface Written {
   /** Knitted from the bottom up. */
   b?: 1;
   p?: number;
+  /** Each piece's place, where they are not knitted in the pattern's order: see Project.pieces. */
+  k?: number[];
   /** The knitter's tension: stitches and rounds to 10cm. */
   g?: [number, number];
   /** How its knitting was made: the edition it began as, and each step. */
@@ -71,6 +73,8 @@ export interface Linked {
   /** Knitted from the bottom up: see Project.bottomUp. */
   bottomUp?: true;
   progress: number;
+  /** Each piece's place: see Project.pieces. */
+  pieces?: number[];
   tension?: Tension;
   made?: Made;
   upTo?: string;
@@ -115,6 +119,7 @@ export const linkOf = (project: Project): string => {
     ...(project.edition ? { e: project.edition } : {}),
     ...(project.bottomUp ? { b: 1 as const } : {}),
     ...(project.progress > 0 ? { p: project.progress } : {}),
+    ...(project.pieces ? { k: project.pieces } : {}),
     ...(project.tension ? { g: [project.tension.stitchesPer10cm, project.tension.roundsPer10cm] } : {}),
     ...(made ? { m: { ...(made.from ? { f: made.from } : {}), s: made.steps.map(writtenStep) } } : {}),
     ...(project.upTo ? { u: project.upTo } : {}),
@@ -167,6 +172,8 @@ export const readLink = (text: string | null | undefined): Linked | undefined =>
       ...(written.e ? { edition: written.e } : {}),
       ...(written.b ? { bottomUp: true as const } : {}),
       progress: written.p ?? 0,
+      // Places that can't be read are let go, as a project's are: see isPieces.
+      ...(isPieces(written.k) ? { pieces: written.k } : {}),
       ...(tension ? { tension } : {}),
       ...(made ? { made } : {}),
       ...(written.u ? { upTo: written.u } : {}),
