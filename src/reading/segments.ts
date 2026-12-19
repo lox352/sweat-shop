@@ -98,7 +98,7 @@ const holdsTakenUp = (holds: Held[]): Map<number, number[]> => {
   const steps = new Map<number, number[]>();
   for (const held of holds) {
     if (held.resumedAt === undefined) continue;
-    const parts = held.parts?.length ? held.parts.map((part) => part.at) : [held.heldAt];
+    const parts = held.parts.length ? held.parts.map((part) => part.at) : [held.heldAt];
     steps.set(held.resumedAt, [...(steps.get(held.resumedAt) ?? []), ...parts]);
   }
   return steps;

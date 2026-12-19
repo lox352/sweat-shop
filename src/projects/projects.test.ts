@@ -29,6 +29,24 @@ it("ignores malformed storage entries without breaking the project list", () => 
   }
 });
 
+it("keeps each piece's place, and lets go of places it can't read, never the project with them", () => {
+  const project = writeProject({ ...startProject("h", "s", "c"), progress: 450, pieces: [300, 450, 479] });
+  expect(readProject(project.id)).toEqual(project);
+  expect(JSON.parse(localStorage.getItem(project.id)!).pieces).toEqual([300, 450, 479]);
+  for (const bad of [[450], [300, 450, "479"], [300, 450, 1.5], [300, -1, 479], [450, 300, 479], "300,450", { 0: 300, 1: 450 }, Array(65).fill(450)]) {
+    localStorage.setItem(project.id, JSON.stringify({ ...project, pieces: bad }));
+    const { pieces, ...rest } = project;
+    void pieces;
+    expect(readProject(project.id), JSON.stringify(bad)).toEqual(rest);
+    expect(readProject(project.id)).not.toHaveProperty("pieces");
+  }
+});
+
+it("keeps a project knitted in the pattern's order as it always has, with no pieces", () => {
+  const project = writeProject({ ...startProject("h", "s", "c"), progress: 450 });
+  expect(Object.keys(JSON.parse(localStorage.getItem(project.id)!))).not.toContain("pieces");
+});
+
 it("rejects stale progress instead of overwriting a newer saved version", () => {
   const old = startProject("h", "s", "c");
   const newer = writeProject({ ...old, progress: 10 });

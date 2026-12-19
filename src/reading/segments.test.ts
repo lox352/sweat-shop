@@ -4,7 +4,7 @@ import { bottomUp } from "../compiler/engine/bottom-up";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
-import { before, isFabric } from "../pattern/Stitch";
+import { before, isFabric, worksInto } from "../pattern/Stitch";
 import { kinds } from "../pattern/kinds";
 import type { SweaterStitches } from "../pattern/knitted";
 import { loopsOnNeedles, segmentsOf } from "./segments";
@@ -150,12 +150,19 @@ describe("every edition frozen", () => {
 
       const wrong: string[] = [];
       if (loops[stitches.length] !== 0) wrong.push(`${loops[stitches.length]} loops left on the needles`);
+      // Held stitches, by id, with where they are taken up again; and the edges cast on in their place.
+      const takenUp = new Map(knitted.holds.flatMap((held) => (held.resumedAt === undefined ? [] : held.stitches.map((id) => [id, held.resumedAt!] as const))));
+      const edges = new Set(knitted.holds.flatMap((held) => held.edge ?? []));
       segments.forEach((segment, index) => {
-        if (loops[segment.first] !== 0) wrong.push(`segment ${index} begins with ${loops[segment.first]} loops on the needles`);
         // The yarn runs on from stitch to stitch within a segment, and starts once at most: where it begins.
         let starts = 0;
         for (let id = segment.first; id <= segment.last; id++) {
           const stitch = stitches[id];
+          // What it takes from another segment comes off a holder, taken up by then, or out of an edge cast on in held stitches' place: never off the needles, which held nothing as it began.
+          for (const into of worksInto(stitch)) {
+            if (into < id && segmentOf[into] !== index && !((takenUp.get(into) ?? Infinity) <= id)) wrong.push(`${id} works into ${into}, of segment ${segmentOf[into]}, off no holder`);
+          }
+          if (stitch.from !== undefined && segmentOf[stitch.from] !== index && !edges.has(stitch.from)) wrong.push(`${id} picks up out of ${stitch.from}, no holder's edge`);
           if (!isFabric(stitch)) continue;
           const yarn = before(stitch, kinds[stitch.type].takes);
           if (yarn === undefined || yarn >= id) starts++;

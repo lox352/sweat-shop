@@ -4,7 +4,7 @@ import { editionOf } from "../library/editions";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
 import { keepEdition, ownEdition } from "../library/editions/own";
 import { knittingToHand } from "../library/knitting";
-import { currentVersion, fitKnittedInto, isFit, isMade, isShadesOf, isTension, listProjects, type Project, writeProject } from "./projects";
+import { currentVersion, fitKnittedInto, isFit, isMade, isPieces, isShadesOf, isTension, listProjects, type Project, writeProject } from "./projects";
 import { isLog, readLog, writeLog, type Row } from "./timing/log";
 
 /**
@@ -90,6 +90,8 @@ export function parseBackup(text: string): BackupProject[] {
     if (p.timeLog !== undefined && !isLog(p.timeLog)) throw new Error("Invalid knitting times.");
     return { version: currentVersion, id: `project-${crypto.randomUUID()}`, name: p.name,
       sweaterId: p.sweaterId, sizeId: p.sizeId, colourwayId: p.colourwayId, progress: p.progress,
+      // Each piece's place, where they are not knitted in the pattern's order; let go where they can't be read, as a project's are (see isPieces).
+      ...(isPieces(p.pieces) ? { pieces: p.pieces } : {}),
       ...(p.trim ? { trim: p.trim } : {}),
       // The edition of the knitting it knits, kept so a restored project knits what it did: see library/editions.
       ...(p.edition ? { edition: p.edition } : {}),
