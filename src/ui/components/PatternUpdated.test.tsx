@@ -72,7 +72,7 @@ it("knitted in any order, takes an update ahead of every piece with each piece c
 it("knitted in any order, doesn't offer an update a piece begun can't be carried to", async () => {
   const longer = buildSweater(testSweaterChanged(["body"], { count: 5 }), "one");
   const { button, root } = await note({ at: [divided, left.first + 5, right.first - 1], hand: 1 }, longer);
-  expect(host.textContent).toContain("can't be joined to your knitting");
+  expect(host.textContent).toContain("The update can't be joined to your knitting with each piece where it is.");
   expect(button("Update from here")).toBeUndefined();
   act(() => root.unmount());
 });
