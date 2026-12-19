@@ -13,7 +13,7 @@ import { segmentsOf } from "../../reading/segments";
 import { type ChartLayout, rowName } from "../../reading/layout";
 
 vi.mock("./SweaterModel", () => ({ default: () => null }));
-// The chart isn't drawn here, but what it's given to draw is kept, the last last.
+// The chart isn't drawn here, but what each is given to draw is kept, in the order they are drawn, until the test is over.
 const charts = vi.hoisted(() => [] as { layout: ChartLayout }[]);
 vi.mock("../chart/Chart", () => ({ default: (props: { layout: ChartLayout }) => { charts.push(props); return null; } }));
 // The note on an update, which says how it falls for the knitter (see its own tests): here, taken, with the places the test says.
@@ -23,7 +23,7 @@ vi.mock("./PatternUpdated", () => ({
     <button type="button" onClick={() => onSwitch(update.placed)}>Take the update</button>
   ),
 }));
-afterEach(() => { vi.useRealTimers(); localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); charts.length = 0; });
 
 it("saves once per action under StrictMode and undoes more than one step", async () => {
   const project = startProject("hamefarin", "xs", "simmer-dim");
@@ -677,7 +677,6 @@ it("windows the chart on the jumper's page as it opens, every round numbered as 
   document.body.append(host);
   const root = createRoot(host);
   try {
-    charts.length = 0;
     await act(async () => root.render(<App />));
     expect(host.querySelector(".chart-window-label strong")?.textContent).toBe("Right sleeve, round 57 of 138");
     expect(host.querySelector(".chart-window .chart-page")?.getAttribute("data-view")).toBe("piece-sleeve-right");
