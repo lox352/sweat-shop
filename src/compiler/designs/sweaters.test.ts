@@ -4,6 +4,7 @@ import { buildSweater } from "../engine/engine";
 import { breaches } from "../engine/rules";
 import { ballsFor, metresBySlot } from "../../reading/yardage";
 import { beginningAt, viewFor } from "../../reading/view";
+import { upTo } from "../../reading/places";
 import { layOutSweater } from "../../reading/layout";
 
 /**
@@ -34,7 +35,7 @@ describe.each(sweaters.map((sweater) => [sweater.id, sweater] as const))("%s", (
     });
 
     // Where the pattern places a new beginning of the round, if it does, and the round it knits on to it in.
-    const movedOf = () => beginningAt(built, built.stitches.length);
+    const movedOf = () => beginningAt(built, upTo(built.stitches.length));
     const walkOf = () => built.roundLabels.findIndex((label) => label.endsWith("to the new beginning of the round"));
 
     it("has the physics stand on the rounds as worked from each piece's seam: the pattern's own, until the beginning of the round moves", () => {

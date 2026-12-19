@@ -7,6 +7,7 @@ import { type MarkerLine, viewAt, viewFor } from "./view";
 import paulKlee from "../compiler/designs/paul-klee";
 import { sweaters } from "../compiler/designs";
 import { isStep } from "../pattern/Stitch";
+import { upTo } from "./places";
 
 describe("where a marker goes, round by round", () => {
   it("follows the stitches either side of it: Paul Klee's eleven, each between the same two columns all the way up", () => {
@@ -131,7 +132,7 @@ describe("a marker where the chart is cut", () => {
   });
 
   it("is drawn once, between its two stitches, where the beginning of the round is moved and the chart cut elsewhere", () => {
-    const moved = viewAt(built, layout, built.stitches.length - 1);
+    const moved = viewAt(built, layout, upTo(built.stitches.length - 1));
     expect(moved.beginning).toBeDefined();
     const lines = start(moved);
     expect(lines).toHaveLength(1);

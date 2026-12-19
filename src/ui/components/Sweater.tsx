@@ -14,6 +14,7 @@ import type { Fitted } from "../../library/fit";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals } from "../../reading/progress";
+import { upTo } from "../../reading/places";
 import { metresFor } from "../../reading/yardage";
 import { chartPath, keepKnitting, startProject } from "../../projects/projects";
 import PageLayout from "./ui/PageLayout";
@@ -192,7 +193,9 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     () => (fitted ? metresFor({}, stitches, rounds, yarnPerStitch(size, fitted.tension)) : metresFor(size, stitches, rounds)),
     [size, fitted, stitches, rounds],
   );
-  const counts = useMemo(() => totals(index, 0), [index]);
+  const counts = useMemo(() => totals(index, upTo(0)), [index]);
+  // Pictured whole, every stitch in its wool.
+  const allWorked = useMemo(() => upTo(stitches[stitches.length - 1]?.id ?? 0), [stitches]);
   const balls = useMemo(() => ballsOf(colourway, metres, own).filter((ball) => ball.metres > 0), [colourway, metres, own]);
   const anyApproximate = balls.some((ball) => ball.yarn.approximate);
 
@@ -578,7 +581,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           recalculated && fitted ? (
             <OwnModel knitting={pictured} settled={shapes?.[0]} palette={onStage} progress={pictured.stitches[pictured.stitches.length - 1]?.id ?? 0} turned={!!settling.knitting} fill />
           ) : (
-            <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} progress={stitches[stitches.length - 1]?.id ?? 0} fill />
+            <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} soFar={allWorked} fill />
           )
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.

@@ -15,6 +15,7 @@ import { scrollAcross, scrollsFromRight } from "./scroll-corner";
 import { type ColumnMap, LiveColumns, LiveRows, type RowMap, everyColumn, everyRow, mapOf, rowMapOf, rowsWithin } from "./column-window";
 import type { Palette } from "../../reading/palette";
 import { rowName } from "../../reading/layout";
+import { type SoFar, changedBetween } from "../../reading/places";
 import { torn } from "./zoom";
 import { type Course, type Places, absorb, blockNear, boxAt, middleLine } from "./scroll-model";
 import { farOff as glideFarOff } from "./glide";
@@ -134,7 +135,8 @@ export interface TileContent {
   cell: number;
   palette: Palette;
   yarnLabels?: Record<string, string>;
-  progress: number;
+  /** What is worked: see PaintState. */
+  soFar: SoFar;
   hatch: [number, number][];
   onHold: Set<number>[];
   overlay?: ChartOverlay;
@@ -1136,7 +1138,7 @@ export class TileView {
       ratio === this.ratio;
     this.ratio = ratio;
     if (!same) this.version++;
-    else if (was.progress !== content.progress) this.progressed(was.progress, content.progress);
+    else if (was.soFar.key !== content.soFar.key) this.progressed(was.soFar, content.soFar);
     // The bracket of the stitch to hold next is painted in another colour: its tile and the last one's, painted again.
     if (same && (was.holding !== content.holding || was.holdingWith !== content.holdingWith)) {
       this.repaintOver([was.holding, content.holding, was.holdingWith, content.holdingWith]);
@@ -1147,7 +1149,7 @@ export class TileView {
      * here: the frame under way does that. Brought up to date anyway, the
      * lines eased on a step after what was placed over them was placed.
      */
-    if (same && was.progress === content.progress && was.follow === content.follow && was.mark === content.mark && was.holding === content.holding && was.holdingWith === content.holdingWith) return;
+    if (same && was.soFar.key === content.soFar.key && was.follow === content.follow && was.mark === content.mark && was.holding === content.holding && was.holdingWith === content.holdingWith) return;
     this.update(true);
   }
 
@@ -1697,24 +1699,26 @@ export class TileView {
    * end, and painted afresh as the knitting went on to the next round, in
    * the frame it got there (see warm).
    */
-  private progressed(from: number, to: number) {
+  private progressed(from: SoFar, to: SoFar) {
     const { scene, cell } = this.content!;
-    const [low, high] = from < to ? [from, to] : [to, from];
-    if (high - low > 5000) {
+    const changed = changedBetween(from, to);
+    if (changed.reduce((sum, [first, last]) => sum + last - first + 1, 0) > 5000) {
       this.version++;
       return;
     }
     const { start: top, size: height } = this.rows.places;
     const { start: left, size: width } = this.columns.places;
     let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (let id = low + 1; id <= high; id++) {
-      const row = scene.rowOf[id];
-      if (!row) continue;
-      const column = scene.columnOf[id];
-      x0 = Math.min(x0, left[column]);
-      x1 = Math.max(x1, left[column] + width[column]);
-      y0 = Math.min(y0, top[row]);
-      y1 = Math.max(y1, top[row] + height[row]);
+    for (const [first, last] of changed) {
+      for (let id = first; id <= last; id++) {
+        const row = scene.rowOf[id];
+        if (!row) continue;
+        const column = scene.columnOf[id];
+        x0 = Math.min(x0, left[column]);
+        x1 = Math.max(x1, left[column] + width[column]);
+        y0 = Math.min(y0, top[row]);
+        y1 = Math.max(y1, top[row] + height[row]);
+      }
     }
     const reach = 3 * cell;
     const across = { x0: x0 - reach, x1: x1 + reach };
@@ -2497,7 +2501,7 @@ export class TileView {
       height: this.rows.places.size,
       palette: content.palette,
       yarnLabels: content.yarnLabels,
-      progress: content.progress,
+      soFar: content.soFar,
       hatch: content.hatch,
       onHold: content.onHold,
       holding: content.holding,

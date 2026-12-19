@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
 import { holdRegions, knittedFromHeld, onHoldAt, pieceName } from "./holds";
+import { soFarOf, upTo } from "./places";
+import { segmentsOf } from "./segments";
 import { testSweater, testSweaterDivided as dividedAs } from "../compiler/engine/test-sweater";
 import { indexRounds } from "./progress";
 import hamefarin from "../compiler/designs/hamefarin";
@@ -89,7 +91,7 @@ describe("a region on hold", () => {
   });
 
   it("is on hold from the step that holds it until the step that takes it up again", () => {
-    const holding = (progress: number) => onHoldAt([right, left], progress).map((region) => region.holder);
+    const holding = (progress: number) => onHoldAt([right, left], upTo(progress)).map((region) => region.holder);
     expect(holding(right.heldAt - 1)).toEqual([]);
     expect(holding(right.heldAt)).toEqual(["sleeve-right"]);
     expect(holding(left.heldAt)).toEqual(["sleeve-right", "sleeve-left"]);
@@ -99,9 +101,21 @@ describe("a region on hold", () => {
     expect(holding(built.stitches.length)).toEqual([]);
   });
 
+  it("is on hold where its own piece has got to, the pieces knitted in any order", () => {
+    const [, leftSleeve, rightSleeve] = segmentsOf(built).segments;
+    expect([built.stitches[leftSleeve.first].holder, built.stitches[rightSleeve.first].holder]).toEqual(["sleeve-left", "sleeve-right"]);
+    const body = leftSleeve.waits.at(-1)!.through + 20;
+    const holding = (at: number[], hand: number) => onHoldAt([right, left], soFarOf(built, { at, hand })).map((region) => region.holder);
+    // The right sleeve begun before the left: the left's stitches still on hold, wherever the body is.
+    expect(holding([body, leftSleeve.first - 1, rightSleeve.first + 5], 2)).toEqual(["sleeve-left"]);
+    expect(holding([body, leftSleeve.first - 1, rightSleeve.first + 5], 0)).toEqual(["sleeve-left"]);
+    expect(holding([body, leftSleeve.first + 5, rightSleeve.first - 1], 1)).toEqual(["sleeve-right"]);
+    expect(holding([body, leftSleeve.first + 5, rightSleeve.first + 5], 0)).toEqual([]);
+  });
+
   it("stays on hold, with nothing to take it up yet", () => {
     const waiting = { ...left, resumedAt: undefined };
-    expect(onHoldAt([waiting], built.stitches.length).map((region) => region.holder)).toEqual(["sleeve-left"]);
+    expect(onHoldAt([waiting], upTo(built.stitches.length)).map((region) => region.holder)).toEqual(["sleeve-left"]);
   });
 });
 

@@ -5,6 +5,7 @@ import hamefarin from "../compiler/designs/hamefarin";
 import { sweaters } from "../compiler/designs";
 import { countedAt } from "./counted";
 import { sweaterStitches } from "../library/knitting";
+import { upTo } from "./places";
 import {
   currentRun,
   endOfRound,
@@ -134,7 +135,13 @@ describe("what to work next", () => {
 
   it("counts every stitch once, and is finished after the last bind-off", () => {
     const last = stitches[stitches.length - 1].id;
-    expect(totals(index, last)).toMatchObject({ worked: index.worked.length, percent: 100 });
+    expect(totals(index, upTo(last))).toMatchObject({ worked: index.worked.length, percent: 100 });
+    // Each piece as far as it has got, where they are knitted in any order: a run of stitches each.
+    const runs = [[0, 300], [500, 520]] as const;
+    const soFar = { progress: 520, from: 480, to: 700, runs, key: "pieces" };
+    const worked = index.worked.filter((id) => runs.some(([first, end]) => id >= first && id <= end)).length;
+    expect(totals(index, soFar)).toEqual({ worked, total: index.worked.length, remaining: index.worked.length - worked, percent: (100 * worked) / index.worked.length });
+    expect(worked).toBeGreaterThan(totals(index, upTo(300)).worked);
     expect(positionOf(stitches, last, index).finished).toBe(true);
     expect(index.worked.length).toBe(rounds.flat().length);
   });
@@ -172,7 +179,7 @@ describe("a run up to a marker", () => {
   // Each Year Once in an L, its third short row: 55 stitches, the start of the round passed after 23.
   const design = sweaters.find((one) => one.id === "wool-week-strips-once-oldest")!;
   const built = sweaterStitches(design, "l");
-  const { index } = countedAt(design, built, 0);
+  const { index } = countedAt(design, built, upTo(0));
   const row = built.knitting.rounds.filter((_, k) => built.knitting.roundKinds[k] === "right" || built.knitting.roundKinds[k] === "wrong")[2];
 
   it("stops at it, says which it is, and goes on from it", () => {

@@ -6,6 +6,7 @@ import { castOnPartWay } from "../../reading/stitch-key";
 import { type Face, seenFrom } from "../../reading/sides";
 import { doneWith, holdFrom } from "../../reading/spans";
 import { pieceName } from "../../reading/holds";
+import type { SoFar } from "../../reading/places";
 
 export type { Face };
 
@@ -196,13 +197,14 @@ export const turnsIn = perSweater((stitches: Stitch[], rounds: number[][]): Turn
 });
 
 /**
- * Which side of the sweater is towards you once the knitting is worked as far
- * as `progress`: the right side, but for while a short row is being purled
- * back. Every turn worked turns the work over, so it is how many of them have
- * been worked, odd or even.
+ * Which side of the sweater is towards you where the knitting has got to:
+ * the right side, but for while a short row is being purled back. Every turn
+ * worked turns the work over, so it is how many of them have been worked in
+ * the piece in hand, odd or even: each piece is begun right side out, on
+ * needles that hold nothing else (see reading/segments).
  */
-export const faceAfter = (turnIds: number[], progress: number): Face =>
-  turnIds.filter((id) => id <= progress).length % 2 === 1 ? "wrong" : "right";
+export const faceAfter = (turnIds: number[], soFar: SoFar): Face =>
+  turnIds.filter((id) => id >= soFar.from && id <= soFar.progress).length % 2 === 1 ? "wrong" : "right";
 
 /**
  * The rows worked with the other side towards you from `face`, in runs,

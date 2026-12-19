@@ -1,5 +1,6 @@
 import { isFabric } from "../pattern/Stitch";
 import type { SweaterStitches } from "../pattern/knitted";
+import { type SoFar, isWorked } from "./places";
 
 /**
  * Which stitches of a sweater knitted from the top down are worked, where it
@@ -49,8 +50,8 @@ const workedBy = (knitting: SweaterStitches, twin: SweaterStitches): Int32Array 
 
 const known = new WeakMap<SweaterStitches, { twin: SweaterStitches; by: Int32Array }>();
 
-/** A 1 for each stitch of the top down's fabric whose twin is worked once `progress` stitches are, in the order a picture of it draws them; 0 for the rest. */
-export const twinWorked = (knitting: SweaterStitches, twin: SweaterStitches, progress: number): Float32Array => {
+/** A 1 for each stitch of the top down's fabric whose twin is worked, in the order a picture of it draws them; 0 for the rest. */
+export const twinWorked = (knitting: SweaterStitches, twin: SweaterStitches, soFar: SoFar): Float32Array => {
   let found = known.get(knitting);
   if (!found || found.twin !== twin) {
     found = { twin, by: workedBy(knitting, twin) };
@@ -58,6 +59,6 @@ export const twinWorked = (knitting: SweaterStitches, twin: SweaterStitches, pro
   }
   const { by } = found;
   const worked = new Float32Array(by.length);
-  for (let at = 0; at < by.length; at++) if (by[at] >= 0 && by[at] <= progress) worked[at] = 1;
+  for (let at = 0; at < by.length; at++) if (by[at] >= 0 && isWorked(soFar, by[at])) worked[at] = 1;
   return worked;
 };

@@ -3,6 +3,7 @@ import type { SweaterStitches } from "../pattern/knitted";
 import { type Cell, type ChartLayout, chartRows, upRows } from "./layout";
 import { markerRoutes, markersPassed } from "./marker-routes";
 import type { RoundKind } from "../pattern/rounds";
+import { type SoFar, isWorked } from "./places";
 
 /**
  * The knitting as the knitter counts it at a point in the work: its rounds
@@ -92,15 +93,15 @@ export interface MarkerRow {
 /** Every step placing a new beginning of the round, once a sweater: most have none. */
 const beginnings = new WeakMap<object, number[]>();
 
-/** The step that placed the beginning of the round in force once `progress` stitches are worked, if any did. */
-export const beginningAt = (built: Pick<SweaterStitches, "stitches">, progress: number): number | undefined => {
+/** The step that placed the beginning of the round in force where the knitting has got to, if any did: the last worked. */
+export const beginningAt = (built: Pick<SweaterStitches, "stitches">, soFar: SoFar): number | undefined => {
   let steps = beginnings.get(built.stitches);
   if (!steps) {
     steps = built.stitches.filter((stitch) => stitch.type === "marker" && stitch.begins).map((stitch) => stitch.id);
     beginnings.set(built.stitches, steps);
   }
   let found: number | undefined;
-  for (const id of steps) if (id <= progress) found = id;
+  for (const id of steps) if (isWorked(soFar, id)) found = id;
   return found;
 };
 
@@ -154,9 +155,9 @@ export const cutAt = (
 export const turned = (column: number, after: number, width: number): number =>
   ((((column - after - 1) % width) + width) % width) + 1;
 
-/** The knitting as the knitter counts it once `progress` stitches are worked: see View and viewFor. */
-export const viewAt = (built: SweaterStitches, layout: ChartLayout, progress: number): View =>
-  viewFor(built, () => layout, beginningAt(built, progress));
+/** The knitting as the knitter counts it where the knitting has got to: see View and viewFor. */
+export const viewAt = (built: SweaterStitches, layout: ChartLayout, soFar: SoFar): View =>
+  viewFor(built, () => layout, beginningAt(built, soFar));
 
 /**
  * The knitting as the knitter counts it with the beginning of the round

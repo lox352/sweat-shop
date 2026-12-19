@@ -12,12 +12,13 @@ import {
   deleteProject,
 } from "../../projects/projects";
 import { countedAt, yokeRounds } from "../../reading/counted";
-import { useKnitting } from "../useSweater";
+import { useKnitting, usePlaces } from "../useSweater";
 import KnittingBoundary from "./KnittingBoundary";
 import type { SweaterStitches } from "../../pattern/knitted";
 import type { Design } from "../../pattern/design";
 import { editionOf } from "../../library/editions";
 import { positionOf, totals } from "../../reading/progress";
+import type { SoFar } from "../../reading/places";
 import { colourwayLabel, paletteOf, trimmed } from "../../reading/palette";
 import PageLayout from "./ui/PageLayout";
 import Button from "./ui/Button";
@@ -32,13 +33,13 @@ import { updateSettings, useSettings } from "../../projects/settings";
 import "./Home.css";
 
 /** How far through a project is, and what it is called. */
-const describe = (project: Project, sweater: Design, built: SweaterStitches) => {
+const describe = (project: Project, sweater: Design, built: SweaterStitches, soFar: SoFar) => {
   const size = sweater.sizes.find((s) => s.id === project.sizeId) ?? sweater.sizes[0];
   const { stitches } = built;
-  // Counted as the project's own pages count it, from the beginning of the round in force.
-  const { index } = countedAt(sweater, built, project.progress);
-  const counts = totals(index, project.progress);
-  const position = positionOf(stitches, project.progress, index);
+  // Counted as the project's own pages count it, from the beginning of the round in force, each piece where it is.
+  const { index } = countedAt(sweater, built, soFar);
+  const counts = totals(index, soFar);
+  const position = positionOf(stitches, soFar.progress, index);
   const colourway = trimmed(sweater.colourways.find((c) => c.id === project.colourwayId) ?? sweater.colourways[0], project.trim);
   return { sweater, counts, position, colourway, size, stitches };
 };
@@ -63,8 +64,9 @@ const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, 
   const built = useKnitting(design, sizeId, editionOf(project), project.bottomUp);
   // Pictured as it is worn: knitted from the bottom up, as the same sweater from the top down that it was turned over from, whose first piece is the yoke.
   const pictured = useKnitting(design, sizeId, built.twins?.from ?? editionOf(project), project.bottomUp && !built.twins?.from);
-  const described = describe(project, design, built);
-  const time = useKnittingTime(project.id, described.stitches, project.progress);
+  const { soFar } = usePlaces(built, project);
+  const described = describe(project, design, built, soFar);
+  const time = useKnittingTime(project.id, described.stitches, soFar);
   const { sweater, counts, position, colourway, size } = described;
   const id = bareIdFor(project.id);
   const palette = paletteOf(colourway, project.shades);

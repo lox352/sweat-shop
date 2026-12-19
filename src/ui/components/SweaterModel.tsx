@@ -3,6 +3,7 @@ import type { Design } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { Palette } from "../../reading/palette";
 import { twinWorked } from "../../reading/twins";
+import { type SoFar, upTo } from "../../reading/places";
 import { sweaterById } from "../../library/catalogue";
 import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
@@ -23,8 +24,8 @@ export interface SweaterModelProps {
   sweaterId: string;
   sizeId: string;
   palette: Palette;
-  /** Id of the last stitch worked; earlier stitches are shown in their wool. */
-  progress: number;
+  /** What is worked, shown in its wool: see reading/places. */
+  soFar: SoFar;
   /** The edition of the knitting to show, for a project that knits one its size has moved on from: see library/editions. */
   edition?: string;
   /** Knitted from the bottom up: see projects' Project.bottomUp. */
@@ -37,14 +38,14 @@ export interface SweaterModelProps {
 const Drawn: React.FC<{
   knitting: SweaterStitches | undefined;
   palette: Palette;
-  progress: number;
-  /** Which of its stitches are worked, where that is not every one to `progress`: see SweaterStage. */
+  soFar: SoFar;
+  /** Which of its stitches are worked, where that is not what `soFar` says of them: see SweaterStage. */
   worked?: Float32Array;
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   fill?: boolean;
   shape: Shape;
-}> = ({ knitting, palette, progress, worked, turned, fill, shape: { settled, waiting, settling, unsettled } }) => {
+}> = ({ knitting, palette, soFar, worked, turned, fill, shape: { settled, waiting, settling, unsettled } }) => {
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -62,7 +63,7 @@ const Drawn: React.FC<{
               <SweaterStage
                 knitting={knitting}
                 palette={palette}
-                progress={progress}
+                soFar={soFar}
                 worked={worked}
                 reducedMotion={reducedMotion}
                 settled={settled}
@@ -132,7 +133,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   edition,
   bottomUp,
   palette,
-  progress,
+  soFar,
   fill,
 }) => {
   const sweater = sweaterById(sweaterId)!;
@@ -142,8 +143,8 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const twin = useTwin(sweater, sizeId, from);
   const drawn = from ? twin : knitting;
   const shape = useShape(sweaterId, sizeId, from ?? edition, drawn);
-  const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, progress) : undefined), [knitting, twin, from, progress]);
-  return <Drawn knitting={drawn} palette={palette} progress={progress} worked={worked} turned={!!from} fill={fill} shape={shape} />;
+  const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, soFar) : undefined), [knitting, twin, from, soFar]);
+  return <Drawn knitting={drawn} palette={palette} soFar={soFar} worked={worked} turned={!!from} fill={fill} shape={shape} />;
 };
 
 /**
@@ -163,7 +164,8 @@ export const OwnModel: React.FC<{
   fill?: boolean;
 }> = ({ knitting, settled, palette, progress, turned, fill }) => {
   const shape: Shape = useMemo(() => (settled ? { settled, waiting: false } : { waiting: false, unsettled: true }), [settled]);
-  return <Drawn knitting={knitting} palette={palette} progress={progress} turned={turned} fill={fill} shape={shape} />;
+  const soFar = useMemo(() => upTo(progress), [progress]);
+  return <Drawn knitting={knitting} palette={palette} soFar={soFar} turned={turned} fill={fill} shape={shape} />;
 };
 
 export default SweaterModel;

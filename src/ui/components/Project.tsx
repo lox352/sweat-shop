@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { sweaterById } from "../../library/catalogue";
 import type { Placement, SlotId, Tension } from "../../pattern/design";
-import { useSweater } from "../useSweater";
+import { useKnitted, useKnitting, usePlaces } from "../useSweater";
 import { useColourway } from "../useColourway";
 import { viewChart } from "../../reading/counted";
 import { currentEdition, editionOf, isSuperseded, errataOf } from "../../library/editions";
@@ -19,6 +19,7 @@ import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import type { ChartView } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
+import { type Change, type Saved, changesBetween, movedTo, placesOf, sameSaved, savedOf, upTo } from "../../reading/places";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { faceAfter, holdsIn, needleChangesIn, turnsIn } from "../chart/chart-marks";
 import { metresFor } from "../../reading/yardage";
@@ -41,6 +42,7 @@ import {
   madeOf,
   madeWith,
   withMade,
+  placedAt,
   storageKeyFor,
 } from "../../projects/projects";
 import { addressOf, linkOf, linkParam, readLink } from "../../projects/link";
@@ -55,7 +57,7 @@ import SweaterModel from "./SweaterModel";
 import Chart from "../chart/Chart";
 import KnittingPanel from "./KnittingPanel";
 import { KeySheet } from "./KnitKey";
-import { recordProgress } from "../../projects/timing/log";
+import { recordProgress, recordSwitch } from "../../projects/timing/log";
 import { useKnittingTime, useTimeDetail, useTimeRecording } from "../useKnittingTime";
 import { TimeFigures } from "./KnittingTime";
 import { formatDate } from "../../projects/timing/format";
@@ -193,8 +195,8 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   const [project, setProject] = useState<SavedProject | undefined>(() =>
     projectId ? readProject(projectId) : undefined,
   );
-  /** Where progress was before each change, most recent last. */
-  const [history, setHistory] = useState<number[]>([]);
+  /** Where the knitting was before each change, most recent last: progress, and each piece's place where they are kept. */
+  const [history, setHistory] = useState<Saved[]>([]);
   const currentProject = useRef(project);
   const adopt = useCallback((next: SavedProject | undefined) => {
     currentProject.current = next;
@@ -321,33 +323,25 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
     };
   }, [projectId, adopt]);
 
-  /** Move progress, and write the change into the knitting-time log if it was saved. */
-  const moveTo = useCallback((next: number, undo = false) => {
+  /**
+   * Move the knitting to new places - progress, and each piece's place where
+   * they are kept (see reading/places) - and write the changes of progress
+   * that make the move into the knitting-time log, if it was saved. Kept to
+   * undo, but for an undo, which takes the last kept off.
+   */
+  const move = useCallback((next: Saved, changes: Change[], undo = false) => {
     const current = currentProject.current;
-    if (!current || next === current.progress) return false;
-    change(project => ({ ...project, progress: next }));
+    if (undo) setHistory((past) => past.slice(0, -1));
+    if (!current || sameSaved(current, next)) return;
+    change((project) => placedAt(project, next));
     const saved = currentProject.current;
-    if (saved?.progress !== next) return false;
-    recordProgress(saved.id, current.progress, next, undo);
-    return true;
+    if (!saved || !sameSaved(saved, next)) return;
+    for (const { from, to, between } of changes) {
+      if (between) recordSwitch(saved.id, to);
+      else recordProgress(saved.id, from, to, undo);
+    }
+    if (!undo) setHistory((past) => [...past.slice(-(undoLimit - 1)), { progress: current.progress, ...(current.pieces ? { pieces: current.pieces } : {}) }]);
   }, [change]);
-
-  const setProgress = useCallback(
-    (next: number) => {
-      const from = currentProject.current?.progress;
-      if (from !== undefined && moveTo(Math.max(next, 0))) {
-        setHistory((past) => [...past.slice(-(undoLimit - 1)), from]);
-      }
-    },
-    [moveTo],
-  );
-
-  const undo = useCallback(() => {
-    const previous = history.at(-1);
-    if (previous === undefined) return;
-    moveTo(previous, true);
-    setHistory((past) => past.slice(0, -1));
-  }, [history, moveTo]);
 
   const setColourway = useCallback((colourwayId: string) => {
     // Starting again from one of the design's: every yarn becomes its own.
@@ -457,9 +451,8 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
         else next.delete(knittingParam);
         setParams(next, { replace: true });
       }}
-      setProgress={setProgress}
-      undo={undo}
-      canUndo={history.length > 0}
+      move={move}
+      previous={history.at(-1)}
       setColourway={setColourway}
       setTrim={setTrim}
       setShade={setShade}
@@ -481,9 +474,10 @@ const ProjectView: React.FC<{
   project: SavedProject;
   knitting: boolean;
   setKnitting: (on: boolean) => void;
-  setProgress: (next: number) => void;
-  undo: () => void;
-  canUndo: boolean;
+  /** Move the knitting to new places, with the changes of progress that make the move: see Project's move. */
+  move: (next: Saved, changes: Change[], undo?: boolean) => void;
+  /** Where the knitting was before the last change still to undo, if there is one. */
+  previous?: Saved;
   setColourway: (id: string) => void;
   setTrim: (trim: string | undefined) => void;
   setShade: (slots: SlotId[], chosen: Chosen | undefined) => void;
@@ -501,9 +495,8 @@ const ProjectView: React.FC<{
   project,
   knitting,
   setKnitting,
-  setProgress,
-  undo,
-  canUndo,
+  move,
+  previous,
   setColourway,
   setTrim,
   setShade,
@@ -518,9 +511,26 @@ const ProjectView: React.FC<{
 }) => {
   const sweater = sweaterById(sweaterId)!;
   const size = sweater.sizes.find((s) => s.id === project.sizeId) ?? sweater.sizes[0];
-  // The rounds as the knitter counts them where the knitting has got to: see reading/view.
+  // The rounds as the knitter counts them where the knitting has got to, each piece where it is: see reading/view and reading/places.
   const edition = editionOf(project);
-  const built = useSweater(sweater, size.id, project.progress, edition, project.bottomUp);
+  const knitted = useKnitting(sweater, size.id, edition, project.bottomUp);
+  const { places, soFar } = usePlaces(knitted, project);
+  const built = useKnitted(sweater, knitted, soFar);
+  // The piece in hand worked to `next`, either way, as far as it can be: see places' movedTo.
+  const setProgress = useCallback(
+    (next: number) => {
+      const to = movedTo(built, places, next);
+      if (to !== places) move(savedOf(built, to), changesBetween(built, places, to));
+    },
+    [built, places, move],
+  );
+  // Back to where the knitting was before the last change: each piece where it was, and the one in hand.
+  const undo = useCallback(() => {
+    if (!previous) return;
+    const to = placesOf(built, previous);
+    move(savedOf(built, to), changesBetween(built, places, to), true);
+  }, [built, places, previous, move]);
+  const canUndo = previous !== undefined;
   const { stitches, rounds, index, yoke, holdRegions, view: counted, views, following } = built;
   // A sweater knitted from the bottom up says its holds in words of its own: see stepsUp.
   const stepNote = useMemo(() => (built.bottomUp ? stepsUp(sweater.pieces, built.holds) : undefined), [built.bottomUp, built.holds, sweater.pieces]);
@@ -620,10 +630,12 @@ const ProjectView: React.FC<{
     [size, fitted, stitches, rounds],
   );
 
-  const counts = totals(index, project.progress);
+  const counts = totals(index, soFar);
+  // Every stitch worked: the jumper drawn whole in its wool.
+  const whole = useMemo(() => upTo(stitches[stitches.length - 1]?.id ?? 0), [stitches]);
   const position = positionOf(stitches, project.progress, index);
   // Not while knitting, where it isn't shown: see useKnittingTime.
-  const time = useKnittingTime(view === "chart" && knitting ? undefined : project.id, stitches, project.progress);
+  const time = useKnittingTime(view === "chart" && knitting ? undefined : project.id, stitches, soFar);
 
   // Every view of the chart names each round as the knitting panel does.
   const names = useMemo(() => roundNames(index), [index]);
@@ -701,7 +713,7 @@ const ProjectView: React.FC<{
     () => stitches.filter((stitch) => stitch.type === "turn").map((stitch) => stitch.id),
     [stitches],
   );
-  const face = faceAfter(turnIds, project.progress);
+  const face = faceAfter(turnIds, soFar);
   /*
    * And its chart made, as the chart will ask for it there: see sceneFor. So
    * too, from the jumper's page, the chart of the view the knitting is in,
@@ -742,7 +754,7 @@ const ProjectView: React.FC<{
             layout={chart.layout}
             markers={chart.markers}
             palette={palette}
-            progress={project.progress}
+            soFar={soFar}
             // Looking back: the edge of the knitting near the top, what is done below it.
             follow
             followAt={0.85}
@@ -784,7 +796,7 @@ const ProjectView: React.FC<{
             layout={chart.layout}
             markers={chart.markers}
             palette={palette}
-            progress={project.progress}
+            soFar={soFar}
             follow={knitting}
             onJump={knitting ? setProgress : undefined}
             // From the bottom up, a view looked over before the knitting gets to it opens where it begins, not at the pieces below it.
@@ -804,7 +816,7 @@ const ProjectView: React.FC<{
             stitches={stitches}
             index={index}
             palette={palette}
-            progress={project.progress}
+            soFar={soFar}
             setProgress={setProgress}
             onStop={() => setKnitting(false)}
             canUndo={canUndo}
@@ -875,7 +887,7 @@ const ProjectView: React.FC<{
               layout={counted.layout}
               markers={counted.markers}
               palette={palette}
-              progress={project.progress}
+              soFar={soFar}
               follow
               stitchNotes={sweater.stitchNotes}
               pieces={sweater.pieces}
@@ -1048,7 +1060,7 @@ const ProjectView: React.FC<{
             bottomUp={project.bottomUp}
             palette={onStage}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.
-            progress={shownTab === "wool" ? (stitches[stitches.length - 1]?.id ?? 0) : project.progress}
+            soFar={shownTab === "wool" ? whole : soFar}
             fill
           />
         }

@@ -4,6 +4,7 @@ import { tear } from "./breaks";
 import { type Palette, inkOn, yarnFor } from "../../reading/palette";
 import type { MarkerLine, MarkerRow } from "../../reading/view";
 import { rowName } from "../../reading/layout";
+import { type SoFar, isWorked } from "../../reading/places";
 
 /**
  * The chart painted a piece at a time, onto a canvas.
@@ -123,7 +124,8 @@ export interface PaintState {
   palette: Palette;
   /** For high contrast: each yarn's number, written in every cell. */
   yarnLabels?: Record<string, string>;
-  progress: number;
+  /** What is worked: veiled, as done with. */
+  soFar: SoFar;
   /** Rows, first and last, worked with the other side towards you: hatched. */
   hatch: [number, number][];
   /** The regions on hold, each a set of stitch ids: washed over and crosshatched. */
@@ -279,37 +281,40 @@ const clearOfEachOther = (
 
 /**
  * Which of its three tenses a marker line is drawn in along the `k`th row of
- * its route, at `progress`: see the markers below. Along most rows it is the
- * marker reached in that row, now while it is the next to be reached. A
- * marker at the start of the round stands beside each row's first stitch,
- * where it was passed in beginning that row's round: now while that round is
- * worked, been once the next is begun, or at the end, once it comes `off`.
+ * its route, as far as the knitting has got: see the markers below. Along
+ * most rows it is the marker reached in that row, now while it is the next
+ * to be reached. A marker at the start of the round stands beside each row's
+ * first stitch, where it was passed in beginning that row's round: now while
+ * that round is worked, been once the next is begun, or at the end, once it
+ * comes `off`.
  */
-const markerTense = (line: Pick<MarkerLine, "route" | "atStart" | "off" | "ends">, k: number, progress: number): "been" | "now" | "ahead" => {
+const markerTense = (line: Pick<MarkerLine, "route" | "atStart" | "off" | "ends">, k: number, soFar: SoFar): "been" | "now" | "ahead" => {
   const { route } = line;
   const at = route[k];
+  const worked = (id: number) => isWorked(soFar, id);
   if (line.atStart) {
-    if (progress < at.passed) return "ahead";
+    if (!worked(at.passed)) return "ahead";
     const next = route[k + 1];
     // Behind you once the next round is begun: said outright where the rows that follow are not the rounds that do (see view's farEdge).
     // The last round it is in behind you once it comes off: by a step, or with its piece, put down.
     const off = line.off ?? line.ends;
-    const done = at.upTo !== undefined ? progress >= at.upTo : next ? progress >= next.passed : off !== undefined && progress >= off;
+    const done = at.upTo !== undefined ? worked(at.upTo) : next ? worked(next.passed) : off !== undefined && worked(off);
     return done ? "been" : "now";
   }
-  if (progress >= at.passed) return "been";
-  const reached = k > 0 ? progress >= route[k - 1].passed : progress >= at.start - 1;
+  if (worked(at.passed)) return "been";
+  // Its row's first stitch worked, or the next to be.
+  const reached = k > 0 ? worked(route[k - 1].passed) : worked(at.start) || soFar.progress + 1 === at.start;
   return reached ? "now" : "ahead";
 };
 
 /**
- * The rows whose marker lines are drawn differently at progress `from` and
- * at `to`: a line's tense along a row turns on stitches worked in the row
+ * The rows whose marker lines are drawn differently as far as `from` and `to`
+ * have got: a line's tense along a row turns on stitches worked in the row
  * below it, and its bars on the steps placing and taking it off, so working
  * stitches changes more rows than the stitches' own. With the rows either
  * side, for what is drawn along a row's edge.
  */
-export const markerRowsChanging = (scene: ChartScene, from: number, to: number): number[] => {
+export const markerRowsChanging = (scene: ChartScene, from: SoFar, to: SoFar): number[] => {
   const rows: number[] = [];
   const both = (row: number) => rows.push(row - 1, row, row + 1);
   for (const line of scene.markers) {
@@ -321,9 +326,9 @@ export const markerRowsChanging = (scene: ChartScene, from: number, to: number):
     });
     const [first, last] = [route[0], route[route.length - 1]];
     if (!first || !last) continue;
-    if (from >= line.placed !== to >= line.placed) both(first.row);
+    if (isWorked(from, line.placed) !== isWorked(to, line.placed)) both(first.row);
     const off = line.off ?? line.ends ?? last.passed;
-    if (from >= off !== to >= off) both(last.row);
+    if (isWorked(from, off) !== isWorked(to, off)) both(last.row);
   }
   return rows;
 };
@@ -626,9 +631,9 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     }
     return out;
   };
-  const veil = regionOf((id) => id <= state.progress);
+  const veil = regionOf((id) => isWorked(state.soFar, id));
   // A turned stitch worked: its part in the row above with it.
-  for (const one of doubles) if (one.id <= state.progress) veil.push(one.x, one.y, one.w, one.split - one.y);
+  for (const one of doubles) if (isWorked(state.soFar, one.id)) veil.push(one.x, one.y, one.w, one.split - one.y);
   if (veil.length > 0) {
     ctx.globalAlpha = 0.62;
     fillRects(veil, colours.paper);
@@ -903,7 +908,7 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     for (const line of lines) {
       const { route } = line;
       route.forEach((at, k) => {
-        const tense = markerTense(line, k, state.progress);
+        const tense = markerTense(line, k, state.soFar);
         const into = tense === "been" ? been : tense === "now" ? now : ahead;
         const x = snap(left[at.after]);
         if (k > 0 && route[k - 1].after !== at.after) {
@@ -913,8 +918,8 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
         into.push(x, top(at.row) + height[at.row], x, top(at.row));
       });
       const [first, last] = [route[0], route[route.length - 1]];
-      bars.push({ x: snap(left[first.after]), y: top(first.row) + height[first.row], done: state.progress >= line.placed });
-      bars.push({ x: snap(left[last.after]), y: top(last.row), done: state.progress >= (line.off ?? line.ends ?? last.passed) });
+      bars.push({ x: snap(left[first.after]), y: top(first.row) + height[first.row], done: isWorked(state.soFar, line.placed) });
+      bars.push({ x: snap(left[last.after]), y: top(last.row), done: isWorked(state.soFar, line.off ?? line.ends ?? last.passed) });
     }
     const reach = cell * 0.35;
     const segments = (list: number[]) => () => {

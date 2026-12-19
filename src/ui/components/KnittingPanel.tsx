@@ -20,13 +20,16 @@ import { KeyEntry, keyEntryAt, keyRank } from "../../reading/stitch-key";
 import { HowTo, NeedlesSwatch, Swatch as StitchSwatch } from "../chart/ChartHelp";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
 import { pieceName } from "../../reading/holds";
+import type { SoFar } from "../../reading/places";
 import "./KnittingPanel.css";
 
 interface KnittingPanelProps {
   stitches: Stitch[];
   index: RoundIndex;
   palette: Palette;
-  progress: number;
+  /** What is worked, and the piece in hand, whose next stitch the knitting is at: see reading/places. */
+  soFar: SoFar;
+  /** Work the piece in hand to here, either way: see places' movedTo. */
   setProgress: (progress: number) => void;
   onStop: () => void;
   canUndo: boolean;
@@ -366,7 +369,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   stitches,
   index,
   palette,
-  progress,
+  soFar,
   setProgress,
   onStop,
   canUndo,
@@ -376,6 +379,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   makeOnesAtMarkers,
   stepNote,
 }) => {
+  const { progress } = soFar;
   const position = positionOf(stitches, progress, index);
   const run = currentRun(stitches, progress, index);
   // A double stitch a turn made, worked in the run in hand: the panel says which, and how. See spans.
@@ -396,7 +400,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   );
   const current = run ? keyEntryAt(stitches, run.startId, notes)?.id : undefined;
   const ahead = upcomingRuns(stitches, run?.endId ?? progress, index, 2);
-  const counts = totals(index, progress);
+  const counts = totals(index, soFar);
 
   const step = useCallback(
     (delta: number) => {

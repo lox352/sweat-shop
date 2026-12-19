@@ -7,6 +7,7 @@ import { LiveColumns, mapOf, placeFrom } from "./column-window";
 import { holdsIn, joinIn, needleChangesIn, turnsIn } from "./chart-marks";
 import { raglanLine, testBandedSweater, testSweater, testSweaterWithMarkers } from "../../compiler/engine/test-sweater";
 import { viewAt } from "../../reading/view";
+import { upTo as through } from "../../reading/places";
 import type { Palette } from "../../reading/palette";
 import { isFabric } from "../../pattern/Stitch";
 
@@ -85,7 +86,7 @@ const stateFor = (layout: { columns: number; rows: number }, extra: Partial<Pain
   ...laidOutPlaces(layout.columns, cell),
   ...laidOutRows(layout.rows, cell),
   palette,
-  progress: 0,
+  soFar: through(0),
   hatch: [],
   onHold: [],
   colours: defaultColours,
@@ -105,13 +106,24 @@ describe("the chart painted a piece at a time", () => {
     const halfway = yoke[1][11];
     const veiled = (progress: number) => {
       const paint = recorder();
-      paintRegion(paint.ctx, whole, scene, stateFor(layout, { progress }));
+      paintRegion(paint.ctx, whole, scene, stateFor(layout, { soFar: through(progress) }));
       return paint.rects.filter((one) => one.fill === defaultColours.paper && one.alpha === 0.62);
     };
     expect(veiled(0)).toHaveLength(0);
     expect(veiled(halfway)).toHaveLength(24 + 12);
     // And the round that fills the gaps in, side by side, is one.
     expect(veiled(yoke[3].at(-1)!)).toHaveLength(24 * 3 + 1);
+  });
+
+  it("veils each piece as far as it has got, knitted in any order: what is worked, and nothing between", () => {
+    const [, , third, fourth, fifth] = yoke;
+    const runs = [[0, third.at(-1)!], [fifth[0], fifth.at(-1)!]] as const;
+    const state = stateFor(layout, { soFar: { progress: fifth.at(-1)!, from: fifth[0], to: Infinity, runs, key: "pieces" } });
+    const paint = recorder();
+    paintRegion(paint.ctx, whole, scene, state);
+    const veiled = new Set(paint.rects.filter((one) => one.fill === defaultColours.paper && one.alpha === 0.62).map((one) => one.y));
+    const topOf = (round: number[]) => state.top[layout.cells.get(round[0])!.row];
+    expect([third, fourth, fifth].map((round) => veiled.has(topOf(round)))).toEqual([true, false, true]);
   });
 
   it("fills a run of one yarn along a row as one rectangle, and every stitch somewhere", () => {
@@ -344,11 +356,11 @@ describe("the stitch markers on the chart", () => {
   const { stitches, knitting } = built;
   const seam = layOutSweater(stitches, knitting.rounds, knitting.roundKinds, knitting.roundPieces);
   // Once the new beginning is placed, the chart turned to it, the raglan line with it.
-  const view = viewAt(built, seam, stitches.length);
+  const view = viewAt(built, seam, through(stitches.length));
   const line = view.markers.find((one) => one.marker === raglanLine)!;
   const scene = sceneOf(view.layout, stitches, view.rounds, { markers: view.markers });
   const paintAt = (progress: number) => {
-    const state = stateFor(view.layout, { progress });
+    const state = stateFor(view.layout, { soFar: through(progress) });
     const paint = recorder();
     paintRegion(paint.ctx, { x: 0, y: 0, width: view.layout.columns * cell + 40, height: view.layout.rows * cell }, scene, state);
     const x = state.left[line.after];
@@ -390,7 +402,7 @@ describe("the stitch markers on the chart", () => {
     const atStart = sceneOf(view.layout, stitches, view.rounds, { markers: [start] });
     const [first, second, third] = start.route;
     const paintStartAt = (progress: number) => {
-      const state = stateFor(view.layout, { progress });
+      const state = stateFor(view.layout, { soFar: through(progress) });
       const paint = recorder();
       paintRegion(paint.ctx, { x: 0, y: 0, width: view.layout.columns * cell + 40, height: view.layout.rows * cell }, atStart, state);
       const x = state.left[start.after];
@@ -405,7 +417,7 @@ describe("the stitch markers on the chart", () => {
     expect(drawn(defaultColours.ink, 2)).toContainEqual(rowOf(first.row));
     expect(drawn(defaultColours.marker, 2)).toContainEqual(rowOf(third.row));
     // Beginning the next round turns the row it is beside heavy instead.
-    const changing = markerRowsChanging(atStart, third.passed - 1, third.passed);
+    const changing = markerRowsChanging(atStart, through(third.passed - 1), through(third.passed));
     expect(changing).toContain(second.row);
     expect(changing).toContain(third.row);
     expect(paintStartAt(third.passed).drawn(defaultColours.marker, 3)).toEqual([rowOf(third.row)]);
@@ -418,7 +430,7 @@ describe("the stitch markers on the chart", () => {
     const edge = { ...line, atStart: true, edge: true, route: line.route.map((at, k) => (k === 1 ? { ...at, upTo } : at)) };
     const atEdge = sceneOf(view.layout, stitches, view.rounds, { markers: [edge] });
     const paintEdgeAt = (progress: number) => {
-      const state = stateFor(view.layout, { progress });
+      const state = stateFor(view.layout, { soFar: through(progress) });
       const paint = recorder();
       paintRegion(paint.ctx, { x: 0, y: 0, width: view.layout.columns * cell + 40, height: view.layout.rows * cell }, atEdge, state);
       const x = state.left[edge.after];
@@ -436,14 +448,14 @@ describe("the stitch markers on the chart", () => {
     const reached = paintEdgeAt(upTo);
     expect(reached.drawn(defaultColours.ink, 2)).toContainEqual(reached.rowOf(second.row));
     expect(reached.drawn(defaultColours.marker, 3)).toEqual([]);
-    expect(markerRowsChanging(atEdge, upTo - 1, upTo)).toContain(second.row);
+    expect(markerRowsChanging(atEdge, through(upTo - 1), through(upTo))).toContain(second.row);
   });
 
   it("says which rows working stitches changes the line in, beyond the stitches' own: the row it is reached in next", () => {
     const placedRow = line.route[0];
     const next = line.route[1];
     // Passing the marker in its first row turns the next row's stretch of line heavy, though no stitch there was worked.
-    const changing = markerRowsChanging(scene, placedRow.passed - 1, placedRow.passed);
+    const changing = markerRowsChanging(scene, through(placedRow.passed - 1), through(placedRow.passed));
     expect(changing).toContain(next.row);
     expect(changing).toContain(placedRow.row);
     // Painted at either, the next row's stretch is drawn differently.
@@ -451,7 +463,7 @@ describe("the stitch markers on the chart", () => {
     expect(before.drawn(defaultColours.marker, 3)).not.toContainEqual(before.rowOf(next.row));
     expect(after.drawn(defaultColours.marker, 3)).toContainEqual(after.rowOf(next.row));
     // Working on where nothing about it changes, nothing does.
-    expect(markerRowsChanging(scene, next.passed + 1, next.passed + 1)).toEqual([]);
+    expect(markerRowsChanging(scene, through(next.passed + 1), through(next.passed + 1))).toEqual([]);
   });
 });
 

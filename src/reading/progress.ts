@@ -4,6 +4,7 @@ import type { Piece } from "../pattern/design";
 import type { RoundKind } from "../pattern/rounds";
 import { chartRows } from "./layout";
 import { holdFrom } from "./spans";
+import { type SoFar, workedRuns } from "./places";
 
 /**
  * Where you are in a sweater, and what to work next.
@@ -501,12 +502,14 @@ export const roundParts = (stitches: Stitch[], ids: number[], index: RoundIndex)
 /** Stitches that are worked: not the phantom, and not the steps. */
 export const workable = (stitches: Stitch[]): Stitch[] => stitches.filter(isFabric);
 
+/** How many stitches are worked, of how many, and how many there are to go. */
 export const totals = (
   index: RoundIndex,
-  progress: number,
+  soFar: SoFar,
 ): { worked: number; total: number; remaining: number; percent: number } => {
   const total = index.worked.length;
-  const done = countUpTo(index.worked, Math.max(progress, 0));
+  let done = 0;
+  for (const [first, last] of workedRuns(soFar)) done += countUpTo(index.worked, last) - countUpTo(index.worked, first - 1);
   return {
     worked: done,
     total,

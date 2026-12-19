@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { Stitch } from "../../pattern/Stitch";
 import { ChartLayout } from "../../reading/layout";
 import { progressBefore } from "../../reading/jump";
+import type { SoFar } from "../../reading/places";
 import Button from "../components/ui/Button";
 import { KeyEntry } from "../../reading/stitch-key";
 import { HatchSwatch, OnHoldSwatch, Swatch, hatchSaying } from "./ChartHelp";
@@ -30,7 +31,8 @@ const StitchPicker: React.FC<{
   rounds: number[][];
   layout: ChartLayout;
   cell: number;
-  progress: number;
+  /** What is worked, and the piece in hand: see reading/places. */
+  soFar: SoFar;
   /** Absent when you are not knitting: then it only says what the stitch is. */
   onJump?: (progress: number) => void;
   onClose: () => void;
@@ -62,7 +64,7 @@ const StitchPicker: React.FC<{
   along: number;
   /** The part of the chart on screen, as the stitch is picked, in what the stitch is placed on: as far down as can be seen of it. */
   box?: () => { left: number; right: number; top: number; bottom: number } | undefined;
-}> = ({ id, stitches, rounds, layout, cell, progress, onJump, onClose, entry, yarn, labels, names, otherFace, onHold, note, place, chartWidth, along, box }) => {
+}> = ({ id, stitches, rounds, layout, cell, soFar, onJump, onClose, entry, yarn, labels, names, otherFace, onHold, note, place, chartWidth, along, box }) => {
   /*
    * A stitch picked near the edge of the screen has its bubble moved in, to
    * be whole on screen: by so much, found once as it is picked and kept, so
@@ -142,7 +144,10 @@ const StitchPicker: React.FC<{
   // Above the stitch, unless that would run off the top of the chart, or of what is on screen of it.
   const below = moved.current.measured ? moved.current.below : y < 96 || moved.current.below;
   const tallest = moved.current.tallest;
+  const { progress } = soFar;
   const here = target === progress;
+  // Only in the piece in hand, where the pieces are knitted in any order: another piece's stitch is in its own place, not this one's.
+  const inHand = !soFar.runs || (target >= soFar.from - 1 && target <= soFar.to);
 
   return (
     <>
@@ -231,7 +236,7 @@ const StitchPicker: React.FC<{
           </div>
         )}
         {note}
-        {!onJump ? null : here ? (
+        {!onJump || !inHand ? null : here ? (
           <p className="stitch-picker-note">This is the next stitch to work.</p>
         ) : (
           <Button

@@ -4,6 +4,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import App from "../App";
 import { bareIdFor, getStorageNotice, readProject, renameProject, startProject } from "../../projects/projects";
 import { actionsOf, readLog, writeLog } from "../../projects/timing/log";
+import { sweaterById } from "../../library/catalogue";
+import { sweaterStitches } from "../../library/knitting";
+import { countedAt } from "../../reading/counted";
+import { upTo } from "../../reading/places";
+import { segmentsOf } from "../../reading/segments";
 
 vi.mock("./SweaterModel", () => ({ default: () => null }));
 vi.mock("../chart/Chart", () => ({ default: () => null }));
@@ -158,5 +163,90 @@ it("keeps its link in its address, and never writes it over an address changed f
     });
     expect(window.location.hash).not.toBe(putAway);
     expect(window.location.hash).toMatch(/\/chart\?knitting=1&jumper=[\w-]+$/);
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("knits each piece in its own place, where they are knitted in any order, and undoes back to where each was", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body, sleeve, other] = segmentsOf(knitting).segments;
+  // Deep in the body, put down for the first sleeve, not yet begun: its held stitches to take up next.
+  const bodyAt = body.last - 400;
+  const pieces = [bodyAt, sleeve.first - 1, other.first - 1];
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: sleeve.first - 1, pieces }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+    expect(button, label).toBeDefined();
+    await act(async () => button!.click());
+  };
+  const kept = () => {
+    const now = readProject(project.id)!;
+    return { progress: now.progress, pieces: now.pieces };
+  };
+  try {
+    await act(async () => root.render(<App />));
+    await click("On the needles: carry on");
+    expect(kept()).toEqual({ progress: sleeve.first, pieces: [bodyAt, sleeve.first, other.first - 1] });
+    await click("End of round");
+    const round = kept().progress;
+    expect(round).toBeGreaterThan(sleeve.first);
+    expect(round).toBeLessThan(sleeve.last);
+    // The body stays where it was put down.
+    expect(kept()).toEqual({ progress: round, pieces: [bodyAt, round, other.first - 1] });
+    await click("Undo");
+    await click("Undo");
+    expect(kept()).toEqual({ progress: sleeve.first - 1, pieces });
+    // Knitting, untimed where the knitting went to the sleeve without it, and undone.
+    expect(actionsOf(readLog(project.id)).map(({ from, to, undo, untimed }) => [from, to, !!undo, !!untimed])).toEqual([
+      [0, sleeve.first - 1, false, true],
+      [sleeve.first - 1, sleeve.first, false, false],
+      [sleeve.first, round, false, false],
+      [round, sleeve.first, true, false],
+      [sleeve.first, sleeve.first - 1, true, false],
+    ]);
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("goes on from a piece finished out of the pattern's order to the first not finished, and back on undo", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body, sleeve, other] = segmentsOf(knitting).segments;
+  const { index } = countedAt(sweaterById("hamefarin")!, knitting, upTo(0));
+  // The first sleeve finished; the body in hand, at the start of its last round.
+  const lastRound = index.rounds[index.roundOf.get(body.last)! - 1];
+  const bodyAt = lastRound[0] - 1;
+  const pieces = [bodyAt, sleeve.last, other.first - 1];
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: bodyAt, pieces }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const click = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+    expect(button, label).toBeDefined();
+    await act(async () => button!.click());
+  };
+  const kept = () => {
+    const now = readProject(project.id)!;
+    return { progress: now.progress, pieces: now.pieces };
+  };
+  try {
+    await act(async () => root.render(<App />));
+    // The body's last round: the body finished, and on to the second sleeve - back in the pattern's order, kept as progress alone.
+    await click("End of round");
+    expect(kept()).toEqual({ progress: other.first - 1, pieces: undefined });
+    expect([...host.querySelectorAll("button")].some(b => b.textContent?.trim() === "On the needles: carry on")).toBe(true);
+    await click("Undo");
+    expect(kept()).toEqual({ progress: bodyAt, pieces });
+    expect(actionsOf(readLog(project.id)).slice(1).map(({ from, to, undo, untimed }) => [from, to, !!undo, !!untimed])).toEqual([
+      [bodyAt, body.last, false, false],
+      [body.last, other.first - 1, false, true],
+      [other.first - 1, body.last, false, true],
+      [body.last, bodyAt, true, false],
+    ]);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });

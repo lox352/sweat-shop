@@ -13,6 +13,7 @@ import { type ChartOverlay, defaultColours, leftMargin } from "./chart-painter";
 import { StitchLegend, TextRound } from "./ChartHelp";
 import { faceAfter, otherFaceRows } from "./chart-marks";
 import { type HoldRegion, knittedFromHeld, onHoldAt, pieceName } from "../../reading/holds";
+import type { SoFar } from "../../reading/places";
 import StitchPicker from "./StitchPicker";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { useSettings } from "../../projects/settings";
@@ -83,7 +84,8 @@ interface ChartProps {
   stitches: Stitch[];
   rounds: number[][];
   palette: Palette;
-  progress: number;
+  /** What is worked, and the piece in hand, whose next stitch the knitting is at. */
+  soFar: SoFar;
   /** Mark the next stitch and keep it in view. */
   follow?: boolean;
   /** What each round is, beside its name: "dividing round", "OXO, row 5". See progress.roundWhats. */
@@ -157,7 +159,7 @@ const Chart: React.FC<ChartProps> = ({
   stitches,
   rounds,
   palette,
-  progress,
+  soFar,
   follow = false,
   labels,
   stitchNotes,
@@ -176,6 +178,8 @@ const Chart: React.FC<ChartProps> = ({
   markers,
   startAt,
 }) => {
+  // The last stitch worked of the piece in hand: the knitting is at the one after it.
+  const { progress } = soFar;
   const [picked, setPicked] = useState<number>();
   const makeOneLean = stitchNotes?.m1?.lean;
   const closePicker = useCallback(() => setPicked(undefined), []);
@@ -275,7 +279,7 @@ const Chart: React.FC<ChartProps> = ({
     () => stitches.filter((stitch) => stitch.type === "turn").map((stitch) => stitch.id),
     [stitches],
   );
-  const face = faceAfter(turnIds, progress);
+  const face = faceAfter(turnIds, soFar);
   /*
    * Turned over with it - the line to the left of a column, to the left of
    * the column on its other side, row by row too - and every stitch drawn as
@@ -357,7 +361,7 @@ const Chart: React.FC<ChartProps> = ({
    * held each to the step that takes it up again. Kept the same object
    * between those steps, so the chart is not redrawn on every stitch.
    */
-  const heldNow = (holdRegions ? onHoldAt(holdRegions, progress) : []).map((region) => region.heldAt).join(",");
+  const heldNow = (holdRegions ? onHoldAt(holdRegions, soFar) : []).map((region) => region.heldAt).join(",");
   const onHold = useMemo(() => {
     const now = new Set(heldNow.split(",").filter(Boolean).map(Number));
     return (holdRegions ?? []).filter((region) => now.has(region.heldAt));
@@ -773,7 +777,7 @@ const Chart: React.FC<ChartProps> = ({
             cell={cellSize}
             palette={shownPalette}
             yarnLabels={contrast ? yarnLabels : undefined}
-            progress={progress}
+            soFar={soFar}
             hatch={hatch}
             onHold={onHoldSets}
             overlay={overlay}
@@ -832,7 +836,7 @@ const Chart: React.FC<ChartProps> = ({
                 rounds={rounds}
                 layout={layout}
                 cell={cellSize}
-                progress={progress}
+                soFar={soFar}
                 onJump={onJump}
                 onClose={closePicker}
               />

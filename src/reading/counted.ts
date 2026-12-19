@@ -3,6 +3,7 @@ import type { SweaterStitches } from "../pattern/knitted";
 import { type ChartLayout, layOutSweater, layOutUp } from "./layout";
 import { type RoundIndex, indexRounds } from "./progress";
 import { type MarkerLine, type View, beginningAt, viewFor } from "./view";
+import type { SoFar } from "./places";
 import { markersPassed } from "./marker-routes";
 import { type ChartView, layOutView, markersInView } from "./views";
 
@@ -36,15 +37,15 @@ export const seamLayout = (built: SweaterStitches): ChartLayout => {
 };
 
 /**
- * A sweater's rounds as the knitter counts them once `progress` stitches are
- * worked - cut at the beginning of the round in force, which a pattern may
- * move part way through - and what the knitting panel and the project's
- * pages read them by. See view. Kept once a design, size and beginning: a
- * pattern places very few.
+ * A sweater's rounds as the knitter counts them where the knitting has got
+ * to - cut at the beginning of the round in force, which a pattern may move
+ * part way through - and what the knitting panel and the project's pages
+ * read them by. See view. Kept once a design, size and beginning: a pattern
+ * places very few.
  */
 const counts = new WeakMap<SweaterStitches, Map<number | undefined, { view: View; index: RoundIndex }>>();
-export const countedAt = (pattern: Design, built: SweaterStitches, progress: number) => {
-  const beginning = beginningAt(built, progress);
+export const countedAt = (pattern: Design, built: SweaterStitches, soFar: SoFar) => {
+  const beginning = beginningAt(built, soFar);
   let kept = counts.get(built);
   if (!kept) counts.set(built, (kept = new Map()));
   let counted = kept.get(beginning);

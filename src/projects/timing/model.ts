@@ -21,6 +21,7 @@
 import { Stitch, isFabric, isStep, seen } from "../../pattern/Stitch";
 import { kinds } from "../../pattern/kinds";
 import { doneWith } from "../../reading/spans";
+import { type SoFar, unworkedRuns } from "../../reading/places";
 import type { Action } from "./log";
 
 export const operations = [
@@ -374,7 +375,7 @@ const spread = (fraction: number) => (fraction < 0.2 ? 0.15 : fraction < 0.4 ? 0
 /** Enough timed knitting to say anything about the rest. */
 const enough = { stitches: 300, seconds: 10 * 60 };
 
-export const summarise = (actions: Action[], stitches: Stitch[], progress: number): TimeSummary | undefined => {
+export const summarise = (actions: Action[], stitches: Stitch[], soFar: SoFar): TimeSummary | undefined => {
   if (actions.length === 0) return undefined;
   const prefix = prefixFor(stitches);
   const { observations: raw, otherMs } = observe(actions, prefix);
@@ -405,9 +406,12 @@ export const summarise = (actions: Action[], stitches: Stitch[], progress: numbe
   const days = new Set(sittings.map(({ start }) => new Date(start).toDateString())).size;
 
   const last = prefix.last;
+  // What is not worked yet, in every piece: knitted in any order, more than the one stretch to the end.
+  const unworked = unworkedRuns(soFar, last);
+  const remaining = unworked.reduce((sum, [first, end]) => sum + end - first + 1, 0);
   let left: TimeSummary["left"];
-  if (progress < last && timedStitches >= enough.stitches && timedMs >= enough.seconds * 1000) {
-    const fraction = progress / last;
+  if (remaining > 0 && timedStitches >= enough.stitches && timedMs >= enough.seconds * 1000) {
+    const fraction = (last - remaining) / last;
     /*
      * The flat rate only for the first few per cent, then the fitted costs.
      *
@@ -419,9 +423,10 @@ export const summarise = (actions: Action[], stitches: Stitch[], progress: numbe
      * does. The fitted costs know what is left is mostly plain, and by a few
      * per cent through there are thousands of taps to fit them from.
      */
-    const flat = (timedMs / 1000 / timedStitches) * (last - progress);
+    const flat = (timedMs / 1000 / timedStitches) * remaining;
     const perTap = timedStitches / Math.max(timedTaps, 1);
-    const fitted = predict(prefix, costs, progress, last, (last - progress) / Math.max(perTap, 1));
+    const fitted =
+      unworked.reduce((sum, [first, end]) => sum + predict(prefix, costs, first - 1, end, 0), 0) + (remaining / Math.max(perTap, 1)) * costs.tap;
     const w = Math.min(1, Math.max(0, (fraction - 0.03) / 0.07));
     const mid = (1 - w) * flat + w * fitted;
     const e = spread(fraction);

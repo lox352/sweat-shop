@@ -2,7 +2,25 @@ import { describe, expect, it } from "vitest";
 import { bottomUp } from "../compiler/engine/bottom-up";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
-import { type Places, inOrder, knittableTo, movedTo, placesOf, savedOf, switchedTo, undoableTo, workedBy } from "./places";
+import {
+  type Places,
+  changedBetween,
+  changesBetween,
+  inOrder,
+  isWorked,
+  knittableTo,
+  movedTo,
+  placesOf,
+  sameSaved,
+  savedOf,
+  soFarOf,
+  switchedTo,
+  undoableTo,
+  unworkedRuns,
+  upTo,
+  workedBy,
+  workedRuns,
+} from "./places";
 import { segmentsOf } from "./segments";
 
 const down = buildSweater(testSweater, "one");
@@ -23,6 +41,29 @@ describe("knitting in the pattern's order", () => {
         const worked = workedBy(knitting, places);
         for (let id = 0; id <= last; id++) if (worked(id) !== id <= progress) throw new Error(`stitch ${id} at progress ${progress}`);
       }
+    });
+
+    it(`${way}, shows every stitch up to progress worked, and the piece in hand the next stitch's`, () => {
+      const { segments } = segmentsOf(knitting);
+      for (let progress = 0; progress <= last; progress++) {
+        const soFar = soFarOf(knitting, placesOf(knitting, { progress }));
+        const hand = segments[progress < last ? segmentOf[progress + 1] : segmentOf[last]];
+        expect(soFar).toEqual({ progress, from: hand.first, to: hand.last, key: soFar.key });
+        expect(workedRuns(soFar)).toEqual([[0, progress]]);
+        expect(unworkedRuns(soFar, last)).toEqual(progress < last ? [[progress + 1, last]] : []);
+        expect(changedBetween(soFar, upTo(progress))).toEqual([]);
+        if (progress > 0) expect(changedBetween(upTo(progress - 1), soFar)).toEqual([[progress, progress]]);
+      }
+      expect(isWorked(upTo(5), 0)).toBe(true);
+      expect(isWorked(upTo(5), 5)).toBe(true);
+      expect(isWorked(upTo(5), 6)).toBe(false);
+      expect(isWorked(upTo(0), -1)).toBe(false);
+      // A move is one change of progress, from piece to piece as the pattern goes: knitted, and timed.
+      const [first, second] = segments;
+      const at = (progress: number) => placesOf(knitting, { progress });
+      expect(changesBetween(knitting, at(first.last - 3), at(second.first + 4))).toEqual([{ from: first.last - 3, to: second.first + 4 }]);
+      expect(changesBetween(knitting, at(second.first + 4), at(10))).toEqual([{ from: second.first + 4, to: 10 }]);
+      expect(changesBetween(knitting, at(10), at(10))).toEqual([]);
     });
 
     it(`${way}, moves as it always has: anywhere, from piece to piece and back`, () => {
@@ -71,6 +112,34 @@ describe("a sweater knitted from the top down, in any order", () => {
     const unpicked = movedTo(down, sleeve, 0);
     expect(unpicked.at[1]).toBe(left.first - 1);
     expect(savedOf(down, switchedTo(down, unpicked, 0))).toEqual({ progress: body });
+  });
+
+  it("shows each piece worked as far as it has got, and the sleeve in hand", () => {
+    const body = lastPickUp.through + 20;
+    const sleeve = movedTo(down, switchedTo(down, at(body), 1), left.first + 15);
+    const soFar = soFarOf(down, sleeve);
+    expect(soFar).toMatchObject({ progress: left.first + 15, from: left.first, to: left.last, runs: [[0, body], [left.first, left.first + 15]] });
+    expect([body, body + 1, left.first - 1, left.first, left.first + 15, left.first + 16, right.first].map((id) => isWorked(soFar, id))).toEqual([true, false, false, true, true, false, false]);
+    expect(unworkedRuns(soFar, down.stitches.length - 1)).toEqual([[body + 1, left.first - 1], [left.first + 16, down.stitches.length - 1]]);
+    // A stitch of the sleeve worked changes the sleeve's alone; changing pieces changes no stitch, only the piece in hand.
+    expect(changedBetween(soFar, soFarOf(down, movedTo(down, sleeve, left.first + 18)))).toEqual([[left.first + 16, left.first + 18]]);
+    const put = switchedTo(down, sleeve, 0);
+    expect(changedBetween(soFar, soFarOf(down, put))).toEqual([]);
+    expect(soFarOf(down, put)).toMatchObject({ progress: body, from: 0, to: left.first - 1 });
+    expect(soFarOf(down, put).key).not.toBe(soFar.key);
+    // The body finished: one run from the cast-on to as far as the left sleeve has got, and the right sleeve's of its own.
+    expect(soFarOf(down, { at: [left.first - 1, left.first + 15, right.first + 3], hand: 1 }).runs).toEqual([[0, left.first + 15], [right.first, right.first + 3]]);
+  });
+
+  it("times knitting in a piece, and not going from one piece to another", () => {
+    const body = lastPickUp.through + 20;
+    const sleeve = movedTo(down, switchedTo(down, at(body), 1), left.first + 15);
+    expect(changesBetween(down, sleeve, movedTo(down, sleeve, left.first + 20))).toEqual([{ from: left.first + 15, to: left.first + 20 }]);
+    expect(changesBetween(down, at(body), switchedTo(down, at(body), 1))).toEqual([{ from: body, to: left.first - 1, between: true }]);
+    // Finishing the sleeve knits its last stitches, and goes back to the body where it was put down; undone, back the same way.
+    const finished = movedTo(down, sleeve, left.last);
+    expect(changesBetween(down, sleeve, finished)).toEqual([{ from: left.first + 15, to: left.last }, { from: left.last, to: body, between: true }]);
+    expect(changesBetween(down, finished, sleeve)).toEqual([{ from: body, to: left.last, between: true }, { from: left.last, to: left.first + 15 }]);
   });
 
   it("undoes the body no further back than the dividing round, once a sleeve has taken up its stitches and picked up its underarm", () => {
@@ -215,6 +284,31 @@ describe("knitting in any order, however it goes", () => {
         // Kept as progress alone exactly when in the pattern's order, and read back as it was.
         expect(saved.pieces === undefined).toBe(inOrder(knitting, places));
         expect(placesOf(knitting, saved)).toEqual(places);
+        expect(sameSaved(saved, savedOf(knitting, placesOf(knitting, saved)))).toBe(true);
+        // What is shown worked is what is, and what changed is what a move changed.
+        const [before, after] = [soFarOf(knitting, was), soFarOf(knitting, places)];
+        expect(after.progress).toBe(saved.progress);
+        if (turn % 10 === 0) {
+          const [wasWorked, worked] = [workedBy(knitting, was), workedBy(knitting, places)];
+          const changed = new Set(changedBetween(before, after).flatMap(([first, end]) => Array.from({ length: end - first + 1 }, (_, k) => first + k)));
+          for (let id = -1; id <= knitting.stitches.length; id++) {
+            if (isWorked(after, id) !== worked(id)) throw new Error(`stitch ${id} shown wrong at turn ${turn}`);
+            if (changed.has(id) !== (wasWorked(id) !== worked(id))) throw new Error(`stitch ${id} changed wrong at turn ${turn}`);
+          }
+        }
+        // The changes of progress go from one place to the other, a piece at a time, and knit what the places moved by.
+        const changes = changesBetween(knitting, was, places);
+        let from = was.at[was.hand];
+        for (const change of changes) {
+          expect(change.from).toBe(from);
+          expect(change.to).not.toBe(change.from);
+          // Out of the pattern's order, what is knitted or undone is in one piece.
+          if (!change.between && !(inOrder(knitting, was) && inOrder(knitting, places))) expect(segmentOf[Math.min(change.from, change.to) + 1]).toBe(segmentOf[Math.max(change.from, change.to)]);
+          from = change.to;
+        }
+        expect(from).toBe(places.at[places.hand]);
+        const knitted = changes.reduce((sum, change) => sum + (change.between ? 0 : change.to - change.from), 0);
+        expect(knitted).toBe(places.at.reduce((sum, place, i) => sum + place - was.at[i], 0));
       }
       // Much of it out of the pattern's order.
       expect(outOfOrder).toBeGreaterThan(600);

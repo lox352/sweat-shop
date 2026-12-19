@@ -31,7 +31,8 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
   const { sweater } = linked;
   const size = sweater.sizes.find((one) => one.id === linked.sizeId) ?? sweater.sizes[0];
   const colourway = trimmed(sweater.colourways.find((one) => one.id === linked.colourwayId) ?? sweater.colourways[0], linked.trim);
-  const begun = linked.progress > 0;
+  // Knitted, or its pieces knitted in an order of the knitter's own (see reading/places), whatever progress is: the piece in hand may be one not begun.
+  const begun = linked.progress > 0 || linked.pieces !== undefined;
   // The tension its pattern was last recalculated for, where it was.
   const fitted = linked.made?.steps.flatMap((step) => ("fit" in step ? [step.fit] : [])).at(-1);
 

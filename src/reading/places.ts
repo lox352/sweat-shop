@@ -91,6 +91,10 @@ export const placesOf = (knitting: Knitting, saved: Saved): Places => {
   return { at, hand: at[ordered.hand] < segments[ordered.hand].last ? ordered.hand : firstUnfinished(segments, at) };
 };
 
+/** Whether two keep the same places. */
+export const sameSaved = (a: Saved, b: Saved): boolean =>
+  a.progress === b.progress && (a.pieces ?? []).length === (b.pieces ?? []).length && (a.pieces ?? []).every((place, i) => place === b.pieces?.[i]);
+
 /** What a project keeps of its places: progress, the place of the piece in hand, and each piece's only where they are not in the pattern's order. */
 export const savedOf = (knitting: Knitting, places: Places): { progress: number; pieces?: number[] } =>
   inOrder(knitting, places) ? { progress: places.at[places.hand] } : { progress: places.at[places.hand], pieces: [...places.at] };
@@ -155,4 +159,127 @@ export const movedTo = (knitting: Knitting, places: Places, next: number): Place
 export const switchedTo = (knitting: Knitting, places: Places, index: number): Places => {
   const segment = segmentsOf(knitting).segments[index];
   return segment && index !== places.hand && places.at[index] < segment.last ? { at: places.at, hand: index } : places;
+};
+
+/** Runs of instructions, by id: the first and the last of each, in order. */
+export type Runs = readonly (readonly [number, number])[];
+
+/**
+ * What is worked, as whatever shows the knitting reads it - the chart, the
+ * sweater in three dimensions, the counts - and the piece in hand, where the
+ * next instruction is. In the pattern's order, every instruction up to
+ * progress is worked; knitted in any order, each piece's up to its place.
+ */
+export interface SoFar {
+  /** The project's progress: the last instruction worked of the piece in hand, by id. The next to work is the one after it. */
+  progress: number;
+  /**
+   * The piece in hand, by id: its first instruction and its last. Of it,
+   * those from its first to progress are worked. For knitting with no pieces
+   * to tell apart (see upTo), the whole of it.
+   */
+  from: number;
+  to: number;
+  /**
+   * Where the pieces are not knitted in the pattern's order, the runs of
+   * instructions worked, by id: the first and the last of each, in order.
+   * Where they are, none: every instruction up to progress is worked.
+   */
+  runs?: Runs;
+  /** The same for any two that say the same, to tell whether anything has changed. */
+  key: string;
+}
+
+const keyOf = (progress: number, from: number, to: number, runs?: Runs): string =>
+  `${progress}/${from}-${to}${runs ? `/${runs.map(([first, last]) => `${first}-${last}`).join(",")}` : ""}`;
+
+/** Every instruction up to `progress` worked, as in the pattern's order: for knitting that is no project's, or a project's shown finished or not begun. */
+export const upTo = (progress: number): SoFar => ({ progress, from: 0, to: Infinity, key: keyOf(progress, 0, Infinity) });
+
+/** What is worked at these places: see SoFar. */
+export const soFarOf = (knitting: Knitting, places: Places): SoFar => {
+  const { segments } = segmentsOf(knitting);
+  const progress = places.at[places.hand];
+  const { first: from, last: to } = segments[places.hand];
+  if (inOrder(knitting, places)) return { progress, from, to, key: keyOf(progress, from, to) };
+  const runs: [number, number][] = [];
+  segments.forEach((segment, i) => {
+    // None of it worked: the first segment never, as it begins with the phantom stitch.
+    if (places.at[i] < segment.first) return;
+    const previous = runs[runs.length - 1];
+    if (previous && previous[1] === segment.first - 1) previous[1] = places.at[i];
+    else runs.push([segment.first, places.at[i]]);
+  });
+  return { progress, from, to, runs, key: keyOf(progress, from, to, runs) };
+};
+
+/** Whether an instruction, by id, is worked: see SoFar. */
+export const isWorked = (soFar: SoFar, id: number): boolean => {
+  if (!soFar.runs) return id >= 0 && id <= soFar.progress;
+  for (const [first, last] of soFar.runs) if (id >= first && id <= last) return true;
+  return false;
+};
+
+/** The instructions worked, in runs: see Runs. */
+export const workedRuns = (soFar: SoFar): Runs => soFar.runs ?? (soFar.progress >= 0 ? [[0, soFar.progress]] : []);
+
+/** The instructions not worked, up to and including `last`, in runs: see Runs. */
+export const unworkedRuns = (soFar: SoFar, last: number): Runs => {
+  const left: [number, number][] = [];
+  let next = 1;
+  for (const [first, end] of workedRuns(soFar)) {
+    if (first > next) left.push([next, Math.min(first - 1, last)]);
+    next = Math.max(next, end + 1);
+    if (next > last) break;
+  }
+  if (next <= last) left.push([next, last]);
+  return left;
+};
+
+/** The instructions worked in one and not the other, by id, in runs: the first and the last of each, in order. What a change of places changes. */
+export const changedBetween = (a: SoFar, b: SoFar): [number, number][] => {
+  // Where any run of either begins or ends: between one and the next, each is worked throughout, or not at all.
+  const edges = [...new Set([...workedRuns(a), ...workedRuns(b)].flatMap(([first, last]) => [first, last + 1]))].sort((x, y) => x - y);
+  const changed: [number, number][] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    if (isWorked(a, edges[i]) === isWorked(b, edges[i])) continue;
+    const previous = changed[changed.length - 1];
+    if (previous && previous[1] === edges[i] - 1) previous[1] = edges[i + 1] - 1;
+    else changed.push([edges[i], edges[i + 1] - 1]);
+  }
+  return changed;
+};
+
+/**
+ * A change of progress as the knitting-time log keeps it: knitted from one
+ * instruction to another - or undone, back - in a piece, or `between` pieces,
+ * where nothing is knitted but the piece in hand is another.
+ */
+export interface Change {
+  from: number;
+  to: number;
+  between?: true;
+}
+
+/**
+ * The changes of progress a move from one place to another makes, in order,
+ * for the knitting-time log. In the pattern's order, the one: progress goes
+ * on from piece to piece as the pattern does. Otherwise a move knits, or
+ * undoes, one piece at most - and the piece in hand may be another, before
+ * it or after: going back to the one it undoes, or on from the one it
+ * finishes.
+ */
+export const changesBetween = (knitting: Knitting, before: Places, after: Places): Change[] => {
+  const from = before.at[before.hand];
+  const to = after.at[after.hand];
+  if (inOrder(knitting, before) && inOrder(knitting, after)) return from === to ? [] : [{ from, to }];
+  const moved = before.at.flatMap((place, i) => (place === after.at[i] ? [] : [i]));
+  // More than one piece moved at once, which no move does: no knitting to time, only where it got to.
+  if (moved.length > 1) return from === to ? [] : [{ from, to, between: true }];
+  const changes: Change[] = [];
+  const [start, end] = moved.length === 1 ? [before.at[moved[0]], after.at[moved[0]]] : [from, from];
+  if (from !== start) changes.push({ from, to: start, between: true });
+  if (start !== end) changes.push({ from: start, to: end });
+  if (end !== to) changes.push({ from: end, to, between: true });
+  return changes;
 };

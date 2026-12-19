@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { Stitch } from "../pattern/Stitch";
 import { useSettings } from "../projects/settings";
+import type { SoFar } from "../reading/places";
 import { actionsOf, isLog, logChanged, logKeyFor, recordPageEvent } from "../projects/timing/log";
 import { summarise, type TimeSummary } from "../projects/timing/model";
 import { detail, type TimeDetail } from "../projects/timing/detail";
@@ -34,7 +35,7 @@ const rawLog = (projectId: string) => {
 export const useKnittingTime = (
   projectId: string | undefined,
   stitches: Stitch[],
-  progress: number,
+  soFar: SoFar,
 ): TimeSummary | undefined => {
   const { noStatistics } = useSettings();
   const raw = useSyncExternalStore(subscribe, () => (projectId ? rawLog(projectId) : ""), () => "");
@@ -47,9 +48,9 @@ export const useKnittingTime = (
       return undefined;
     }
     if (!isLog(rows)) return undefined;
-    const summary = summarise(actionsOf(rows), stitches, progress);
+    const summary = summarise(actionsOf(rows), stitches, soFar);
     return summary && summary.knitted >= 60 ? summary : undefined;
-  }, [noStatistics, raw, stitches, progress]);
+  }, [noStatistics, raw, stitches, soFar]);
 };
 
 /**
