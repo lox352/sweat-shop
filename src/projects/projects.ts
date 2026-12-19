@@ -1,4 +1,5 @@
 import { Overrides } from "../reading/palette";
+import type { Saved } from "../reading/places";
 import type { Measurements, Placement, Tension } from "../pattern/design";
 import { deleteLog } from "./timing/log";
 import { currentEdition, editionKey, editionOf } from "../library/editions";
@@ -328,6 +329,13 @@ export const withMade = (project: Project, made: Made | undefined): Project => {
   const { made: was, ...rest } = project;
   void was;
   return made ? { ...rest, made } : rest;
+};
+
+/** A project knitted to these places: its progress, and each piece's place where they are kept, or none (see reading/places). */
+export const placedAt = (project: Project, saved: Saved): Project => {
+  const { pieces: was, ...rest } = project;
+  void was;
+  return { ...rest, progress: saved.progress, ...(saved.pieces ? { pieces: [...saved.pieces] } : {}) };
 };
 
 /** Whether something read back is wool of a knitter's own, for yarns a design has: each a wool, a name, a shade number and a colour, or some of them. */

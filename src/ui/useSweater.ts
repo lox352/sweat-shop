@@ -6,6 +6,7 @@ import { NoKnitting, knittingToHand } from "../library/knitting";
 import { countedAt, yokeRounds } from "../reading/counted";
 import { holdRegions } from "../reading/holds";
 import { chartViews, viewFollowedAt } from "../reading/views";
+import { type Saved, type SoFar, placesOf, soFarOf, upTo } from "../reading/places";
 
 /**
  * A size's knitting, for a component: suspended, under the nearest Suspense,
@@ -22,16 +23,31 @@ export const useKnitting = (pattern: Design, sizeId: string, edition?: string, b
   return knitting;
 };
 
-/** A knitting to hand, and its rounds as the knitter counts them once `progress` stitches are worked: see countedAt. */
-export const useKnitted = (pattern: Design, built: SweaterStitches, progress = 0) => {
-  const { view, index } = countedAt(pattern, built, progress);
+/** Nothing knitted yet. */
+const notBegun = upTo(0);
+
+/**
+ * Where a project is in its knitting, each piece where it is (see
+ * reading/places), and so what is worked: the same objects for as long as
+ * the project's places are, so that whatever is drawn from them is not drawn
+ * again for nothing.
+ */
+export const usePlaces = (knitting: SweaterStitches, saved: Saved) => {
+  const { progress, pieces } = saved;
+  // The pieces by what they say, not by the array they are kept in, which every write of the project makes anew.
+  const said = pieces?.join(",");
+  const places = useMemo(() => placesOf(knitting, { progress, pieces }), [knitting, progress, said]); // eslint-disable-line react-hooks/exhaustive-deps
+  const soFar = useMemo(() => soFarOf(knitting, places), [knitting, places]);
+  return { places, soFar };
+};
+
+/** A knitting to hand, and its rounds as the knitter counts them where the knitting has got to: see countedAt. */
+export const useKnitted = (pattern: Design, built: SweaterStitches, soFar: SoFar = notBegun) => {
+  const { view, index } = countedAt(pattern, built, soFar);
   const yoke = useMemo(() => yokeRounds(built), [built]);
   const holds = useMemo(() => holdRegions(built.stitches, built.holds), [built]);
   const views = useMemo(() => chartViews(built, pattern.pieces), [built, pattern]);
-  const following = viewFollowedAt(views, built, progress);
+  // The view of the next instruction, the piece in hand's.
+  const following = viewFollowedAt(views, built, soFar.progress);
   return { ...built, index, yoke, holdRegions: holds, view, views, following };
 };
-
-/** A sweater, and its rounds as the knitter counts them once `progress` stitches are worked. */
-export const useSweater = (pattern: Design, sizeId: string, progress = 0, edition?: string, bottomUp?: boolean) =>
-  useKnitted(pattern, useKnitting(pattern, sizeId, edition, bottomUp), progress);

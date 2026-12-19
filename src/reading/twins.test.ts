@@ -4,13 +4,14 @@ import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import { isFabric } from "../pattern/Stitch";
 import { twinWorked } from "./twins";
+import { upTo } from "./places";
 
 describe("a sweater knitted from the bottom up, drawn as its twin from the top down", () => {
   const td = buildSweater(testSweater, "one");
   const bu = bottomUp(td);
   const drawn = td.stitches.filter(isFabric);
   const ours = bu.stitches.filter(isFabric);
-  const worked = (progress: number) => [...twinWorked(bu, td, progress)];
+  const worked = (progress: number) => [...twinWorked(bu, td, upTo(progress))];
   const piecesWorked = (progress: number) => [...new Set(drawn.filter((_, at) => worked(progress)[at] === 1).map((stitch) => stitch.piece))].sort();
 
   it("has a place for each of the twin's stitches, none worked before the cast-on and all of them once it is done", () => {
@@ -40,6 +41,6 @@ describe("a sweater knitted from the bottom up, drawn as its twin from the top d
   });
 
   it("is worked as far as progress, for a sweater from the top down that names no twins", () => {
-    expect([...twinWorked(td, td, 100)].every((one) => one === 0)).toBe(true);
+    expect([...twinWorked(td, td, upTo(100))].every((one) => one === 0)).toBe(true);
   });
 });

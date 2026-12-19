@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sweaterById } from "../../compiler/designs";
 import { buildSweater } from "../../compiler/engine/engine";
 import { updateSettings } from "../settings";
-import { actionsOf, isLog, readLog, recordPageEvent, recordProgress, type Action } from "./log";
+import { actionsOf, isLog, readLog, recordPageEvent, recordProgress, recordSwitch, type Action } from "./log";
 import { observe, prefixFor, predict, summarise, typical } from "./model";
 import { duration, range, timeLine } from "./format";
 import { detail } from "./detail";
+import { type SoFar, upTo } from "../../reading/places";
 
 const { stitches, rounds } = buildSweater(sweaterById("hamefarin")!, "xs");
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -51,6 +52,23 @@ describe("the log", () => {
     ]);
     const { observations } = observe(actions, prefixFor(stitches));
     expect(observations.map(({ from, to, ms }) => [from, to, ms])).toEqual([[0, 10, undefined], [500, 510, undefined]]);
+  });
+
+  it("marks going from one piece to another as progress that moved, untimed, and times the knitting either side", () => {
+    recordProgress("project-a", 0, 10);
+    vi.advanceTimersByTime(20_000);
+    // A sleeve's last stitches knitted, then the body again where it was put down.
+    recordProgress("project-a", 10, 20);
+    recordSwitch("project-a", 5);
+    vi.advanceTimersByTime(20_000);
+    recordProgress("project-a", 5, 9);
+    // Nothing to write where it is there already.
+    recordSwitch("project-a", 9);
+    const rows = readLog("project-a");
+    expect(rows.slice(1)).toEqual([[20, 10], [0, -15, 2], [20, 4]]);
+    expect(actionsOf(rows).map(({ from, to, untimed }) => [from, to, !!untimed])).toEqual([
+      [0, 10, false], [10, 20, false], [20, 5, true], [5, 9, false],
+    ]);
   });
 
   it("adds each tap to the end of the log as stored, and reads it again only when it has changed elsewhere", () => {
@@ -102,7 +120,7 @@ describe("the summary", () => {
   it("counts the knitting and not the night between", () => {
     const actions = knit(2000, 1.2);
     const expected = predict(prefixFor(stitches), typical, 0, 2000, actions.length) * 1.2;
-    const summary = summarise(actions, stitches, 2000)!;
+    const summary = summarise(actions, stitches, upTo(2000))!;
     expect(summary.knitted / expected).toBeGreaterThan(0.97);
     expect(summary.knitted / expected).toBeLessThan(1.03);
     expect(summary.sittings).toHaveLength(2);
@@ -112,16 +130,35 @@ describe("the summary", () => {
   it("says how long is left, and brackets what it should take", () => {
     // A third of the way through: past the ribbed neck and into the yoke.
     const through = Math.round(stitches.length * 0.3);
-    const summary = summarise(knit(through, 1.2), stitches, through)!;
+    const summary = summarise(knit(through, 1.2), stitches, upTo(through))!;
     const truth =
       predict(prefixFor(stitches), typical, through, stitches.length - 1, (stitches.length - through - 1) / 8) * 1.2;
     expect(summary.left!.low).toBeLessThan(truth * 1.05);
     expect(summary.left!.high).toBeGreaterThan(truth * 0.95);
   });
 
+  it("says how long is left of every piece, knitted in any order: what is not worked yet, wherever it is", () => {
+    const through = Math.round(stitches.length * 0.3);
+    const actions = knit(through, 1.2);
+    const last = stitches.length - 1;
+    // As far as `through`, and a stretch further on knitted besides: what is left is less by that stretch.
+    const stretch = [Math.round(last * 0.6), Math.round(last * 0.65)] as const;
+    const soFar: SoFar = { progress: through, from: 0, to: last, runs: [[0, through], stretch], key: "pieces" };
+    const all = summarise(actions, stitches, upTo(through))!;
+    const some = summarise(actions, stitches, soFar)!;
+    const prefix = prefixFor(stitches);
+    const share = (predict(prefix, typical, through, stretch[0] - 1, 0) + predict(prefix, typical, stretch[1], last, 0)) / predict(prefix, typical, through, last, 0);
+    expect(some.left!.mid).toBeLessThan(all.left!.mid);
+    expect(some.left!.mid / all.left!.mid).toBeGreaterThan(share * 0.9);
+    expect(some.left!.mid / all.left!.mid).toBeLessThan(share * 1.1);
+    expect(some.knitted).toBe(all.knitted);
+    // Every piece finished: nothing left to say.
+    expect(summarise(actions, stitches, { ...soFar, runs: [[0, last]] })!.left).toBeUndefined();
+  });
+
   it("waits for enough knitting before saying how long is left", () => {
-    expect(summarise(knit(80), stitches, 80)!.left).toBeUndefined();
-    expect(summarise([], stitches, 0)).toBeUndefined();
+    expect(summarise(knit(80), stitches, upTo(80))!.left).toBeUndefined();
+    expect(summarise([], stitches, upTo(0))).toBeUndefined();
   });
 });
 
@@ -158,8 +195,8 @@ describe("jumps and undos", () => {
       ],
       40_000,
     );
-    const plain = summarise(steady, stitches, 3000)!;
-    const after = summarise(shown, stitches, 3000)!;
+    const plain = summarise(steady, stitches, upTo(3000))!;
+    const after = summarise(shown, stitches, upTo(3000))!;
     expect(after.left!.mid / plain.left!.mid).toBeGreaterThan(0.97);
     expect(after.left!.mid / plain.left!.mid).toBeLessThan(1.03);
     expect(after.perMinute! / plain.perMinute!).toBeLessThan(1.03);
@@ -191,8 +228,8 @@ describe("jumps and undos", () => {
     const jumped = [...steady, { t: last.t + 5_000, from: 1600, to: 1900 }];
     const { observations } = observe(jumped, prefixFor(stitches));
     expect(observations.at(-1)).toEqual({ from: 1600, to: 1900, ms: undefined });
-    const plain = summarise(steady, stitches, 1600)!;
-    const after = summarise(jumped, stitches, 1900)!;
+    const plain = summarise(steady, stitches, upTo(1600))!;
+    const after = summarise(jumped, stitches, upTo(1900))!;
     expect(after.perMinute! / plain.perMinute!).toBeLessThan(1.03);
     expect(after.knitted).toBeGreaterThan(plain.knitted);
   });

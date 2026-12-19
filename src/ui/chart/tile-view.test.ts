@@ -7,6 +7,7 @@ import { LiveColumns, mapOf } from "./column-window";
 import { TileView, type TileContent, tileSize, along, type Places, Reach, reach } from "./tile-view";
 import { testSweater } from "../../compiler/engine/test-sweater";
 import type { Palette } from "../../reading/palette";
+import { upTo } from "../../reading/places";
 
 const built = buildSweater(testSweater, "one");
 const layout = layOutSweater(built.stitches, built.rounds, built.roundKinds, built.roundPieces);
@@ -54,7 +55,7 @@ const content = (change: Partial<TileContent> = {}): TileContent => ({
   scene,
   cell: 40,
   palette,
-  progress: 0,
+  soFar: upTo(0),
   hatch,
   onHold,
   colours: defaultColours,
@@ -93,20 +94,20 @@ describe("the chart on tiles", () => {
     expect(painted).toEqual([]);
     // A stitch of the top row is worked where the row begins, at the chart's right-hand edge, out of the box: nothing in it is repainted.
     const top = scene.index.id[scene.index.start[layout.rows]];
-    view.show(content({ progress: top - 1 }));
+    view.show(content({ soFar: upTo(top - 1) }));
     painted = [];
-    view.show(content({ progress: top }));
+    view.show(content({ soFar: upTo(top) }));
     expect(painted).toEqual([]);
     // And where it ends, at the left, in the box: the tile over it, at the top, and not the one beside it along the row.
     const end = scene.index.id[scene.index.start[layout.rows + 1] - 1];
-    view.show(content({ progress: end - 1 }));
+    view.show(content({ soFar: upTo(end - 1) }));
     painted = [];
-    view.show(content({ progress: end }));
+    view.show(content({ soFar: upTo(end) }));
     expect(painted).toHaveLength(1);
     expect(painted[0].endsWith("|0")).toBe(true);
     painted = [];
     // A zoom changes the room left of the chart too: every tile is painted from the chart's new left edge.
-    view.show(content({ progress: end, cell: 32, margin: 16 }));
+    view.show(content({ soFar: upTo(end), cell: 32, margin: 16 }));
     expect(painted.length).toBe(container.querySelectorAll("canvas").length);
     expect(new Set(painted.map((at) => Number(at.split("|")[0])))).toEqual(new Set([16, 16 - tileSize]));
     view.destroy();

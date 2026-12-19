@@ -12,7 +12,8 @@
  *   [seconds since the last row, change in progress, 1]         an undo
  *   [seconds since the last row, change in progress, 2]         progress that changed
  *                                                               while nothing was
- *                                                               recording: not timed
+ *                                                               recording, or to another
+ *                                                               piece: not timed
  *   [seconds since the last row, 0, 10 + event]                 the page: knitting
  *                                                               opened, closed with the
  *                                                               X, loaded, hidden, shown
@@ -153,6 +154,15 @@ export const recordProgress = (projectId: string, from: number, to: number, undo
     rows.push([rows.length ? 0 : since, to - from, ...(undo ? [1] : [])]);
     return rows;
   });
+};
+
+/**
+ * Progress moved to `to` without knitting: to another piece, knitted in any
+ * order (see reading/places), at its own place. Neither timed nor counted as
+ * knitted, as progress that moved while nothing recorded it is not.
+ */
+export const recordSwitch = (projectId: string, to: number) => {
+  append(projectId, (lastProgress, since) => (to === lastProgress ? [] : [[since, to - lastProgress, 2]]));
 };
 
 /** Something happened to the page while knitting. */

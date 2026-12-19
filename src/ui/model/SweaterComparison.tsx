@@ -6,7 +6,11 @@ import { pose } from "../../physics/pose";
 import type { Palette } from "../../reading/palette";
 import { extremesOf } from "./framing";
 import SweaterStage from "./SweaterStage";
+import { upTo } from "../../reading/places";
 import "./SweaterComparison.css";
+
+/** Every stitch worked, in its wool. */
+const everything = upTo(Infinity);
 
 export interface Candidate {
   id: string;
@@ -93,7 +97,7 @@ export default function SweaterComparison({ candidates, chosen, fill }: { candid
                 scale={one.scale}
                 surface={surface}
                 palette={one.palette}
-                progress={Infinity}
+                soFar={everything}
                 // Turned, each stops where it is let go: a glide would be a glide drawn on all of them.
                 reducedMotion
               />

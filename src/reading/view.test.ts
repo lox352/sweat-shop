@@ -4,6 +4,7 @@ import { buildSweater } from "../compiler/engine/engine";
 import { layOutSweater } from "./layout";
 import { newBeginning, raglanLine, testSweaterWithMarkers } from "../compiler/engine/test-sweater";
 import { beginningAt, cutAt, turned, viewAt } from "./view";
+import { upTo } from "./places";
 
 describe("cutting the knitting at a beginning of the round", () => {
   /*
@@ -46,15 +47,19 @@ describe("the view of the test sweater with markers", () => {
   const { stitches, knitting } = built;
   const layout = layOutSweater(stitches, knitting.rounds, knitting.roundKinds, knitting.roundPieces);
   const step = stitches.find((stitch) => stitch.type === "marker" && stitch.begins)!;
-  const before = viewAt(built, layout, step.id - 1);
-  const after = viewAt(built, layout, step.id);
+  const before = viewAt(built, layout, upTo(step.id - 1));
+  const after = viewAt(built, layout, upTo(step.id));
   const worked = (id: number) => worksInto(stitches[id]);
 
   it("is the rounds from the seam until the new beginning is placed, and again once that is undone", () => {
-    expect(beginningAt(built, step.id - 1)).toBeUndefined();
+    expect(beginningAt(built, upTo(step.id - 1))).toBeUndefined();
+    // Where the pieces are knitted in any order, by whether the step itself is worked, in its own piece, wherever the piece in hand is.
+    const elsewhere = { progress: stitches.length - 5, from: stitches.length - 10, to: stitches.length - 1, key: "" };
+    expect(beginningAt(built, { ...elsewhere, runs: [[0, step.id - 1], [stitches.length - 10, stitches.length - 5]] })).toBeUndefined();
+    expect(beginningAt(built, { ...elsewhere, runs: [[0, step.id], [stitches.length - 10, stitches.length - 5]] })).toBe(step.id);
     expect(before.rounds).toBe(knitting.rounds);
     expect(before.layout).toBe(layout);
-    expect(beginningAt(built, step.id)).toBe(step.id);
+    expect(beginningAt(built, upTo(step.id))).toBe(step.id);
   });
 
   it("from then on cuts the whole chart at the new beginning, from the cast-on up", () => {

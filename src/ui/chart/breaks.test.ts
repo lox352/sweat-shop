@@ -12,6 +12,7 @@ import { seamLayout, viewChart } from "../../reading/counted";
 import { viewFor } from "../../reading/view";
 import { chartViews } from "../../reading/views";
 import type { Palette } from "../../reading/palette";
+import { upTo } from "../../reading/places";
 
 const built = buildSweater(testSweater, "one");
 const counted = viewFor(built, () => seamLayout(built), undefined);
@@ -207,7 +208,7 @@ describe("where the chart is torn apart", () => {
       ...laidOutPlaces(layout.columns, cell),
       ...laidOutRows(layout.rows, cell),
       palette: { A: { name: "A", hex: "#333333" }, B: { name: "B", hex: "#cccccc" } } as unknown as Palette,
-      progress: 0,
+      soFar: upTo(0),
       hatch: [],
       onHold: [],
       colours: defaultColours,

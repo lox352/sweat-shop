@@ -1,6 +1,7 @@
 import { type Stitch, isFabric, worksInto } from "../pattern/Stitch";
 import { kinds } from "../pattern/kinds";
 import type { Held } from "../pattern/rounds";
+import { type SoFar, isWorked } from "./places";
 
 /**
  * Stitches on hold, and everything that will be knitted from them.
@@ -72,15 +73,16 @@ export const holdRegions = (stitches: Stitch[], holds: Held[]): HoldRegion[] =>
   }));
 
 /**
- * The regions on hold once the knitting has got as far as `progress`. A
- * graft takes its stitches up and grafts them at once, a pair a step, so
- * they come off hold as the knitting comes to it: they are what the chart
- * it is on then is of (see views' changesUp).
+ * The regions on hold where the knitting has got to: held, and not taken up
+ * again. A graft takes its stitches up and grafts them at once, a pair a
+ * step, so they come off hold as the knitting comes to it: they are what the
+ * chart it is on then is of (see views' changesUp).
  */
-export const onHoldAt = (regions: HoldRegion[], progress: number): HoldRegion[] =>
+export const onHoldAt = (regions: HoldRegion[], soFar: SoFar): HoldRegion[] =>
   regions.filter((region) => {
-    if (region.heldAt > progress || region.resumedAt === undefined) return region.heldAt <= progress;
-    return progress < region.resumedAt - (region.takenUp === "grafted" ? 1 : 0);
+    if (!isWorked(soFar, region.heldAt)) return false;
+    if (region.resumedAt === undefined) return true;
+    return !isWorked(soFar, region.resumedAt) && !(region.takenUp === "grafted" && soFar.progress + 1 === region.resumedAt);
   });
 
 const knitFrom = new WeakMap<Stitch[], Map<number, number>>();

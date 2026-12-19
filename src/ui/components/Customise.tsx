@@ -2,12 +2,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { Colourway, Design, SlotId } from "../../pattern/design";
 import { viewChart } from "../../reading/counted";
 import { ballsOf, colourwayLabel, inkOn, lit, ownBalls, paletteOf, slotNames, type Overrides, type Palette } from "../../reading/palette";
-import type { useSweater } from "../useSweater";
+import type { useKnitted } from "../useSweater";
 import Chart from "../chart/Chart";
 import Shades, { type Chosen } from "./Shades";
 import Sheet from "./ui/Sheet";
 import Button from "./ui/Button";
+import { upTo } from "../../reading/places";
 import "./Customise.css";
+
+/** Nothing knitted: every stitch in its wool. */
+const notBegun = upTo(0);
 
 /**
  * A colourway made the knitter's own, in a card up from the foot of the
@@ -34,7 +38,7 @@ import "./Customise.css";
  */
 const Customise: React.FC<{
   sweater: Design;
-  built: ReturnType<typeof useSweater>;
+  built: ReturnType<typeof useKnitted>;
   /** The base: the colourway started from, with its trim. */
   colourway: Colourway;
   overrides: Overrides;
@@ -113,7 +117,7 @@ const Customise: React.FC<{
               markers={chart.markers}
               palette={shown}
               // A chart draws what is knitted faded, as done with: here nothing is, so every stitch is in its wool; and it opens on the first of them, where the piece begins.
-              progress={0}
+              soFar={notBegun}
               follow
               showAt={found}
               // Up the window a way, so the rounds either side of it are seen too.

@@ -7,6 +7,7 @@ import { beginningAt, viewFor } from "./view";
 import { type ChartView, chartViews, layOutView, markersInView, viewFollowedAt, viewsFollowed } from "./views";
 import { isFabric, worksInto } from "../pattern/Stitch";
 import { sweaters } from "../compiler/designs";
+import { upTo } from "./places";
 
 const built = buildSweater(testSweater, "one");
 const views = chartViews(built, testSweater.pieces);
@@ -277,7 +278,7 @@ describe("each view's chart", () => {
         expect(one.stitches.filter((stitch) => isFabric(stitch) && !seen.has(stitch.id))).toEqual([]);
         checkLayouts(one, all);
         // And turned to a beginning of the round the pattern moves, where it does.
-        const moved = beginningAt(one, one.stitches.length - 1);
+        const moved = beginningAt(one, upTo(one.stitches.length - 1));
         if (moved !== undefined) checkLayouts(one, all, moved);
       }
     }, 120_000);

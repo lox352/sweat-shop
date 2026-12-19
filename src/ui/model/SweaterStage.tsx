@@ -4,6 +4,7 @@ import { OrbitControls } from "@react-three/drei";
 import { isFabric } from "../../pattern/Stitch";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { Palette, rgbOf, yarnFor } from "../../reading/palette";
+import { type SoFar, isWorked } from "../../reading/places";
 import { pose } from "../../physics/pose";
 import { allPositions, settledLength } from "../../library/settled/format";
 import { extremesOf } from "./framing";
@@ -14,12 +15,12 @@ export interface SweaterStageProps {
   /** The knitting to draw: whose it is, and where it came from, is no business of the stage's. */
   knitting: SweaterStitches;
   palette: Palette;
-  /** Id of the last stitch worked; earlier stitches are shown in their wool. */
-  progress: number;
+  /** What is worked, shown in its wool: see reading/places. */
+  soFar: SoFar;
   /**
    * Which of its stitches are worked, a 1 or a 0 each in the order they are
-   * drawn, where that is not every stitch up to `progress`: a sweater drawn
-   * for its twin knitted from the bottom up (see reading/twins).
+   * drawn, where that is not what `soFar` says of them: a sweater drawn for
+   * its twin knitted from the bottom up (see reading/twins).
    */
   worked?: Float32Array;
   reducedMotion: boolean;
@@ -37,7 +38,7 @@ export interface SweaterStageProps {
   turned?: boolean;
 }
 
-export default function SweaterStage({ knitting: built, palette, progress, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface, turned }: SweaterStageProps) {
+export default function SweaterStage({ knitting: built, palette, soFar, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface, turned }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   // Settled positions only fit the knitting if it is still the shape that was settled.
   const positions = useMemo(
@@ -64,8 +65,8 @@ export default function SweaterStage({ knitting: built, palette, progress, worke
   }, [drawn, palette]);
 
   const worked = useMemo(
-    () => (given && given.length === drawn.length ? given : new Float32Array(drawn.map((stitch) => (stitch.id <= progress ? 1 : 0)))),
-    [given, drawn, progress],
+    () => (given && given.length === drawn.length ? given : new Float32Array(drawn.map((stitch) => (isWorked(soFar, stitch.id) ? 1 : 0)))),
+    [given, drawn, soFar],
   );
 
   return (

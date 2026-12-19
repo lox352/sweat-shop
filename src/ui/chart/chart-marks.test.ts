@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
 import { testBandedSweater, testSweater, testSweaterWithShortRows } from "../../compiler/engine/test-sweater";
 import { type Face, faceAfter, holdsIn, markAt, needleChangesIn, otherFaceRows, turnsIn } from "./chart-marks";
+import { upTo } from "../../reading/places";
 import hamefarin from "../../compiler/designs/hamefarin";
 import { layOut, layOutSweater, mirrorLayout } from "../../reading/layout";
 import { castOnPartWayMark, forkMark, markFor } from "../../reading/stitch-marks";
@@ -62,13 +63,17 @@ describe("which side of the sweater is towards you", () => {
 
   it("is the wrong side from each turn to a short row worked back until the next turn", () => {
     expect(turnIds).toHaveLength(4);
-    expect(faceAfter(turnIds, 0)).toBe("right");
-    expect(faceAfter(turnIds, turnIds[0] - 1)).toBe("right");
-    expect(faceAfter(turnIds, turnIds[0])).toBe("wrong");
-    expect(faceAfter(turnIds, turnIds[1] - 1)).toBe("wrong");
-    expect(faceAfter(turnIds, turnIds[1])).toBe("right");
-    expect(faceAfter(turnIds, turnIds[3])).toBe("right");
-    expect(faceAfter(turnIds, built.stitches.length)).toBe("right");
+    expect(faceAfter(turnIds, upTo(0))).toBe("right");
+    expect(faceAfter(turnIds, upTo(turnIds[0] - 1))).toBe("right");
+    expect(faceAfter(turnIds, upTo(turnIds[0]))).toBe("wrong");
+    expect(faceAfter(turnIds, upTo(turnIds[1] - 1))).toBe("wrong");
+    expect(faceAfter(turnIds, upTo(turnIds[1]))).toBe("right");
+    expect(faceAfter(turnIds, upTo(turnIds[3]))).toBe("right");
+    expect(faceAfter(turnIds, upTo(built.stitches.length))).toBe("right");
+    // In the piece in hand alone: begun on needles that hold nothing else, right side out, whatever another piece is part way through.
+    const inHand = (from: number, progress: number) => faceAfter(turnIds, { progress, from, to: Infinity, runs: [[0, turnIds[0]], [from, progress]], key: "" });
+    expect(inHand(turnIds[3] + 1, turnIds[3] + 5)).toBe("right");
+    expect(inHand(turnIds[0] + 1, turnIds[1])).toBe("wrong");
   });
 
   it("hatches the rows purled back from the right side, and everything else from the wrong", () => {
