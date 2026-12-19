@@ -338,14 +338,14 @@ pattern, and waits only for the stitches it is knitted from.
   from the bottom up, the round that joins a sleeve before the sleeve is
   finished - says which, and how far that has to go, and takes the knitter
   to it (`src/reading/pieces.ts`).
-- **Saying so.** A knitter keeping to the pattern's order is told, at the
-  moments it matters, in a note in the panel (`momentOf` in
-  `src/reading/pieces.ts`, worded by `pieceNotes`): at the start, where
-  another piece could be begun first, as from the bottom up; through the
-  round after the one that lets other pieces be begun, as the divide does
-  from the top down; and when a piece is finished, which is next as the
-  pattern goes, with the way to another instead. A note can be put away,
-  and one who knits out of order is told nothing they know.
+- **Saying so.** A note in the panel says so at the moments it matters
+  (`momentOf` in `src/reading/pieces.ts`, worded by `pieceNotes`). To a
+  knitter keeping to the pattern's order: at the start, where another
+  piece could be begun first, as from the bottom up; and through the round
+  after the one that lets other pieces be begun, as the divide does from
+  the top down. To any knitter, when a piece is finished: which is next as
+  the pattern goes, with the way to another instead. A note can be put
+  away.
 - **Undo, a piece at a time.** Each piece's moves are its own, and Undo
   undoes the piece in hand's. Taking another piece in hand is no move:
   taking the first back undoes it. A move that finished a piece is undone

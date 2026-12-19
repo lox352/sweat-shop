@@ -911,7 +911,7 @@ is the mark.
 
 Once a sweater's sleeves are on hold, the body and each sleeve are knitted
 from stitches nothing else will touch, so they can be knitted in any order.
-From the bottom up they can from the cast-on, until the yoke joins them.
+From the bottom up they can be from the cast-on, until the yoke joins them.
 Nothing in a design says so: it is read off the knitting, the instructions
 in order, for any design either way up (see reading/segments).
 
@@ -935,12 +935,14 @@ sweater in three dimensions, the counts and the time left - reads them all.
 Most knitters keep to the pattern's order, so the way to another piece is
 out of the way until it is wanted: the piece's name in the panel, which
 opens the pieces, once another can be knitted; a tab of the chart, looked
-at; and, once a knitter has gone out of order, the jumper's page. A few
-moments are said in a note, at the start, as other pieces open up and as
-one is finished, to a knitter who may not know - never to one who has gone
-out of order already. A piece that can't go on says what it waits for and
-takes the knitter to it, rather than leaving the panel with nothing to do.
-Undo is a piece's own: it steps back through the piece in hand's moves, and
-never another's, as a knitter putting down one piece and taking up another
-would expect.
+at; and, once a knitter has gone out of order, the jumper's page. A note
+says so at the moments it matters, to a knitter who may not know: at the
+start, and as other pieces open up, while they keep to the pattern's order;
+and as a piece is finished, which comes next. A piece that can't go on says
+what it waits for and takes the knitter to it, rather than leaving the
+panel with nothing to do. Undo is a piece's own: it steps back through the
+piece in hand's moves, never another's, as a knitter putting down one piece
+and taking up another would expect - but for the move that finished a piece
+and went on to the one in hand, which was both's, and brings the finished
+one back.
 

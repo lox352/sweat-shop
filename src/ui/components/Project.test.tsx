@@ -561,6 +561,31 @@ it("says what the piece a tab shows waits for, and keeps the way to the piece in
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
+it("says under the chart where the knitting is as a piece is finished in the pattern's order, not how the finished one stands", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body] = segmentsOf(knitting).segments;
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: body.last }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const tab = (label: string) => [...host.querySelectorAll<HTMLButtonElement>(".view-tab")].find(b => b.textContent?.startsWith(label));
+  const bar = () => host.querySelector(".look-bar")?.textContent ?? "";
+  try {
+    await act(async () => root.render(<App />));
+    // The left sleeve is taken up on the body's chart, where its stitches are held: the bar is the knitting's, as it always is.
+    expect(host.querySelector(".view-tab.is-shown")?.textContent).toMatch(/^Body/);
+    expect(bar()).toContain("% knitted");
+    expect(bar()).not.toContain("this piece");
+    // And so on the body's own tab; another's is that piece's.
+    await act(async () => tab("Body")!.click());
+    expect(bar()).toContain("% knitted");
+    await act(async () => tab("Right sleeve")!.click());
+    expect(bar()).toContain("Begin this piece");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
 it("lists the pieces on the jumper's page once they are knitted out of order, and goes to knit another", async () => {
   const project = startProject("hamefarin", "xs", "simmer-dim");
   const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");

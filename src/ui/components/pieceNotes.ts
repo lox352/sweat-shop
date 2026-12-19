@@ -13,6 +13,7 @@ export const standing = (piece: PieceOffered, pieces: readonly PieceOffered[]): 
   const on = (piece.waitingOn ?? []).flatMap((index) => (pieces[index] ? [the(pieces[index])] : []));
   return on.length ? `${where} · waits for ${listed(on)}` : where;
 };
+
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /**

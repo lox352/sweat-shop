@@ -728,8 +728,14 @@ const ProjectView: React.FC<{
     ...(waited.piece.ready ? { onKnit: () => switchTo(waited.piece.index) } : {}),
     onChoose: openPieces,
   };
-  // Looking about the chart, the piece the view shown is of, where it isn't the one in hand: the way to knit it is in the bar.
-  const shownPiece = !knitting && shownView ? pieceOfView(built, shownView) : undefined;
+  /*
+   * Looking about the chart, the piece the tab you chose shows, where it
+   * isn't the one in hand: the way to knit it is in the bar. Never the view
+   * the knitting is in, which a piece's first step - taking its stitches up,
+   * casting them on - leaves on the piece before it (see reading/views'
+   * viewsFollowed): the bar is the knitting's there.
+   */
+  const shownPiece = !knitting && shownView && shownView !== knittingIn ? pieceOfView(built, shownView) : undefined;
   const other = shownPiece !== undefined && shownPiece !== places.hand ? offered[shownPiece] : undefined;
   // A moment to say the pieces can be knitted in any order, or that one is finished (see reading/pieces' momentOf), until put away.
   const moment = useMemo(() => momentOf(built, places, offered, index, moves.at(-1)), [built, places, offered, index, moves]);
@@ -817,7 +823,8 @@ const ProjectView: React.FC<{
   // A jumper with a name of its own says which design it is in the small line; one without is that design, yours.
   const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}${project.bottomUp ? " · bottom up" : ""}`;
   // Out of the pattern's order, which piece: the others are knitted too.
-  const knitLabel = counts.worked > 0 ? (ordered ? "Keep knitting" : `Keep knitting the ${offered[places.hand]?.name.toLowerCase()}`) : "Start knitting";
+  const inHand = !ordered ? offered[places.hand] : undefined;
+  const knitLabel = counts.worked === 0 ? "Start knitting" : inHand ? `Keep knitting the ${inHand.name.toLowerCase()}` : "Keep knitting";
 
   if (exploring && detail && time) {
     return (
