@@ -609,6 +609,8 @@ const ProjectView: React.FC<{
   const chosen = !knitting ? views.find((one) => one.id === chosenView) : undefined;
   const shownView = chosen && chosen.id !== tabOf(knittingIn) ? chosen : knittingIn;
   const chart = shownView ? viewChart(built, counted, shownView) : { layout: counted.layout, markers: counted.markers };
+  // The view the knitting is in, charted: the window of it on the jumper's page.
+  const knittingChart = knittingIn ? viewChart(built, counted, knittingIn) : chart;
   /*
    * The view the knitting comes to next, laid out ahead while it is near:
    * a sleeve put on hold takes the chart to what is left on the needles, a
@@ -799,14 +801,12 @@ const ProjectView: React.FC<{
   );
   const face = faceAfter(turnIds, soFar);
   /*
-   * And its chart made, as the chart will ask for it there: see sceneFor. So
-   * too, from the jumper's page, the chart of the view the knitting is in,
-   * which Keep knitting opens: the first time in a visit, it was made in
-   * the tap, half a second on a phone.
+   * And its chart made, as the chart will ask for it there: see sceneFor.
+   * Not from the jumper's page, where the chart of the view the knitting is
+   * in, which Keep knitting opens, is made already for the window of it.
    */
   const makeOneLean = sweater.stitchNotes?.m1?.lean;
-  const ahead =
-    view === "overview" ? knittingIn : nextView && nextView.begins - project.progress <= aheadOfView ? nextView : undefined;
+  const ahead = view !== "overview" && nextView && nextView.begins - project.progress <= aheadOfView ? nextView : undefined;
   useEffect(() => {
     if (!ahead) return;
     // Laid out, then its chart made, each a task of its own, so that a tap waits for one at most.
@@ -815,9 +815,9 @@ const ProjectView: React.FC<{
       timer = setTimeout(() => {
         sceneFor(layout, { stitches, rounds: counted.rounds, face, makeOneLean, markers, names, pieces: sweater.pieces, holdRegions });
       }, 50);
-    }, view === "overview" ? 1200 : 600);
+    }, 600);
     return () => clearTimeout(timer);
-  }, [ahead, view, project.progress, built, counted, stitches, face, makeOneLean, names, sweater.pieces, holdRegions]);
+  }, [ahead, project.progress, built, counted, stitches, face, makeOneLean, names, sweater.pieces, holdRegions]);
   const currentStitch = run ? keyEntryAt(stitches, run.startId, sweater.stitchNotes)?.id : undefined;
 
   const title = project.name ?? sweater.name;
@@ -1005,18 +1005,26 @@ const ProjectView: React.FC<{
           />
         </section>
       )}
-      {/* The whole of the chart is a tap away. */}
+      {/*
+        * The whole of the chart is a tap away, and this is a window of it as
+        * it opens: the view the knitting is in, every round numbered as it is
+        * there. Not the whole jumper's, where from the bottom up a sleeve and
+        * the body share rows each numbers its own way, and the body's numbers
+        * would stand beside the sleeve's rounds.
+        */}
       <Link to={chartPath(project.id)} className="chart-window" aria-label="View chart">
         <div className="chart-fills" {...{ inert: "" }}>
-          <section className="chart-page">
+          <section className="chart-page" data-view={knittingIn?.id}>
             <Chart
+              key={knittingIn?.id}
               stitches={stitches}
               rounds={counted.rounds}
-              layout={counted.layout}
-              markers={counted.markers}
+              layout={knittingChart.layout}
+              markers={knittingChart.markers}
               palette={palette}
               soFar={soFar}
               follow
+              names={names}
               stitchNotes={sweater.stitchNotes}
               pieces={sweater.pieces}
               kinds={counted.kinds}

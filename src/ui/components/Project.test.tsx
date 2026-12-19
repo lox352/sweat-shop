@@ -10,9 +10,12 @@ import { currentEdition } from "../../library/editions";
 import { countedAt } from "../../reading/counted";
 import { upTo } from "../../reading/places";
 import { segmentsOf } from "../../reading/segments";
+import { type ChartLayout, rowName } from "../../reading/layout";
 
 vi.mock("./SweaterModel", () => ({ default: () => null }));
-vi.mock("../chart/Chart", () => ({ default: () => null }));
+// The chart isn't drawn here, but what each is given to draw is kept, in the order they are drawn, until the test is over.
+const charts = vi.hoisted(() => [] as { layout: ChartLayout }[]);
+vi.mock("../chart/Chart", () => ({ default: (props: { layout: ChartLayout }) => { charts.push(props); return null; } }));
 // The note on an update, which says how it falls for the knitter (see its own tests): here, taken, with the places the test says.
 const update = vi.hoisted(() => ({ placed: undefined as { progress: number; pieces?: number[] } | undefined }));
 vi.mock("./PatternUpdated", () => ({
@@ -20,7 +23,7 @@ vi.mock("./PatternUpdated", () => ({
     <button type="button" onClick={() => onSwitch(update.placed)}>Take the update</button>
   ),
 }));
-afterEach(() => { vi.useRealTimers(); localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); charts.length = 0; });
 
 it("saves once per action under StrictMode and undoes more than one step", async () => {
   const project = startProject("hamefarin", "xs", "simmer-dim");
@@ -659,6 +662,26 @@ it("from the bottom up, offers the pieces as one is begun, not as the body knits
     expect(host.querySelector(".knitting-step")?.textContent).toContain("Knit across the left sleeve");
     expect(button("On the needles: carry on")).toBeDefined();
     expect(button("Pieces")).toBeUndefined();
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("windows the chart on the jumper's page as it opens, every round numbered as there: from the bottom up, a sleeve's as the sleeve counts them, not the body", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim", {}, undefined, { bottomUp: true });
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs", undefined, true);
+  const [, sleeve] = segmentsOf(knitting).segments;
+  // The right sleeve's 57th round begun. On the whole jumper's chart its row is shared with the body's 31st.
+  const round = knitting.rounds.filter(ids => ids[0] >= sleeve.first && ids[0] <= sleeve.last)[56];
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: round[0] }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<App />));
+    expect(host.querySelector(".chart-window-label strong")?.textContent).toBe("Right sleeve, round 57 of 138");
+    expect(host.querySelector(".chart-window .chart-page")?.getAttribute("data-view")).toBe("piece-sleeve-right");
+    const { layout } = charts.at(-1)!;
+    expect(rowName(layout, layout.cells.get(round[1])!.row)).toBe(57);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
