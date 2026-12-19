@@ -19,7 +19,8 @@ import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import type { ChartView } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
-import { type Change, type Saved, changesBetween, lastWorked, movedTo, placesOf, sameSaved, savedOf, upTo } from "../../reading/places";
+import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
+import { piecesOffered, waitingFor } from "../../reading/pieces";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { faceAfter, holdsIn, needleChangesIn, turnsIn } from "../chart/chart-marks";
 import { metresFor } from "../../reading/yardage";
@@ -57,6 +58,7 @@ import SweaterModel from "./SweaterModel";
 import Chart from "../chart/Chart";
 import KnittingPanel from "./KnittingPanel";
 import { KeySheet } from "./KnitKey";
+import PiecesSheet from "./PiecesSheet";
 import { recordProgress, recordSwitch } from "../../projects/timing/log";
 import { useKnittingTime, useTimeDetail, useTimeRecording } from "../useKnittingTime";
 import { TimeFigures } from "./KnittingTime";
@@ -195,8 +197,8 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   const [project, setProject] = useState<SavedProject | undefined>(() =>
     projectId ? readProject(projectId) : undefined,
   );
-  /** Where the knitting was before each change, most recent last: progress, and each piece's place where they are kept. */
-  const [history, setHistory] = useState<Saved[]>([]);
+  /** The moves of the knitting, to undo, most recent last: each piece's are undone in its turn (see reading/places' undone). */
+  const [moves, setMoves] = useState<Move[]>([]);
   const currentProject = useRef(project);
   const adopt = useCallback((next: SavedProject | undefined) => {
     currentProject.current = next;
@@ -286,7 +288,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
       void made;
       return { ...(placed ? placedAt(rest, placed) : rest), edition };
     });
-    setHistory([]);
+    setMoves([]);
     dropUnknitted();
   }, [change]);
   // An update that changes nothing ahead, seen: the project knits on what it has, which is up to date with it.
@@ -304,24 +306,24 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
       const joined = withMade(now, to ? madeWith(now, { join: to, round }) : undefined);
       return { ...(placed ? placedAt(joined, placed) : joined), edition: file.edition, upTo: to };
     });
-    setHistory([]);
+    setMoves([]);
     dropUnknitted();
   }, [change]);
   useTimeRecording(project && sweater && view === "chart" ? project.id : undefined, knitting);
 
   useEffect(() => {
     adopt(projectId ? readProject(projectId) : undefined);
-    setHistory([]);
+    setMoves([]);
     const refresh = (event: StorageEvent) => {
       if (event.key === null || event.key === `project-${projectId}`) {
         adopt(projectId ? readProject(projectId) : undefined);
-        setHistory([]);
+        setMoves([]);
       }
     };
     window.addEventListener("storage", refresh);
     const refreshLocal = () => {
       const next = projectId ? readProject(projectId) : undefined;
-      if (next?.updatedAt !== currentProject.current?.updatedAt) setHistory([]);
+      if (next?.updatedAt !== currentProject.current?.updatedAt) setMoves([]);
       adopt(next);
     };
     window.addEventListener(projectsChanged, refreshLocal);
@@ -334,21 +336,23 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   /**
    * Move the knitting to new places - progress, and each piece's place where
    * they are kept (see reading/places) - and write the changes of progress
-   * that make the move into the knitting-time log, if it was saved. Kept to
-   * undo, but for an undo, which takes the last kept off.
+   * that make the move into the knitting-time log, if it was saved. A move a
+   * piece made is kept, to undo; an undo takes the move it undoes off; and
+   * another piece taken in hand is neither, as taking the first back undoes it.
    */
-  const move = useCallback((next: Saved, changes: Change[], undo = false) => {
+  const move = useCallback((next: Saved, changes: Change[], kept?: { made: Move } | { undoes: Move }) => {
     const current = currentProject.current;
-    if (undo) setHistory((past) => past.slice(0, -1));
+    const undoes = kept && "undoes" in kept ? kept.undoes : undefined;
+    if (undoes) setMoves((past) => past.filter((one) => one !== undoes));
     if (!current || sameSaved(current, next)) return;
     change((project) => placedAt(project, next));
     const saved = currentProject.current;
     if (!saved || !sameSaved(saved, next)) return;
     for (const { from, to, between } of changes) {
       if (between) recordSwitch(saved.id, to);
-      else recordProgress(saved.id, from, to, undo);
+      else recordProgress(saved.id, from, to, undoes !== undefined);
     }
-    if (!undo) setHistory((past) => [...past.slice(-(undoLimit - 1)), { progress: current.progress, ...(current.pieces ? { pieces: current.pieces } : {}) }]);
+    if (kept && "made" in kept) setMoves((past) => [...past.slice(-(undoLimit - 1)), kept.made]);
   }, [change]);
 
   const setColourway = useCallback((colourwayId: string) => {
@@ -373,13 +377,13 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
     if (!keepKnitting(fitted.file)) return;
     // Worked out from the pattern as it is now. What it left is kept, to go back to: see fitTaken.
     change((current) => fitTaken(current, { ...fitted, edition: fitted.file.edition, ...(instead === undefined ? {} : { instead }) }, currentEdition(current.sweaterId, current.sizeId, current.bottomUp)));
-    setHistory([]);
+    setMoves([]);
     dropUnknitted();
   }, [change]);
 
   const leaveFit = useCallback(() => {
     change(fitLeft);
-    setHistory([]);
+    setMoves([]);
     dropUnknitted();
   }, [change]);
   // The knitting has passed the round its fit was planned from: what the fit left is let go.
@@ -462,7 +466,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
         setParams(next, { replace: true });
       }}
       move={move}
-      previous={history.at(-1)}
+      moves={moves}
       setColourway={setColourway}
       setTrim={setTrim}
       setShade={setShade}
@@ -485,9 +489,9 @@ const ProjectView: React.FC<{
   knitting: boolean;
   setKnitting: (on: boolean) => void;
   /** Move the knitting to new places, with the changes of progress that make the move: see Project's move. */
-  move: (next: Saved, changes: Change[], undo?: boolean) => void;
-  /** Where the knitting was before the last change still to undo, if there is one. */
-  previous?: Saved;
+  move: (next: Saved, changes: Change[], kept?: { made: Move } | { undoes: Move }) => void;
+  /** The moves of the knitting, to undo: see Project's moves. */
+  moves: readonly Move[];
   setColourway: (id: string) => void;
   setTrim: (trim: string | undefined) => void;
   setShade: (slots: SlotId[], chosen: Chosen | undefined) => void;
@@ -506,7 +510,7 @@ const ProjectView: React.FC<{
   knitting,
   setKnitting,
   move,
-  previous,
+  moves,
   setColourway,
   setTrim,
   setShade,
@@ -526,21 +530,28 @@ const ProjectView: React.FC<{
   const knitted = useKnitting(sweater, size.id, edition, project.bottomUp);
   const { places, soFar } = usePlaces(knitted, project);
   const built = useKnitted(sweater, knitted, soFar);
-  // The piece in hand worked to `next`, either way, as far as it can be: see places' movedTo.
+  // The piece in hand worked to `next`, either way, as far as it can be: see places' movedTo. Kept, to undo.
   const setProgress = useCallback(
     (next: number) => {
       const to = movedTo(built, places, next);
+      if (to !== places) move(savedOf(built, to), changesBetween(built, places, to), { made: { before: places, after: to } });
+    },
+    [built, places, move],
+  );
+  // Back from the last move of the piece in hand: see places' undone.
+  const undoing = useMemo(() => undone(built, places, moves), [built, places, moves]);
+  const undo = useCallback(() => {
+    if (undoing) move(savedOf(built, undoing.places), changesBetween(built, places, undoing.places), { undoes: undoing.move });
+  }, [built, places, undoing, move]);
+  const canUndo = undoing !== undefined;
+  // Another piece taken in hand, where it is: no move to undo, as taking this one back undoes it. See places' switchedTo.
+  const switchTo = useCallback(
+    (index: number) => {
+      const to = switchedTo(built, places, index);
       if (to !== places) move(savedOf(built, to), changesBetween(built, places, to));
     },
     [built, places, move],
   );
-  // Back to where the knitting was before the last change: each piece where it was, and the one in hand.
-  const undo = useCallback(() => {
-    if (!previous) return;
-    const to = placesOf(built, previous);
-    move(savedOf(built, to), changesBetween(built, places, to), true);
-  }, [built, places, previous, move]);
-  const canUndo = previous !== undefined;
   const { stitches, rounds, index, yoke, holdRegions, view: counted, views, following } = built;
   // A sweater knitted from the bottom up says its holds in words of its own: see stepsUp.
   const stepNote = useMemo(() => (built.bottomUp ? stepsUp(sweater.pieces, built.holds) : undefined), [built.bottomUp, built.holds, sweater.pieces]);
@@ -679,6 +690,28 @@ const ProjectView: React.FC<{
   const [keyOpen, setKeyOpen] = useState(false);
   const closeKey = useCallback(() => setKeyOpen(false), []);
   useEffect(() => setKeyOpen(false), [knitting]);
+  /*
+   * The pieces, each as the knitter is offered it (see reading/pieces), and
+   * over the lower part of the screen as the key is, to knit another. The
+   * way to them is the piece's name in the panel, where another can be
+   * knitted now: a knitter who keeps to the pattern's order needn't see more.
+   */
+  const offered = useMemo(() => piecesOffered(built, places, index, sweater.pieces), [built, places, index, sweater.pieces]);
+  const another = offered.some((piece) => piece.index !== places.hand && piece.ready);
+  const [piecesOpen, setPiecesOpen] = useState(false);
+  const openPieces = useCallback(() => setPiecesOpen(true), []);
+  const closePieces = useCallback(() => setPiecesOpen(false), []);
+  useEffect(() => setPiecesOpen(false), [knitting]);
+  // The piece in hand waiting for another to be knitted further, and the way to that one: see reading/pieces' waitingFor.
+  const waited = useMemo(() => waitingFor(offered, places.hand, index), [offered, places.hand, index]);
+  const waiting = waited && {
+    name: waited.piece.name,
+    begun: waited.piece.begun,
+    ...(waited.piece.round ? { round: waited.piece.round } : {}),
+    to: waited.to,
+    ...(waited.piece.ready ? { onKnit: () => switchTo(waited.piece.index) } : {}),
+    onChoose: openPieces,
+  };
   // The chart is a view over the jumper's page: the way out of it, in the corner every view's is in.
   const close = (
     <Link to={overviewPath(project.id)} className="chart-close" aria-label="Close the chart">
@@ -839,6 +872,8 @@ const ProjectView: React.FC<{
             onOpenKey={() => setKeyOpen(true)}
             makeOnesAtMarkers={makeOnes}
             stepNote={stepNote}
+            onPieces={another ? openPieces : undefined}
+            waiting={waiting}
           />
         ) : (
           <LookBar
@@ -862,6 +897,17 @@ const ProjectView: React.FC<{
             turns={turnsIn(stitches, rounds)}
             face={face}
             onClose={closeKey}
+          />
+        )}
+        {piecesOpen && (
+          <PiecesSheet
+            pieces={offered}
+            hand={places.hand}
+            onKnit={(index) => {
+              switchTo(index);
+              closePieces();
+            }}
+            onClose={closePieces}
           />
         )}
       </PageLayout>

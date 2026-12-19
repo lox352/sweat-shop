@@ -110,6 +110,11 @@
   grid-area: key;
 }
 
+/* On a step, which has no "End of round", the pieces take its place. */
+.knitting-pieces-step {
+  grid-area: round;
+}
+
 .knitting-go {
   grid-area: go;
   white-space: normal;
@@ -353,4 +358,20 @@
   color: var(--crimson);
 }
 
-
+/* The piece's name, where another piece could be knitted: the way to the pieces, in the readout's own words. */
+.knitting-pieces {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 44px;
+  margin: -0.6rem 0;
+  padding: 0 0.2rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}

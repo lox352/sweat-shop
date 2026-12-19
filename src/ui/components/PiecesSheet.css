@@ -1,0 +1,100 @@
+/* The pieces, in a sheet over the lower part of the screen, as the key is: see KnittingPanel.css's .key-sheet. */
+.pieces-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgb(31 29 27 / 0.3);
+}
+
+.pieces-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-height: 72dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-raised);
+  border-top: 2px solid var(--crimson);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: 0 -10px 30px rgb(0 0 0 / 0.22);
+}
+
+.pieces-sheet:focus {
+  outline: none;
+}
+
+.pieces-lead {
+  margin: 0 0 0.4rem;
+  font-size: var(--text-m);
+  color: var(--ink-soft);
+}
+
+.pieces-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pieces-piece {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.pieces-piece-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.pieces-piece-text strong {
+  font-size: var(--text-l);
+}
+
+.pieces-piece-text .quiet {
+  font-size: var(--text-s);
+}
+
+.pieces-bar {
+  display: block;
+  height: 4px;
+  margin-top: 0.4rem;
+  border-radius: 2px;
+  background: var(--paper-sunk);
+  overflow: hidden;
+}
+
+.pieces-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink-faint);
+}
+
+.is-in-hand .pieces-bar span {
+  background: var(--crimson);
+}
+
+.pieces-in-hand,
+.pieces-knit {
+  flex: 0 0 7.5rem;
+  text-align: center;
+}
+
+.pieces-in-hand {
+  font-size: var(--text-s);
+  font-weight: 600;
+  color: var(--crimson);
+}
+
+.pieces-foot {
+  margin: 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--text-s);
+}

@@ -290,3 +290,115 @@ it("takes an update with each piece where the note carried it to, and nothing be
     expect(button("Undo")!.disabled).toBe(true);
   } finally { update.placed = undefined; await act(async () => root.unmount()); host.remove(); }
 });
+
+it("opens the pieces from the piece's name, takes another in hand where it is, and undoes each piece's own moves", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body, sleeve, other] = segmentsOf(knitting).segments;
+  // Deep in the body, in hand; the first sleeve begun, the second not.
+  const bodyAt = body.last - 400;
+  const sleeveAt = sleeve.first + 100;
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: bodyAt, pieces: [bodyAt, sleeveAt, other.first - 1] }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  const click = async (label: string) => {
+    expect(button(label), label).toBeDefined();
+    await act(async () => button(label)!.click());
+  };
+  const sheet = () => host.querySelector<HTMLElement>('[role="dialog"][aria-label="Pieces"]');
+  const kept = () => {
+    const now = readProject(project.id)!;
+    return { progress: now.progress, pieces: now.pieces };
+  };
+  try {
+    await act(async () => root.render(<App />));
+    await click("End of round");
+    const bodyRound = kept().progress;
+    // The piece's name opens the pieces: the body on the needles, each sleeve to knit.
+    await click("Body");
+    expect([...sheet()!.querySelectorAll(".pieces-piece strong")].map(name => name.textContent)).toEqual(["Body", "Left sleeve", "Right sleeve"]);
+    expect(sheet()!.querySelector(".is-in-hand")?.textContent).toContain("On your needles");
+    expect(sheet()!.querySelector('button[aria-label="Begin the right sleeve"]')).not.toBeNull();
+    // Keys pressed with the pieces open are theirs: nothing is knitted behind them.
+    expect(document.activeElement).toBe(sheet());
+    for (const key of [" ", "ArrowRight", "Enter", "ArrowUp"]) {
+      await act(async () => sheet()!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+    }
+    expect(kept().progress).toBe(bodyRound);
+    await act(async () => sheet()!.querySelector<HTMLButtonElement>('button[aria-label="Knit the left sleeve"]')!.click());
+    expect(sheet()).toBeNull();
+    expect(kept()).toEqual({ progress: sleeveAt, pieces: [bodyRound, sleeveAt, other.first - 1] });
+    // The body's round is the body's to undo, not the sleeve's.
+    expect(button("Undo")!.disabled).toBe(true);
+    await click("End of round");
+    const sleeveRound = kept().progress;
+    expect(sleeveRound).toBeGreaterThan(sleeveAt);
+    await click("Undo");
+    expect(kept()).toEqual({ progress: sleeveAt, pieces: [bodyRound, sleeveAt, other.first - 1] });
+    expect(button("Undo")!.disabled).toBe(true);
+    // The body back in hand, where it was: its round undone, the sleeve where it is.
+    await click("Left sleeve");
+    await act(async () => sheet()!.querySelector<HTMLButtonElement>('button[aria-label="Knit the body"]')!.click());
+    expect(kept().progress).toBe(bodyRound);
+    await click("Undo");
+    expect(kept()).toEqual({ progress: bodyAt, pieces: [bodyAt, sleeveAt, other.first - 1] });
+    // Taking a piece in hand knits nothing: untimed, each time.
+    expect(actionsOf(readLog(project.id)).map(({ from, to, undo, untimed }) => [from, to, !!undo, !!untimed])).toEqual([
+      [0, bodyAt, false, true],
+      [bodyAt, bodyRound, false, false],
+      [bodyRound, sleeveAt, false, true],
+      [sleeveAt, sleeveRound, false, false],
+      [sleeveRound, sleeveAt, true, false],
+      [sleeveAt, bodyRound, false, true],
+      [bodyRound, bodyAt, true, false],
+    ]);
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("names the piece in hand plainly until another can be knitted", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<App />));
+    // At the cast-on, from the top down, the sleeves wait for the yoke to divide.
+    expect(host.querySelector(".knitting-pieces")).toBeNull();
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("says what the piece in hand waits for, and takes the knitter to it", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim", {}, undefined, { bottomUp: true });
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs", undefined, true);
+  const [sleeve, other, body, graft, otherGraft] = segmentsOf(knitting).segments;
+  // The body knitted up to the round that joins the sleeves on, where it takes up the first sleeve's stitches: that sleeve half knitted.
+  const joins = body.waits.find(wait => wait.on === 0)!;
+  const sleeveAt = Math.floor((sleeve.first + sleeve.last) / 2);
+  const pieces = [sleeveAt, other.first - 1, joins.at - 1, graft.first - 1, otherGraft.first - 1];
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: joins.at - 1, pieces }));
+  window.location.hash = `#/project/${bareIdFor(project.id)}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  try {
+    await act(async () => root.render(<App />));
+    expect(host.textContent).toContain("Knit the left sleeve first");
+    expect(host.textContent).toContain("so it needs finishing before you can carry on here");
+    expect(button("End of round")).toBeUndefined();
+    await act(async () => button("Knit the left sleeve")!.click());
+    const now = readProject(project.id)!;
+    expect({ progress: now.progress, pieces: now.pieces }).toEqual({ progress: sleeveAt, pieces });
+    // Each piece says what it waits for: the second sleeve's graft, for that sleeve and the yoke both.
+    await act(async () => host.querySelector<HTMLButtonElement>(".knitting-pieces")!.click());
+    const rows = [...host.querySelectorAll(".pieces-piece")].map(row => row.textContent);
+    expect(rows).toHaveLength(5);
+    expect(rows[2]).toContain("waits for the left sleeve");
+    expect(rows[3]).toContain("Not begun · waits for the left sleeve");
+    expect(rows[4]).toContain("Not begun · waits for the right sleeve and the yoke");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

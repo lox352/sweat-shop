@@ -46,6 +46,31 @@ interface KnittingPanelProps {
    * on hold, and takes them up again, for reasons of its own. See StepWords.
    */
   stepNote?: (step: Stitch, position: Position) => StepWords | undefined;
+  /**
+   * Opens the pieces, to knit another (see PiecesSheet): given where another
+   * can be knitted now, and offered from the piece's name, and from a step
+   * that begins a piece.
+   */
+  onPieces?: () => void;
+  /** Where the piece in hand can't go on until another is knitted further: see Waiting. */
+  waiting?: Waiting;
+}
+
+/**
+ * The piece in hand waiting for another to be knitted further, as the panel
+ * says it (see reading/pieces' waitingFor): which, how far it has to go, and
+ * where it is.
+ */
+export interface Waiting {
+  /** The piece waited for, as the panel names it; begun, and at its round, or not. */
+  name: string;
+  begun: boolean;
+  round?: { row: number; of: number };
+  /** How far it has to be knitted: to the end of a round of it, or finished. */
+  to: { row: number; of: number } | "finished";
+  /** Take it in hand, where it can be knitted now; and otherwise, choose a piece that can. */
+  onKnit?: () => void;
+  onChoose: () => void;
 }
 
 /** A step in a pattern's own words: its heading, how to do it, and what the button says once it is done. */
@@ -134,6 +159,23 @@ const StepHeading: React.FC<{ symbol: React.ReactNode; children: React.ReactNode
     <span className="knitting-step-symbol">{symbol}</span>
     <span>{children}</span>
   </strong>
+);
+
+/** Waiting: two bars, as a pause is drawn. */
+const WaitSwatch: React.FC = () => (
+  <svg className="key-swatch" width="24" height="24" viewBox="0 0 1 1" aria-hidden="true">
+    <path d="M0.36 0.2V0.8M0.64 0.2V0.8" className="key-join" />
+  </svg>
+);
+
+/** The way to the pieces from where the panel names one: a button on the name, saying what it opens. */
+const PiecesButton: React.FC<{ onPieces: () => void; children: React.ReactNode }> = ({ onPieces, children }) => (
+  <button type="button" className="knitting-pieces" onClick={onPieces} aria-haspopup="dialog" title="Pieces">
+    {children}
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </button>
 );
 
 /** The join's heading takes a single arrow, the way the round carries on. */
@@ -378,6 +420,8 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   onOpenKey,
   makeOnesAtMarkers,
   stepNote,
+  onPieces,
+  waiting,
 }) => {
   const { progress } = soFar;
   const position = positionOf(stitches, progress, index);
@@ -432,7 +476,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
       const target = event.target as HTMLElement | null;
       if (
         target &&
-        (target.closest("input, button, select, a, textarea, summary, dialog, [role=button]") ||
+        (target.closest("input, button, select, a, textarea, summary, dialog, [aria-modal=true], [role=button]") ||
           target.isContentEditable)
       ) {
         return;
@@ -485,6 +529,50 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
     while (end + 1 < index.roundKinds.length && turning(index.roundKinds[end + 1])) end++;
     return { at: position.round - start, of: end - start + 1 };
   }, [position.kind, position.round, index.roundKinds]);
+
+  /*
+   * Waiting for another piece: nothing here to knit until it is knitted
+   * further, so the panel says so, and the one thing to do is go and knit it.
+   */
+  if (waiting && !position.finished) {
+    const name = waiting.name.toLowerCase();
+    return (
+      <div className="knitting-panel">
+        <div className="knitting-bar" aria-hidden="true">
+          <span style={{ width: `${counts.percent}%` }} />
+        </div>
+        <button type="button" className="knitting-close" onClick={onStop} aria-label="Stop knitting" title="Stop knitting">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4.5 7.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+          {`${where}, stitch ${position.stitchInRound}. Knit the ${name} first.`}
+        </p>
+        <div className="knitting-step knitting-waiting">
+          <StepHeading symbol={<WaitSwatch />}>Knit the {name} first</StepHeading>
+          <span className="quiet">
+            {waiting.to === "finished"
+              ? `What comes next goes on from the end of the ${name}, so it needs finishing before you can carry on here.`
+              : `What comes next goes on from round ${waiting.to.row} of the ${name}, so it needs knitting that far before you can carry on here.`}{" "}
+            {waiting.round ? `It is at round ${waiting.round.row} of ${waiting.round.of}. ` : waiting.begun ? "" : "It isn't begun yet. "}
+            Your place here is kept.
+          </span>
+        </div>
+        <div className="knitting-actions">
+          <UndoButton onUndo={onUndo} canUndo={canUndo} />
+          {onOpenKey && (
+            <Button variant="secondary" className="knitting-key" onClick={onOpenKey}>
+              Key
+            </Button>
+          )}
+          <Button variant="primary" size="lg" className="knitting-go" onClick={waiting.onKnit ?? waiting.onChoose}>
+            {waiting.onKnit ? `Knit the ${name}` : "Choose a piece"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (
     position.joinNext ||
@@ -567,6 +655,12 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
         )}
         <div className="knitting-actions">
           <UndoButton onUndo={onUndo} canUndo={canUndo} />
+          {/* Beginning a piece, another could be begun instead, or carried on with. */}
+          {onPieces && position.resumeNext && (
+            <Button variant="quiet" className="knitting-pieces-step" onClick={onPieces} aria-haspopup="dialog">
+              Pieces
+            </Button>
+          )}
           {onOpenKey && (
             <Button variant="secondary" className="knitting-key" onClick={onOpenKey}>
               Key
@@ -653,7 +747,8 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
           <span className="knitting-figure">
             <em>{shortRows.at}</em>
             <span className="quiet">
-              of {shortRows.of} short rows{position.piece && ` · ${position.piece.label}`}
+              of {shortRows.of} short rows
+              {position.piece && (onPieces ? <> · <PiecesButton onPieces={onPieces}>{position.piece.label}</PiecesButton></> : ` · ${position.piece.label}`)}
             </span>
           </span>
         ) : (
@@ -661,7 +756,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
             <em>{position.row}</em>
             <span className="quiet">
               of {position.piece ? position.piece.lastRow : position.totalRounds} rounds
-              {position.piece && ` · ${position.piece.label}`}
+              {position.piece && (onPieces ? <> · <PiecesButton onPieces={onPieces}>{position.piece.label}</PiecesButton></> : ` · ${position.piece.label}`)}
             </span>
           </span>
         )}
