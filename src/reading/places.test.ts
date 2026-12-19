@@ -323,7 +323,7 @@ describe("how each piece stands", () => {
     expect(past.some((piece) => piece.waiting)).toBe(false);
   });
 
-  it("names every piece what it waits at waits for", () => {
+  it("names every piece its next stitch waits for, where it can't go on", () => {
     const [leftSleeve, rightSleeve, body, leftGraft, rightGraft] = segmentsOf(up).segments;
     const joiningLeft = body.waits[0];
     // The left sleeve short of what the body joins, the right not begun, and the body at the joining round: the
