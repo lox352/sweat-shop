@@ -161,6 +161,26 @@ export const switchedTo = (knitting: Knitting, places: Places, index: number): P
   return segment && index !== places.hand && places.at[index] < segment.last ? { at: places.at, hand: index } : places;
 };
 
+/**
+ * The places on other knitting, the same as this one's at every instruction
+ * worked and where it is - an update to the pattern, taken from where the
+ * knitter is (see library/editions/difference): each piece begun where it
+ * was, each not begun not begun in the other, wherever that has it, and the
+ * same piece in hand, unless that is finished in it. Undefined where they
+ * can't be: the other is not knitted in the same pieces, in the same order,
+ * or a piece of it would wait for more than is worked of another.
+ */
+export const carriedTo = (from: Knitting, to: Knitting, places: Places): Places | undefined => {
+  const was = segmentsOf(from).segments;
+  const now = segmentsOf(to).segments;
+  if (now.length !== was.length || now.some((segment, i) => segment.pieces.join() !== was[i].pieces.join())) return undefined;
+  const begun = was.map((segment, i) => places.at[i] !== unbegun(segment));
+  const at = was.map((_, i) => (begun[i] ? places.at[i] : unbegun(now[i])));
+  // A piece begun begins where it did, and has its place in it.
+  if (now.some((segment, i) => begun[i] && (segment.first !== was[i].first || at[i] > segment.last)) || !met(now, at)) return undefined;
+  return { at, hand: at[places.hand] < now[places.hand].last ? places.hand : firstUnfinished(now, at) };
+};
+
 /** Runs of instructions, by id: the first and the last of each, in order. */
 export type Runs = readonly (readonly [number, number])[];
 
@@ -222,6 +242,9 @@ export const isWorked = (soFar: SoFar, id: number): boolean => {
 
 /** The instructions worked, in runs: see Runs. */
 export const workedRuns = (soFar: SoFar): Runs => soFar.runs ?? (soFar.progress >= 0 ? [[0, soFar.progress]] : []);
+
+/** The last instruction worked, of any piece: in the pattern's order, progress; in any other, the piece in hand need not be the furthest on. */
+export const lastWorked = (soFar: SoFar): number => soFar.runs?.at(-1)?.[1] ?? soFar.progress;
 
 /** The instructions not worked, up to and including `last`, in runs: see Runs. */
 export const unworkedRuns = (soFar: SoFar, last: number): Runs => {

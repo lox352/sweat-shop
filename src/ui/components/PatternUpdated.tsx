@@ -7,6 +7,7 @@ import { type Update, updateFor } from "../../library/editions/difference";
 import { type Fitted, mayFit } from "../../library/fit";
 import type { ProjectFit } from "../../projects/projects";
 import type { Palette } from "../../reading/palette";
+import { type Places, type Saved, type SoFar, carriedTo, savedOf } from "../../reading/places";
 import Refit from "./Refit";
 
 const rounds = (count: number) => `${count} round${count === 1 ? "" : "s"}`;
@@ -18,13 +19,21 @@ const rounds = (count: number) => `${count} round${count === 1 ? "" : "s"}`;
  * falls from their needles (see editions/difference), and the note says
  * which, and offers what can be had - nothing to decide, the update from
  * here, the update from a round ahead, or the rest worked out afresh.
+ *
+ * Its pieces knitted in an order of the knitter's own (see reading/places),
+ * what falls behind them or ahead is what falls behind or ahead of every
+ * piece; and the update is theirs only where each piece can be carried to
+ * it, where it was.
  */
 const PatternUpdated: React.FC<{
   sweater: Design;
   size: SizeAbout;
   knitted: SweaterStitches;
   index: RoundIndex;
-  progress: number;
+  /** What is worked, and the piece in hand: see reading/places. */
+  soFar: SoFar;
+  /** Where each piece is: see reading/places. */
+  places: Places;
   /** The knitter's own tension, where they have said, and where their knitting is fitted to it. */
   tension: Tension | undefined;
   fit: ProjectFit | undefined;
@@ -35,24 +44,43 @@ const PatternUpdated: React.FC<{
   errata?: string;
   /** Told of an update that changes nothing ahead: nothing more to say of it. */
   onSeen: () => void;
-  /** Taking the update as published: every stitch knitted is the same in it. */
-  onSwitch: () => void;
-  /** Taking the update from a round: the knitter's rounds to it, and the update's from there. */
-  onJoin: (knitting: SweaterStitches, round: number) => void;
+  /**
+   * Taking the update as published: every stitch knitted is the same in it.
+   * Knitted in any order, with each piece's place on it: otherwise progress
+   * stays where it is.
+   */
+  onSwitch: (placed?: Saved) => void;
+  /** Taking the update from a round: the knitter's rounds to it, and the update's from there; with each piece's place on it, as onSwitch. */
+  onJoin: (knitting: SweaterStitches, round: number, placed?: Saved) => void;
   /** Taking the rest worked out afresh from the updated pattern. */
   onFit: (fitted: Fitted) => void;
-}> = ({ sweater, size, knitted, index, progress, tension, fit, palette, coloursOn, errata, onSeen, onSwitch, onJoin, onFit }) => {
+}> = ({ sweater, size, knitted, index, soFar, places, tension, fit, palette, coloursOn, errata, onSeen, onSwitch, onJoin, onFit }) => {
   const [update, setUpdate] = useState<Update>();
+  // The size's knitting now: what the update is taken as.
+  const [now, setNow] = useState<SweaterStitches>();
+  const { progress } = soFar;
+  /*
+   * Knitted in any order, each piece's place on other knitting, as the
+   * project keeps it: where they can't be carried, undefined. In the
+   * pattern's order, nothing to carry: progress stays where it is.
+   */
+  const carried = (to: SweaterStitches): Saved | undefined => {
+    const placed = carriedTo(knitted, to, places);
+    return placed && savedOf(to, placed);
+  };
 
   useEffect(() => {
     let open = true;
     // The size's knitting now, the way up it is knitted; where it cannot be fetched, the note does without how the two differ.
     void whenKnitting(sweater, size.id, undefined, knitted.bottomUp).then((now) => {
       if (!open) return;
-      const found = updateFor(knitted, now, progress);
+      const found = updateFor(knitted, now, soFar.runs ?? progress);
+      // Knitted in any order, the update is not to be had where its pieces can't be carried to it, each where it was.
+      const stays = soFar.runs && ((found.kind === "ahead" && !carried(now)) || (found.kind === "joined" && !carried(found.knitting)));
+      setNow(now);
       // Knitting fitted to its knitter is not the pattern's to join an update to: only ever worked out again. Nor is knitting from the bottom up,
       // which is the same sweater from the top down stitch for stitch, and an update's rounds joined to it would be no sweater's.
-      setUpdate((fit && found.kind !== "behind") || (knitted.bottomUp && found.kind === "joined") ? { kind: "apart" } : found);
+      setUpdate((fit && found.kind !== "behind") || (knitted.bottomUp && found.kind === "joined") || stays ? { kind: "apart" } : found);
     }, () => undefined);
     return () => {
       open = false;
@@ -60,6 +88,21 @@ const PatternUpdated: React.FC<{
     // Where the knitter is when the note is first shown: it does not change under them as they knit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sweater, size.id, knitted, fit]);
+
+  /*
+   * Taken from where the knitting is now, which need not be where it was as
+   * the note was first shown: knitted in any order, each piece carried to
+   * the update from where it is, and where they can't be, the update is not
+   * to be had after all.
+   */
+  const take = (to: SweaterStitches, then: (placed?: Saved) => void) => {
+    if (!soFar.runs) return then();
+    const placed = carried(to);
+    if (placed) then(placed);
+    else setUpdate({ kind: "apart" });
+  };
+  const switchTo = (to: SweaterStitches | undefined) => to && take(to, onSwitch);
+  const joinAt = (knitting: SweaterStitches, round: number) => take(knitting, (placed) => onJoin(knitting, round, placed));
 
   const names = roundNames(index);
   const lead = errata ? "This pattern has been corrected since you started it." : "This pattern has been updated since you started it.";
@@ -98,7 +141,7 @@ const PatternUpdated: React.FC<{
             different.
           </p>
           <p className="pattern-updated-actions">
-            <button type="button" className="btn btn-primary" onClick={onSwitch}>
+            <button type="button" className="btn btn-primary" onClick={() => switchTo(now)}>
               Update from here
             </button>
           </p>
@@ -112,14 +155,15 @@ const PatternUpdated: React.FC<{
             {update.changed.length === 1 ? "is" : "are"} different.
           </p>
           <p className="pattern-updated-actions">
-            <button type="button" className="btn btn-primary" onClick={() => onJoin(update.knitting, update.round)}>
+            <button type="button" className="btn btn-primary" onClick={() => joinAt(update.knitting, update.round)}>
               Update from the end of {names[update.round - 1]}
             </button>
           </p>
         </>
       )}
       {update?.kind === "apart" &&
-        (mayFit(sweater, knitted, progress) ? (
+        // Recalculated from the stitches on the needles of the one piece knitted so far: knitted in any order, there is more than one.
+        (!soFar.runs && mayFit(sweater, knitted, progress) ? (
           <Refit
             sweater={sweater}
             size={size}
@@ -139,6 +183,8 @@ const PatternUpdated: React.FC<{
             onTake={onFit}
             onGoBack={() => undefined}
           />
+        ) : soFar.runs ? (
+          <p>The update can't be joined to your knitting with each piece where it is. You knit on as you were.</p>
         ) : (
           <p>The update is on other stitch counts from where you are on, so it can't be joined to your knitting. You knit on as you were.</p>
         ))}

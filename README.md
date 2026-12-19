@@ -207,6 +207,15 @@ stitches whatever the code that built it has since become.
   - **on other counts for good**: nothing to join. A design that can works
     the rest out afresh on the device (see "Fitting a sweater part way
     through"); otherwise they knit on.
+
+  With the pieces knitted in any order (`src/reading/places.ts`), behind and
+  ahead mean behind and ahead of every piece. Taking the update carries each
+  piece to it where it was, and a piece not begun to wherever the update has
+  it. It isn't offered where a piece begun can't be carried, because its
+  stitches are elsewhere in the update; nor joined from a round with rounds
+  before it not knitted, which would be kept as they were and what the
+  update changes of them lost. The rest is recalculated, and a recalculation
+  gone back from, only in the pattern's order.
 - Knitting joined to an update, or fitted, is the project's own: an edition
   named by its knitting like any other, kept on the device and in backups.
   How it was made is kept with it (`made`), and is what makes it again where

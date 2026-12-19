@@ -165,6 +165,27 @@ export const testSweater: SweaterPattern = {
 };
 
 /**
+ * The test sweater with the plain rounds of some of its pieces changed - in
+ * another yarn, or more or fewer of them - as an update to a design might
+ * change it.
+ */
+export const testSweaterChanged = (pieces: string[], change: { slot?: string; count?: number }): SweaterPattern => ({
+  ...testSweater,
+  sizes: testSweater.sizes.map((size) => ({
+    ...size,
+    sections: size.sections.map((section) =>
+      pieces.includes(section.piece) ? { ...section, rounds: section.rounds.map((spec) => (spec.type === "rounds" ? { ...spec, ...change } : spec)) } : section,
+    ),
+  })),
+});
+
+/** The test sweater with its charts redrawn: the first stitch of every row in the other yarn. */
+export const testSweaterRedrawn = (): SweaterPattern => ({
+  ...testSweater,
+  charts: testSweater.charts.map((chart) => ({ ...chart, rows: chart.rows.map(([first, ...rest]) => [{ ...first, slot: first.slot === "A" ? "B" : "A" }, ...rest]) })),
+});
+
+/**
  * The test sweater with German short rows across the back of its neck, after
  * the rib: two pairs, the first reaching 4 stitches past the middle of the
  * back each way and the second 2 further, then on to the end of the round -
