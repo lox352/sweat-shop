@@ -1,9 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import type { PieceOffered } from "../../reading/pieces";
+import { listed } from "./pieceNotes";
 import "./PiecesSheet.css";
-
-/** Names in a list, as a sentence has them: a, b and c. */
-const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
 /** How a piece stands, in a line: finished, its round, or not begun - and what it waits for, where it can't be knitted now. */
 const standing = (piece: PieceOffered, pieces: readonly PieceOffered[]): string => {

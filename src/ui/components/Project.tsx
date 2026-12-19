@@ -20,7 +20,7 @@ import type { ChartView } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
-import { piecesOffered, waitingFor } from "../../reading/pieces";
+import { momentOf, piecesOffered, waitingFor } from "../../reading/pieces";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { faceAfter, holdsIn, needleChangesIn, turnsIn } from "../chart/chart-marks";
 import { metresFor } from "../../reading/yardage";
@@ -59,6 +59,7 @@ import Chart from "../chart/Chart";
 import KnittingPanel from "./KnittingPanel";
 import { KeySheet } from "./KnitKey";
 import PiecesSheet from "./PiecesSheet";
+import { pieceNote } from "./pieceNotes";
 import { recordProgress, recordSwitch } from "../../projects/timing/log";
 import { useKnittingTime, useTimeDetail, useTimeRecording } from "../useKnittingTime";
 import { TimeFigures } from "./KnittingTime";
@@ -712,6 +713,14 @@ const ProjectView: React.FC<{
     ...(waited.piece.ready ? { onKnit: () => switchTo(waited.piece.index) } : {}),
     onChoose: openPieces,
   };
+  // A moment to say the pieces can be knitted in any order, or that one is finished (see reading/pieces' momentOf), until put away.
+  const moment = useMemo(() => momentOf(built, places, offered, index, moves.at(-1)), [built, places, offered, index, moves]);
+  const momentKey = moment && `${moment.kind} ${moment.hand.index} ${moment.kind === "finished" ? moment.finished.index : ""}`;
+  const [putAway, setPutAway] = useState<string>();
+  const note = useMemo(
+    () => (moment && momentKey !== putAway && !waited ? pieceNote(moment, { onKnit: switchTo, onChoose: openPieces, onDismiss: () => setPutAway(momentKey) }) : undefined),
+    [moment, momentKey, putAway, waited, switchTo, openPieces],
+  );
   // The chart is a view over the jumper's page: the way out of it, in the corner every view's is in.
   const close = (
     <Link to={overviewPath(project.id)} className="chart-close" aria-label="Close the chart">
@@ -874,6 +883,7 @@ const ProjectView: React.FC<{
             stepNote={stepNote}
             onPieces={another ? openPieces : undefined}
             waiting={waiting}
+            note={note}
           />
         ) : (
           <LookBar

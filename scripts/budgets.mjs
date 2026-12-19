@@ -71,6 +71,7 @@ const kb = 1024;
  * read off its knitting, for the pieces to be knitted in any order, brings
  * it to 249KB; and the way to choose one, with Undo a piece at a time and
  * the panel waiting for a piece another must be knitted for, to 251KB: 260KB.
+ * The notes that say so, at the moments it matters, bring it to 252KB.
  */
 // A frozen edition of the largest size is 28KB: Thirteen Strips, shaped, in 4XL from the bottom up.
 /*
