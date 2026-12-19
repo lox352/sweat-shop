@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 import { sweaterById } from "../../compiler/designs/index";
 import type { SweaterPattern } from "../../compiler/designs/types";
 import { buildSweater, specEnds } from "../../compiler/engine/engine";
+import { testSweater, testSweaterChanged, testSweaterRedrawn } from "../../compiler/engine/test-sweater";
 import type { SweaterStitches } from "../../pattern/knitted";
+import { carriedTo, soFarOf, workedRuns } from "../../reading/places";
+import { segmentsOf } from "../../reading/segments";
 import { joined, joinedAt, sharedRounds, updateFor } from "./difference";
 import { type EditionFile, decodeEdition, encodeEdition } from "./format";
 
@@ -114,4 +117,72 @@ describe("an update, by where it falls from the knitter's needles", () => {
       }
     }
   }, 600000);
+});
+
+describe("an update to a sweater whose pieces are knitted in any order", () => {
+  const changed = (pieces: string[], change: { slot?: string; count?: number }) => buildSweater(testSweaterChanged(pieces, change), "one");
+  const redrawnTest = buildSweater(testSweaterRedrawn(), "one");
+  const down = buildSweater(testSweater, "one");
+  const [body, left, right] = segmentsOf(down).segments;
+  // To the end of the dividing round, which holds both sleeves' stitches and casts on their underarms.
+  const divided = down.rounds[down.roundLabels.indexOf("Body · dividing round")].at(-1)!;
+  const plainRound = (piece: string) => down.rounds[down.roundLabels.findIndex((label, at) => label.endsWith("plain round") && down.roundPieces[at] === piece)];
+  // The body to there, the left sleeve begun and in hand, the right not begun.
+  const begun = { at: [divided, left.first + 5, right.first - 1], hand: 1 };
+  const worked = (places: { at: number[]; hand: number }) => workedRuns(soFarOf(down, places));
+
+  it("is ahead of the knitter where it is ahead of every piece, wherever the piece in hand is", () => {
+    expect(worked(begun)).toEqual([[0, divided], [left.first, left.first + 5]]);
+    // The body's rounds after the divide in another yarn: none knitted yet, though they come before the sleeve in hand.
+    expect(updateFor(down, changed(["body"], { slot: "B" }), worked(begun)).kind).toBe("ahead");
+    // Read as everything up to the sleeve's place knitted, as in the pattern's order, they would be behind.
+    expect(updateFor(down, changed(["body"], { slot: "B" }), begun.at[1]).kind).toBe("behind");
+    // The sleeve's own plain round, not reached; the other sleeve's.
+    expect(updateFor(down, changed(["sleeve-left"], { slot: "B" }), worked(begun)).kind).toBe("ahead");
+    expect(updateFor(down, changed(["sleeve-right"], { slot: "B" }), worked(begun)).kind).toBe("ahead");
+  });
+
+  it("is behind the knitter where nothing still to knit in any piece changes", () => {
+    // The left sleeve past its plain round: an update to that round is behind, though the body's rounds before it are still to knit.
+    const further = { at: [divided, plainRound("sleeve-left").at(-1)! + 2, right.first - 1], hand: 1 };
+    expect(updateFor(down, changed(["sleeve-left"], { slot: "B" }), worked(further)).kind).toBe("behind");
+    // And the yoke's charts redrawn, every round of them knitted: behind, wherever the pieces are.
+    expect(updateFor(down, redrawnTest, worked(further)).kind).toBe("behind");
+    expect(updateFor(down, redrawnTest, worked(begun)).kind).toBe("behind");
+  });
+
+  it("carries each piece to an update it is ahead of: a piece not begun to wherever the update has it", () => {
+    // Two more rounds of body: the sleeves come two rounds of the body later. Neither begun, with the left in hand.
+    const longer = changed(["body"], { count: 5 });
+    const [, longerLeft, longerRight] = segmentsOf(longer).segments;
+    expect(longerLeft.first).toBe(left.first + 2 * 40);
+    const put = { at: [divided, left.first - 1, right.first - 1], hand: 1 };
+    expect(updateFor(down, longer, worked(put)).kind).toBe("ahead");
+    expect(carriedTo(down, longer, put)).toEqual({ at: [divided, longerLeft.first - 1, longerRight.first - 1], hand: 1 });
+    // A sleeve begun is knitted where the update has other stitches: nothing to carry it to, and no update to take from here.
+    expect(updateFor(down, longer, worked(begun)).kind).toBe("apart");
+    expect(carriedTo(down, longer, begun)).toBeUndefined();
+    // The same counts in another yarn: each piece where it was.
+    expect(carriedTo(down, changed(["body"], { slot: "B" }), begun)).toEqual(begun);
+    expect(body.first).toBe(0);
+  });
+
+  it("isn't joined from a round with rounds before it not knitted: what the update changes of them would be lost", () => {
+    const round = (n: number) => down.rounds[n - 1];
+    // Whatever pieces leave it so: the second round of rib not knitted, which the update changes, and the shaping round after it part way.
+    expect(updateFor(down, redrawnTest, [[0, round(2).at(-1)!], [round(4)[0], round(4)[20]]]).kind).toBe("apart");
+    // Every round before it knitted, as in the pattern's order: joined at the shaping round.
+    expect(updateFor(down, redrawnTest, [[0, round(4)[20]]])).toMatchObject({ kind: "joined", round: 4 });
+  });
+
+  it("joins the knitter's rounds to an update round them: the last knitted of any piece is the round in hand", () => {
+    // Part way round the yoke's shaping round, with a sleeve put in hand before the divide that holds its stitches.
+    const shaping = down.rounds[down.roundLabels.indexOf("Yoke · shaping round")];
+    const early = { at: [shaping[20], left.first - 1, right.first - 1], hand: 1 };
+    const update = updateFor(down, redrawnTest, worked(early));
+    expect(update.kind).toBe("joined");
+    if (update.kind !== "joined") return;
+    expect(update.round).toBe(down.roundLabels.indexOf("Yoke · shaping round") + 1);
+    expect(carriedTo(down, update.knitting, early)).toEqual(early);
+  });
 });

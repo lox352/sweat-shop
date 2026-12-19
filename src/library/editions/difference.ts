@@ -31,13 +31,6 @@ const alike = (a: Stitch, b: Stitch) =>
   a.type === b.type && a.slot === b.slot && a.piece === b.piece && !!a.wrongSide === !!b.wrongSide &&
   a.links.length === b.links.length && a.links.every((link, i) => a.id - link === b.id - b.links[i]);
 
-/** The first stitch at which two knittings differ, or undefined if one only runs on past the other. */
-export const firstDifference = (mine: Stitch[], now: Stitch[]): number | undefined => {
-  const shorter = Math.min(mine.length, now.length);
-  for (let id = 0; id < shorter; id++) if (!alike(mine[id], now[id])) return id;
-  return mine.length === now.length ? undefined : shorter;
-};
-
 /** A round as a written pattern would have it: what it is, and each stitch's kind and yarn, in order. */
 const written = (knitted: SweaterStitches, at: number): string => {
   const out = [knitted.roundKinds[at], knitted.roundPieces[at]];
@@ -165,28 +158,52 @@ export const joinedAt = (mine: SweaterStitches, theirs: SweaterStitches, round: 
 };
 
 /**
- * How `theirs`, the size's knitting now, falls for a knitter of `mine` with
- * `progress` its last stitch worked. `changed` are the rounds that are not
- * the same in both: of mine, for an update behind the knitter, and otherwise
- * of the knitting they would knit on.
+ * The stitches a knitter has worked, by id, in runs: the first and the last
+ * of each, in order. Knitting in the pattern's order, every stitch up to
+ * progress, which says it alone; knitting the pieces of a sweater in any
+ * order, each piece's up to its own place (see reading/places).
  */
-export const updateFor = (mine: SweaterStitches, theirs: SweaterStitches, progress: number): Update => {
+export type Worked = number | readonly (readonly [number, number])[];
+
+/**
+ * How `theirs`, the size's knitting now, falls for a knitter of `mine` who
+ * has worked what `worked` says. `changed` are the rounds that are not the
+ * same in both: of mine, for an update behind the knitter, and otherwise of
+ * the knitting they would knit on.
+ */
+export const updateFor = (mine: SweaterStitches, theirs: SweaterStitches, worked: Worked): Update => {
+  const runs = typeof worked === "number" ? [[0, worked] as const] : worked;
+  // What is still to knit, in runs as well: every stitch not worked, after the phantom.
+  const end = mine.stitches.length - 1;
+  const toKnit: [number, number][] = [];
+  let next = 1;
+  for (const [first, last] of runs) {
+    if (first > next) toKnit.push([next, Math.min(first - 1, end)]);
+    next = Math.max(next, last + 1);
+  }
+  if (next <= end) toKnit.push([next, end]);
   const shared = sharedRounds(mine, theirs);
   const [ours, others] = [new Set(shared.map(([round]) => round)), new Set(shared.map(([, round]) => round))];
   const notShared = (count: number, kept: Set<number>, from = 1) => Array.from({ length: count }, (_, at) => at + 1).filter((round) => round >= from && !kept.has(round));
+  // Whether mine's stitches from `first` to `last` are the same knitting as theirs `by` further on.
+  const same = (first: number, last: number, by: number) => {
+    if (first + by < 0 || last + by >= theirs.stitches.length) return false;
+    for (let id = first; id <= last; id++) if (!alike(mine.stitches[id], theirs.stitches[id + by])) return false;
+    return true;
+  };
 
-  // Everything still to knit the same stitches: the update is all behind.
-  const left = mine.stitches.length - 1 - progress;
-  const theirLeft = theirs.stitches.length - left;
-  if (theirLeft >= 0 && Array.from({ length: left }, (_, i) => i).every((i) => alike(mine.stitches[progress + 1 + i], theirs.stitches[theirLeft + i]))) {
-    return { kind: "behind", changed: notShared(mine.rounds.length, ours) };
-  }
-  // Everything knitted the same stitches: it is all ahead.
-  const first = firstDifference(mine.stitches, theirs.stitches);
-  if (first === undefined || first > progress) return { kind: "ahead", changed: notShared(theirs.rounds.length, others) };
+  // Everything still to knit the same stitches, counted back from the end: the update is all behind.
+  const by = theirs.stitches.length - mine.stitches.length;
+  if (toKnit.every(([first, last]) => same(first, last, by))) return { kind: "behind", changed: notShared(mine.rounds.length, ours) };
+  // Everything knitted the same stitches, where it is: it is all ahead.
+  if (runs.every(([first, last]) => same(first, last, 0))) return { kind: "ahead", changed: notShared(theirs.rounds.length, others) };
+  const last = runs.length > 0 ? runs[runs.length - 1][1] : 0;
+  // Joined at a round, the knitter's rounds to it are kept as they were, knitted or not. Not all knitted before the last stitch worked - the
+  // pieces knitted in an order of the knitter's own - what the update changes of them would be lost without a word: it is not joined.
+  if (toKnit.some(([first]) => first < last)) return { kind: "apart" };
 
-  // The round in hand, or the last finished, and the first from it on that the two share and can be joined at.
-  const at = mine.rounds.findIndex((ids) => ids[ids.length - 1] >= progress) + 1;
+  // The round in hand, or the last finished - the last worked, of any piece - and the first from it on that the two share and can be joined at.
+  const at = mine.rounds.findIndex((ids) => ids[ids.length - 1] >= last) + 1;
   for (const [round, theirRound] of shared) {
     if (round < Math.max(1, at)) continue;
     const knitting = joined(mine, theirs, round, theirRound);

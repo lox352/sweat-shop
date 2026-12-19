@@ -4,11 +4,13 @@ import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
 import {
   type Places,
+  carriedTo,
   changedBetween,
   changesBetween,
   inOrder,
   isWorked,
   knittableTo,
+  lastWorked,
   movedTo,
   placesOf,
   sameSaved,
@@ -243,6 +245,29 @@ describe("what a project keeps, read back", () => {
   });
 });
 
+describe("the last instruction worked", () => {
+  it("is progress in the pattern's order, and in any other the furthest of any piece", () => {
+    const [, left, right] = segmentsOf(down).segments;
+    const divided = left.waits.at(-1)!.through;
+    expect(lastWorked(upTo(40))).toBe(40);
+    expect(lastWorked(soFarOf(down, placesOf(down, { progress: divided })))).toBe(divided);
+    // The body in hand, behind the left sleeve begun.
+    expect(lastWorked(soFarOf(down, { at: [divided, left.first + 3, right.first - 1], hand: 0 }))).toBe(left.first + 3);
+    // A sleeve in hand and not begun: none of it worked.
+    expect(lastWorked(soFarOf(down, { at: [divided, left.first - 1, right.first - 1], hand: 2 }))).toBe(divided);
+  });
+});
+
+describe("each piece's place, carried to other knitting", () => {
+  it("can't be carried to knitting in other pieces", () => {
+    const [, left, right] = segmentsOf(down).segments;
+    const places = { at: [left.waits.at(-1)!.through, left.first + 3, right.first - 1], hand: 1 };
+    expect(carriedTo(down, down, places)).toEqual(places);
+    // Knitted the other way up, the pieces are others, in another order.
+    expect(carriedTo(down, up, places)).toBeUndefined();
+  });
+});
+
 describe("knitting in any order, however it goes", () => {
   // A knitter tapping, finishing runs, unpicking and changing pieces at random: the same every run.
   const random = (seed: number) => () => {
@@ -285,6 +310,8 @@ describe("knitting in any order, however it goes", () => {
         expect(saved.pieces === undefined).toBe(inOrder(knitting, places));
         expect(placesOf(knitting, saved)).toEqual(places);
         expect(sameSaved(saved, savedOf(knitting, placesOf(knitting, saved)))).toBe(true);
+        // Carried to the same knitting, every piece where it is.
+        expect(carriedTo(knitting, knitting, places)).toEqual(places);
         // What is shown worked is what is, and what changed is what a move changed.
         const [before, after] = [soFarOf(knitting, was), soFarOf(knitting, places)];
         expect(after.progress).toBe(saved.progress);

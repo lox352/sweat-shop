@@ -19,7 +19,7 @@ import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import type { ChartView } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
-import { type Change, type Saved, changesBetween, movedTo, placesOf, sameSaved, savedOf, upTo } from "../../reading/places";
+import { type Change, type Saved, changesBetween, lastWorked, movedTo, placesOf, sameSaved, savedOf, upTo } from "../../reading/places";
 import { keyEntryAt } from "../../reading/stitch-key";
 import { faceAfter, holdsIn, needleChangesIn, turnsIn } from "../chart/chart-marks";
 import { metresFor } from "../../reading/yardage";
@@ -270,8 +270,13 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
   useEffect(() => {
     if (project) askToKeep();
   }, [project]);
-  // The update taken as published: every stitch knitted is the same in it, so the project's place is where it was. See PatternUpdated.
-  const takeUpdate = useCallback(() => {
+  /*
+   * The update taken as published: every stitch knitted is the same in it, so
+   * the project's place is where it was - and knitted in any order, each
+   * piece's, carried to it (see PatternUpdated). Nothing before it to undo
+   * back to: that was another knitting's.
+   */
+  const takeUpdate = useCallback((placed?: Saved) => {
     change((current) => {
       const edition = currentEdition(current.sweaterId, current.sizeId, current.bottomUp);
       if (!edition) return current;
@@ -279,24 +284,27 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
       const { upTo, made, ...rest } = current;
       void upTo;
       void made;
-      return { ...rest, edition };
+      return { ...(placed ? placedAt(rest, placed) : rest), edition };
     });
+    setHistory([]);
     dropUnknitted();
   }, [change]);
   // An update that changes nothing ahead, seen: the project knits on what it has, which is up to date with it.
   const seeUpdate = useCallback(() => {
     change((current) => ({ ...current, edition: editionOf(current), upTo: currentEdition(current.sweaterId, current.sizeId, current.bottomUp) }));
   }, [change]);
-  // The update taken from a round: the knitter's rounds to it and the update's from there, knitting of the project's own.
-  const joinUpdate = useCallback(async (knitting: SweaterStitches, round: number) => {
+  // The update taken from a round: the knitter's rounds to it and the update's from there, knitting of the project's own; each piece carried to it, as takeUpdate.
+  const joinUpdate = useCallback(async (knitting: SweaterStitches, round: number, placed?: Saved) => {
     const current = currentProject.current;
     if (!current) return;
     const file = await asEdition(knitting, current.sweaterId, current.sizeId);
     if (!keepKnitting(file)) return;
     change((now) => {
       const to = currentEdition(now.sweaterId, now.sizeId, now.bottomUp);
-      return { ...withMade(now, to ? madeWith(now, { join: to, round }) : undefined), edition: file.edition, upTo: to };
+      const joined = withMade(now, to ? madeWith(now, { join: to, round }) : undefined);
+      return { ...(placed ? placedAt(joined, placed) : joined), edition: file.edition, upTo: to };
     });
+    setHistory([]);
     dropUnknitted();
   }, [change]);
   useTimeRecording(project && sweater && view === "chart" ? project.id : undefined, knitting);
@@ -365,11 +373,13 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
     if (!keepKnitting(fitted.file)) return;
     // Worked out from the pattern as it is now. What it left is kept, to go back to: see fitTaken.
     change((current) => fitTaken(current, { ...fitted, edition: fitted.file.edition, ...(instead === undefined ? {} : { instead }) }, currentEdition(current.sweaterId, current.sizeId, current.bottomUp)));
+    setHistory([]);
     dropUnknitted();
   }, [change]);
 
   const leaveFit = useCallback(() => {
     change(fitLeft);
+    setHistory([]);
     dropUnknitted();
   }, [change]);
   // The knitting has passed the round its fit was planned from: what the fit left is let go.
@@ -483,9 +493,9 @@ const ProjectView: React.FC<{
   setShade: (slots: SlotId[], chosen: Chosen | undefined) => void;
   resetShades: () => void;
   setTension: (tension: Tension | undefined) => void;
-  takeUpdate: () => void;
+  takeUpdate: (placed?: Saved) => void;
   seeUpdate: () => void;
-  joinUpdate: (knitting: SweaterStitches, round: number) => void;
+  joinUpdate: (knitting: SweaterStitches, round: number, placed?: Saved) => void;
   takeFit: (fitted: Fitted, instead?: boolean) => void;
   leaveFit: () => void;
   passFit: () => void;
@@ -537,13 +547,16 @@ const ProjectView: React.FC<{
   // What the fit left, where it can still be gone back to (see fitTaken): the pattern it was written or worked out for, and whether it was the project's own.
   const leaves = fitLeaves(project);
   const fitRound = project.fit?.round;
-  const knittedInto = fitRound !== undefined && project.progress > (built.rounds[fitRound - 1]?.at(-1) ?? -1);
+  // Knitted past the round it was planned from, in any piece: knitting the pieces in any order, the one in hand need not be the furthest on.
+  const knittedInto = fitRound !== undefined && lastWorked(soFar) > (built.rounds[fitRound - 1]?.at(-1) ?? -1);
+  // Gone back from only in the pattern's order, as a fit is only taken in it: in an order of the knitter's own, each piece's place is on this knitting.
+  const ordered = !soFar.runs;
   const back = useMemo(
     () =>
-      leaves && !knittedInto && (!leaves.own || isOwn(sweater.id, size.id, leaves.edition))
+      leaves && !knittedInto && ordered && (!leaves.own || isOwn(sweater.id, size.id, leaves.edition))
         ? { edition: leaves.edition, tension: leaves.tension ?? { stitchesPer10cm: size.stitchesPer10cm, roundsPer10cm: size.roundsPer10cm }, own: leaves.own }
         : undefined,
-    [leaves?.edition, leaves?.own, leaves?.tension?.stitchesPer10cm, leaves?.tension?.roundsPer10cm, knittedInto, sweater.id, size.id, size.stitchesPer10cm, size.roundsPer10cm], // eslint-disable-line react-hooks/exhaustive-deps
+    [leaves?.edition, leaves?.own, leaves?.tension?.stitchesPer10cm, leaves?.tension?.roundsPer10cm, knittedInto, ordered, sweater.id, size.id, size.stitchesPer10cm, size.roundsPer10cm], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const kept = !!project.fit?.before;
   useEffect(() => {
@@ -602,7 +615,8 @@ const ProjectView: React.FC<{
       size={size}
       knitted={built}
       index={index}
-      progress={project.progress}
+      soFar={soFar}
+      places={places}
       tension={project.tension}
       fit={project.fit}
       palette={palette}

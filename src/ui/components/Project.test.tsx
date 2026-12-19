@@ -6,12 +6,20 @@ import { bareIdFor, getStorageNotice, readProject, renameProject, startProject }
 import { actionsOf, readLog, writeLog } from "../../projects/timing/log";
 import { sweaterById } from "../../library/catalogue";
 import { sweaterStitches } from "../../library/knitting";
+import { currentEdition } from "../../library/editions";
 import { countedAt } from "../../reading/counted";
 import { upTo } from "../../reading/places";
 import { segmentsOf } from "../../reading/segments";
 
 vi.mock("./SweaterModel", () => ({ default: () => null }));
 vi.mock("../chart/Chart", () => ({ default: () => null }));
+// The note on an update, which says how it falls for the knitter (see its own tests): here, taken, with the places the test says.
+const update = vi.hoisted(() => ({ placed: undefined as { progress: number; pieces?: number[] } | undefined }));
+vi.mock("./PatternUpdated", () => ({
+  default: ({ onSwitch }: { onSwitch: (placed?: { progress: number; pieces?: number[] }) => void }) => (
+    <button type="button" onClick={() => onSwitch(update.placed)}>Take the update</button>
+  ),
+}));
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); });
 
 it("saves once per action under StrictMode and undoes more than one step", async () => {
@@ -249,4 +257,36 @@ it("goes on from a piece finished out of the pattern's order to the first not fi
       [body.last, bodyAt, true, false],
     ]);
   } finally { await act(async () => root.unmount()); host.remove(); }
+});
+
+it("takes an update with each piece where the note carried it to, and nothing before it to undo", async () => {
+  const project = startProject("hamefarin", "xs", "simmer-dim");
+  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
+  const [body, sleeve, other] = segmentsOf(knitting).segments;
+  const bodyAt = body.last - 400;
+  // Up to date with an edition the size has moved on from, the body put down for the first sleeve.
+  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), upTo: "0a0b0c0d0e0f", progress: sleeve.first - 1, pieces: [bodyAt, sleeve.first - 1, other.first - 1] }));
+  const id = bareIdFor(project.id);
+  window.location.hash = `#/project/${id}/chart?knitting=1`;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const button = (label: string) => [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label);
+  try {
+    await act(async () => root.render(<App />));
+    await act(async () => button("On the needles: carry on")!.click());
+    expect(button("Undo")!.disabled).toBe(false);
+    // To the jumper's page, and its note on the update, which carries each piece to it.
+    await act(async () => { window.location.hash = `#/project/${id}`; await new Promise((done) => setTimeout(done, 0)); });
+    // The body a stitch on in the update, say: kept as the note says.
+    update.placed = { progress: sleeve.first, pieces: [bodyAt + 1, sleeve.first, other.first - 1] };
+    await act(async () => button("Take the update")!.click());
+    const now = readProject(project.id)!;
+    expect(now.edition).toBe(currentEdition("hamefarin", "xs"));
+    expect(now.upTo).toBeUndefined();
+    expect({ progress: now.progress, pieces: now.pieces }).toEqual(update.placed);
+    // Back to knitting: the tap before the update was on another knitting, not one to undo now.
+    await act(async () => { window.location.hash = `#/project/${id}/chart?knitting=1`; await new Promise((done) => setTimeout(done, 0)); });
+    expect(button("Undo")!.disabled).toBe(true);
+  } finally { update.placed = undefined; await act(async () => root.unmount()); host.remove(); }
 });
