@@ -60,6 +60,13 @@ export const piecesOffered = (knitting: Knitting, places: Places, index: RoundIn
 };
 
 /**
+ * The piece a view of the chart is of, by its place among them (see
+ * reading/views): the one the knitting is in as it comes to the view.
+ * Undefined for a view the knitting never comes to.
+ */
+export const pieceOfView = (knitting: Knitting, view: { begins: number }): number | undefined => segmentsOf(knitting).segmentOf[view.begins];
+
+/**
  * What the piece in hand waits for, where it can't go on: the piece, and
  * how far that has to be knitted - to the end of a round of it, counted as
  * the panel counts it, or `finished`, where that is its last. Undefined

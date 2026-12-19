@@ -333,6 +333,37 @@
   background: var(--crimson);
 }
 
+/* Knitted out of the pattern's order, each piece where it is: the pieces' sheet's rows, on the page. */
+.jumper-pieces {
+  flex: none;
+  margin: 0 0 0.75rem;
+}
+
+.jumper-pieces .pieces-list {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Each in a line, as there is room: the page has the chart to show under them. */
+.jumper-pieces .pieces-piece {
+  padding: 0.3rem 0;
+}
+
+.jumper-pieces .pieces-piece-text {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+}
+
+.jumper-pieces .pieces-bar {
+  display: none;
+}
+
+/* And under them, the chart not squeezed past showing the stitch: the page scrolls to it. */
+.jumper-pieces + .chart-window {
+  min-height: 10rem;
+}
+
 /* The one way forward, the width of the page, at its foot. */
 .jumper-knit {
   flex: none;

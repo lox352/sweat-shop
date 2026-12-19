@@ -906,3 +906,42 @@ keep in view, is the cell over that bracket: the stitch to be knitted into
 the held one when its piece is taken up, in hand twice - held, and later
 knitted. Nothing is outlined there, as a stitch to be worked is: the bracket
 is the mark.
+
+## The pieces in any order
+
+Once a sweater's sleeves are on hold, the body and each sleeve are knitted
+from stitches nothing else will touch, so they can be knitted in any order.
+From the bottom up they can be from the cast-on, until the yoke joins them.
+Nothing in a design says so: it is read off the knitting, the instructions
+in order, for any design either way up (see reading/segments).
+
+A piece begins where the needles are empty and the next instruction is of
+another part of the pattern - counted from what each kind of stitch takes
+off the needles and puts on, never from a piece's name. It waits only for
+what it is knitted from: the stitches it works into, the edge it picks up
+out of, and the held stitches it takes up again, each to be knitted first,
+in whichever piece they are. So from the top down a sleeve waits for the
+dividing round, and from the bottom up the yoke's joining round waits for
+each sleeve, and the underarms' grafts for the joining round and their
+sleeve. Every frozen edition falls into its pieces this way.
+
+Each piece keeps its own place, the last of its stitches worked, and one is
+in hand: progress is its place, so all that read progress read it as they
+did (see reading/places). A project knitted in the pattern's order keeps
+progress alone, and nothing about it changes. Knitted otherwise it keeps
+every piece's place, and whatever shows the knitting - the chart, the
+sweater in three dimensions, the counts and the time left - reads them all.
+
+Most knitters keep to the pattern's order, so the way to another piece is
+out of the way until it is wanted: the piece's name in the panel, which
+opens the pieces, once another can be knitted; a tab of the chart, looked
+at; and, once a knitter has gone out of order, the jumper's page. A note
+says so at the moments it matters, to a knitter who may not know: at the
+start, and as other pieces open up, while they keep to the pattern's order;
+and as a piece is finished, which comes next. A piece that can't go on says
+what it waits for and takes the knitter to it, rather than leaving the
+panel with nothing to do. Undo is a piece's own: it steps back through the
+piece in hand's moves, never another's, as a knitter putting down one piece
+and taking up another would expect - but for the move that finished a piece
+and went on to the one in hand, which was both's, and brings the finished
+one back.

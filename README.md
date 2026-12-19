@@ -329,21 +329,23 @@ pattern, and waits only for the stitches it is knitted from.
   in the pattern's order keeps progress alone, as every project did before.
 - **Choosing one.** Where another piece can be knitted now, the piece's name
   in the panel opens the pieces (`PiecesSheet`): each with how far it has
-  got, and the way to knit it, or what it waits for. Nothing else is added
-  for a knitter who keeps to the pattern's order. Finishing a piece goes on
-  to the first the pattern has that isn't.
+  got, and the way to knit it, or what it waits for. Looking about the
+  chart, the tab of another piece says how it stands in the bar under the
+  chart, and offers to knit it there; and once the pieces are knitted out
+  of order, the jumper's page lists them, each where it is. Finishing a
+  piece goes on to the first the pattern has that isn't.
 - **Waiting.** A piece that can't go on until another is knitted further -
   from the bottom up, the round that joins a sleeve before the sleeve is
   finished - says which, and how far that has to go, and takes the knitter
   to it (`src/reading/pieces.ts`).
-- **Saying so.** A knitter keeping to the pattern's order is told, at the
-  moments it matters, in a note in the panel (`momentOf` in
-  `src/reading/pieces.ts`, worded by `pieceNotes`): at the start, where
-  another piece could be begun first, as from the bottom up; through the
-  round after the one that lets other pieces be begun, as the divide does
-  from the top down; and when a piece is finished, which is next as the
-  pattern goes, with the way to another instead. A note can be put away,
-  and one who knits out of order is told nothing they know.
+- **Saying so.** A note in the panel says so at the moments it matters
+  (`momentOf` in `src/reading/pieces.ts`, worded by `pieceNotes`). To a
+  knitter keeping to the pattern's order: at the start, where another
+  piece could be begun first, as from the bottom up; and through the round
+  after the one that lets other pieces be begun, as the divide does from
+  the top down. To any knitter, when a piece is finished: which is next as
+  the pattern goes, with the way to another instead. A note can be put
+  away.
 - **Undo, a piece at a time.** Each piece's moves are its own, and Undo
   undoes the piece in hand's. Taking another piece in hand is no move:
   taking the first back undoes it. A move that finished a piece is undone
