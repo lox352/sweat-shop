@@ -44,6 +44,12 @@ export interface ChartLayout {
    * itself: the number of the last round knitted in it. See rowNames.
    */
   names?: number[];
+  /**
+   * The stitches drawn turned over, upside down and the other way across:
+   * on a sleeve's view, the body beyond the edge it picks up out of, seen
+   * from the sleeve. See views' layOutView.
+   */
+  turned?: Set<number>;
 }
 
 /** What a chart's margin numbers a row: its name, where it has one, or the row itself. */

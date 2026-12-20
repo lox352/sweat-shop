@@ -24,6 +24,10 @@ import type { RowIndex } from "./column-window";
  *
  * An edge the knitting ends at is not torn: nothing is below a cast-on,
  * above a bind-off or beyond the end of a short row.
+ *
+ * A stitch drawn turned over - the body under a sleeve's edge, seen from the
+ * sleeve - has its top at the bottom of its cell, and its round going the
+ * other way across.
  */
 export const tear = { right: 1, left: 2, top: 4, bottom: 8 } as const;
 
@@ -41,7 +45,14 @@ export interface Tears {
  * stitch is on it, by id - no row, for one left out - and `mirrored` whether
  * it is seen from the wrong side, its columns the other way about.
  */
-export const tearsIn = (index: RowIndex, stitches: Stitch[], rowOf: ArrayLike<number>, columnOf: ArrayLike<number>, mirrored = false): Tears => {
+export const tearsIn = (
+  index: RowIndex,
+  stitches: Stitch[],
+  rowOf: ArrayLike<number>,
+  columnOf: ArrayLike<number>,
+  mirrored = false,
+  turned?: ReadonlySet<number>,
+): Tears => {
   const near = neighboursOf(stitches);
   const shown = (id: number) => id >= 0 && rowOf[id] > 0;
   const tears = new Uint8Array(index.id.length);
@@ -51,8 +62,9 @@ export const tearsIn = (index: RowIndex, stitches: Stitch[], rowOf: ArrayLike<nu
     const stitch = stitches[id];
     if (!stitch) continue;
     let edges = 0;
-    // Worked from the right side a row runs leftwards, up the columns; from the wrong side, back.
-    const leftwards = !stitch.wrongSide !== mirrored;
+    const over = turned?.has(id) ?? false;
+    // Worked from the right side a row runs leftwards, up the columns; from the wrong side, back - and turned over, back again.
+    const leftwards = (!stitch.wrongSide !== mirrored) !== over;
     const sides = [
       { one: near.before[id], other: near.after[id], onward: false },
       { one: near.after[id], other: near.before[id], onward: true },
@@ -71,6 +83,8 @@ export const tearsIn = (index: RowIndex, stitches: Stitch[], rowOf: ArrayLike<nu
     // The other side of an edge from what stands over it on this chart.
     if (worked >= 0 && !shown(worked)) edges |= picked.some(shown) ? tear.bottom : tear.top;
     if (picked.some((one) => !shown(one))) edges |= worked >= 0 ? tear.bottom : tear.top;
+    // Upside down: what is below it in the knitting is over it on the chart.
+    if (over) edges = (edges & ~(tear.top | tear.bottom)) | (edges & tear.top ? tear.bottom : 0) | (edges & tear.bottom ? tear.top : 0);
     tears[k] = edges;
   }
   return { edges: tears, ...beyond };

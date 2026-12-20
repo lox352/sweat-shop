@@ -575,12 +575,15 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     const ink = inkOn(yarnFor(state.palette, scene.slots[scene.slotAt[k]]).hex);
     let group = inks.get(ink);
     if (!group) inks.set(ink, (group = { strokes: [], dots: [] }));
-    const x = left[c];
-    const y = top(row);
     const w = width[c];
     const h = height[row];
-    for (const stroke of mark.strokes ?? []) group.strokes.push(stroke.flatMap(([px, py]) => [x + px * w, y + py * h]));
-    if (mark.dot) group.dots.push(x + mark.dot.x * w, y + mark.dot.y * h, mark.dot.r * cell);
+    // Turned over, the mark upside down in its cell: from its far corner, the other way in both.
+    const over = scene.turnedAt[k] === 1;
+    const x = over ? left[c] + w : left[c];
+    const y = over ? top(row) + h : top(row);
+    const [sx, sy] = over ? [-w, -h] : [w, h];
+    for (const stroke of mark.strokes ?? []) group.strokes.push(stroke.flatMap(([px, py]) => [x + px * sx, y + py * sy]));
+    if (mark.dot) group.dots.push(x + mark.dot.x * sx, y + mark.dot.y * sy, mark.dot.r * cell);
   });
   inks.forEach((group, ink) => {
     if (group.strokes.length > 0) {

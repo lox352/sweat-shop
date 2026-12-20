@@ -75,6 +75,8 @@ export interface ChartScene {
   numbered: number[];
   /** 1 for each stitch in the index whose mark is a fork across two loops, by its place there. */
   forkAt: Uint8Array;
+  /** 1 for each stitch in the index drawn turned over, its mark upside down: see ChartLayout.turned. */
+  turnedAt: Uint8Array;
   /** The furthest a fork reaches from its own column, to the stitch below or its second loop, in columns. */
   forkReach: number;
   /** For each round, by its place from 0, how many rounds before it share its row: side by side above the divide. */
@@ -139,8 +141,10 @@ export const sceneOf = (
   const slotAt = new Uint16Array(index.id.length);
   const pieceAt = new Uint8Array(index.id.length);
   const forkAt = new Uint8Array(index.id.length);
+  const turnedAt = new Uint8Array(index.id.length);
   let forkReach = 0;
   index.id.forEach((id, k) => {
+    if (layout.turned?.has(id)) turnedAt[k] = 1;
     const type = stitches[id]?.type;
     // A KFB or a KBF, and so a PBF or a PFB from behind: each a fork, from whichever side.
     if (makesTwo(type)) {
@@ -205,7 +209,7 @@ export const sceneOf = (
     seen.set(row, beside[round] + 1);
   });
 
-  const tears = tearsIn(index, stitches, rowOf, columnOf, face === "wrong");
+  const tears = tearsIn(index, stitches, rowOf, columnOf, face === "wrong", layout.turned);
   const columns = indexColumns(index);
   return {
     layout,
@@ -222,6 +226,7 @@ export const sceneOf = (
     pieces,
     numbered: numberedRows(layout, needleRules),
     forkAt,
+    turnedAt,
     forkReach,
     beside,
     needleRules,
