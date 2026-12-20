@@ -893,7 +893,11 @@ for it and every row keeps its own number. And it is the underarm's
 columns alone, split where the sleeve's round begins - half under the first
 stitches picked up, at the right-hand edge, and half under the last, at the
 left - torn down both sides from the rest of the body, which is left out.
-An increase's fork there goes from the stitch it was knitted into, above it
+Turned over, the body goes the other way across because the sleeve goes
+round the underarm the other way from how it was cast on, as it does in
+every design; one that went round the same way would leave the body only
+upside down, and the chart leaves it out rather than draw that. An
+increase's fork there goes from the stitch it was knitted into, above it
 now, down to its two loops where they are drawn; where the split parts the
 two, only to its own torn edge, the way the other loop is. The body's
 rounds there are its own, not the rows it shares with the yoke: the

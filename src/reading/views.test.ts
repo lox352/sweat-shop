@@ -355,6 +355,48 @@ describe("each view's chart", () => {
         }
       }
     });
+
+    it("its rows named by the yoke's rounds where a chart names them by what they are numbered, not the body's under the edge", () => {
+      const counted = viewFor(long, () => seamLayout(long), undefined).layout;
+      // Every round numbered from a thousand, so a body round's number is not a row's.
+      const numbered = { ...counted, numbers: counted.roundRows.map((_, k) => 1000 + k) };
+      for (const held of long.holds) {
+        const view = chartViews(long, testSweater.pieces).find((one) => one.id === "held-" + held.holder)!;
+        const without = { ...view, members: new Set([...view.members].filter((id) => !view.beyond!.has(id))), beyond: undefined };
+        const laid = layOutView(view, numbered, long, held.edge).layout;
+        expect(laid.turned!.size).toBeGreaterThan(0);
+        expect(laid.names).toEqual(layOutView(without, numbered, long, held.edge).layout.names);
+      }
+    });
+
+    it("of the body alone: nothing of another piece knitted on from it", () => {
+      // The body's bind-off taken for a piece of its own, a hem knitted on from the body.
+      const hemmed = { ...built, stitches: built.stitches.map((stitch) => (stitch.piece === "body" && stitch.type === "bindOff" ? { ...stitch, piece: "hem" } : stitch)) };
+      for (const view of chartViews(hemmed, testSweater.pieces).filter((one) => one.beyond)) {
+        const pieces = new Set([...view.beyond!].map((id) => hemmed.stitches[id].piece));
+        expect(pieces, view.id).toEqual(new Set(["body"]));
+      }
+      const before = chartViews(built, testSweater.pieces).find((one) => one.beyond)!;
+      expect([...before.beyond!].some((id) => built.stitches[id].type === "bindOff")).toBe(true);
+    });
+
+    it("left off the chart with no edge to put it under, and where the sleeve goes round the edge the way it was cast on", () => {
+      const counted = viewFor(built, () => seamLayout(built), undefined).layout;
+      for (const held of built.holds) {
+        const view = chartViews(built, testSweater.pieces).find((one) => one.id === "held-" + held.holder)!;
+        const none = layOutView(view, counted, built, []).layout;
+        expect(none.turned).toBeUndefined();
+        for (const id of view.beyond!) expect(none.cells.has(id), `stitch ${id}`).toBe(false);
+        // The cast-on's columns turned about among themselves, so the stitches picked up go round them as they were cast on.
+        const edge = held.edge!;
+        const columns = edge.map((id) => counted.cells.get(id)!.column);
+        const cells = new Map(counted.cells);
+        edge.forEach((id, k) => cells.set(id, { ...counted.cells.get(id)!, column: columns[columns.length - 1 - k] }));
+        const same = layOutView(view, { ...counted, cells }, built, held.edge).layout;
+        expect(same.turned).toBeUndefined();
+        for (const id of view.beyond!) expect(same.cells.has(id), `stitch ${id}`).toBe(false);
+      }
+    });
   });
 
   it("from the neck, before the divide, is the whole chart as it was", () => {

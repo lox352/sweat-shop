@@ -155,11 +155,14 @@ const ancestors = (stitches: Stitch[], from: Iterable<number>, into: Set<number>
 /**
  * What is beyond an underarm's cast-on from the sleeve that picks up out of
  * it: everything the body knitted on from it, to the hem - never what is
- * picked up out of it, which is the sleeve's own.
+ * picked up out of it, which is the sleeve's own, nor anything of another
+ * piece knitted on from the body.
  */
 const beyondEdge = (stitches: Stitch[], edge: number[]): Set<number> => {
-  const out = descendants(stitches, new Set(edge), Math.min(...edge));
-  for (const id of edge) out.delete(id);
+  const cast = new Set(edge);
+  const piece = stitches[edge[0]].piece;
+  const out = descendants(stitches, cast, Math.min(...edge));
+  for (const id of out) if (cast.has(id) || stitches[id].piece !== piece) out.delete(id);
   return out;
 };
 
@@ -643,19 +646,19 @@ export const layOutView = (
           break;
         }
       }
-      for (const id of beyond) {
+      // Turned over, the other way across - as the sleeve goes round the edge in every design. One that went round it the way it was cast on would have the body only upside down, which nothing draws.
+      for (const id of way < 0 ? beyond : []) {
         const cell = layout.cells.get(id);
         const column = cell && under.get(Math.round(cell.column));
         const row = cell ? heldRow - (cell.row - edgeRow) : 0;
-        if (!cell || column === undefined || row < foot) {
-          cells.delete(id);
-          continue;
-        }
+        if (!cell || column === undefined || row < foot) continue;
         cells.set(id, { ...cell, row, column: column + way * (cell.column - Math.round(cell.column)) });
         turned.add(id);
       }
     }
   }
+  // The rest of what is beyond the edge is not on the chart: below its foot, beside the underarm's columns - or all of it, with no edge to put it under.
+  for (const id of view.beyond ?? []) if (!turned.has(id)) cells.delete(id);
 
   // The columns any of its stitches are in, renumbered in order from 1 - or for a graft's, folded: see folded.
   const kept = new Set<number>();
@@ -688,9 +691,9 @@ export const layOutView = (
     for (const [id, cell] of cells) cells.set(id, { ...cell, row: cell.row - down });
     rows -= down;
   }
-  // Each row named as on the sweater's chart: for the last round of it in this view.
+  // Each row named as on the sweater's chart: for the last round of it in this view - not the body's turned over under a sleeve's edge, whose rounds are not its rows.
   const names = layout.numbers
-    ? rowNames(cells, layout.numbers, rows)
+    ? rowNames(turned.size > 0 ? new Map([...cells].filter(([id]) => !turned.has(id))) : cells, layout.numbers, rows)
     : down > 0
       ? Array.from({ length: rows + 1 }, (_, row) => rowName(layout, row + down))
       : layout.names;
