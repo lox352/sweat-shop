@@ -4,22 +4,29 @@ import { layOut, layOutSweater } from "../../reading/layout";
 import { numberedRows, sceneOf } from "./chart-scene";
 import { type Ctx2D, type PaintState, defaultColours, laidOutPlaces, laidOutRows, markerRowsChanging, paintRegion } from "./chart-painter";
 import { LiveColumns, mapOf, placeFrom } from "./column-window";
-import { holdsIn, joinIn, needleChangesIn, turnsIn } from "./chart-marks";
-import { raglanLine, testBandedSweater, testSweater, testSweaterWithMarkers } from "../../compiler/engine/test-sweater";
-import { viewAt } from "../../reading/view";
+import { holdsIn, joinIn, needleChangesIn, otherFaceRows, turnsIn } from "./chart-marks";
+import { raglanLine, testBandedSweater, testSweater, testSweaterChanged, testSweaterWithMarkers, testSweaterWithShortRows } from "../../compiler/engine/test-sweater";
+import { viewAt, viewFor } from "../../reading/view";
+import { seamLayout, viewChart } from "../../reading/counted";
+import { type ChartView, chartViews, layOutView } from "../../reading/views";
+import type { SweaterStitches } from "../../pattern/knitted";
 import { upTo as through } from "../../reading/places";
 import type { Palette } from "../../reading/palette";
 import { isFabric } from "../../pattern/Stitch";
+import { makesTwo } from "../../pattern/kinds";
+import type { ShapingOp } from "../../compiler/designs/types";
 
 /**
  * A stand-in for a canvas that keeps what is drawn: each filled rectangle
  * with the colour and alpha it was filled in, each path's points, and each
- * stroke, clipped to the region painted as a canvas would be.
+ * stroke, clipped to the region painted as a canvas would be - and the
+ * rectangles of each clip, such as the hatching's.
  */
 const recorder = () => {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number; path: boolean }[] = [];
   const strokes: { points: number[][]; colour: string; width: number }[] = [];
   const texts: { text: string; x: number; y: number }[] = [];
+  const clips: { x: number; y: number; w: number; h: number }[][] = [];
   let path: { kind: "rect"; x: number; y: number; w: number; h: number }[] = [];
   let points: number[][] = [];
   let current: number[] = [];
@@ -50,7 +57,9 @@ const recorder = () => {
     },
     arc() {},
     closePath() {},
-    clip() {},
+    clip() {
+      clips.push(path.map(({ x, y, w, h }) => ({ x, y, w, h })));
+    },
     fill() {
       for (const one of path) rects.push({ x: one.x, y: one.y, w: one.w, h: one.h, fill: String(this.fillStyle), alpha: this.globalAlpha, path: true });
     },
@@ -70,7 +79,7 @@ const recorder = () => {
     textAlign: "left",
     textBaseline: "middle",
   };
-  return { ctx: ctx as unknown as Ctx2D, rects, strokes, texts };
+  return { ctx: ctx as unknown as Ctx2D, rects, strokes, texts, clips };
 };
 
 const palette: Palette = {
@@ -348,6 +357,131 @@ describe("the round numbers down the edge", () => {
     const whole = layOutSweater(built.stitches, built.rounds, built.roundKinds, built.roundPieces);
     // A yoke of six rounds, the body's five above it and the sleeves' four beside them.
     expect(numberedRows(whole)).toEqual([1, 5, 7, 10, 11]);
+  });
+});
+
+describe("the body under a sleeve's underarm, turned over", () => {
+  /** A sleeve's chart, its counted rounds and kinds, and the same view's chart without the body beyond its underarm. */
+  const sleeveOf = (sweater: SweaterStitches, label = "Left sleeve") => {
+    const counted = viewFor(sweater, () => seamLayout(sweater), undefined);
+    const view = chartViews(sweater, testSweater.pieces).find((one) => one.label === label && !one.stageOf)!;
+    const edge = sweater.holds.find((held) => held.holder === view.holder)!.edge;
+    const without: ChartView = { ...view, members: new Set([...view.members].filter((id) => !view.beyond!.has(id))), beyond: undefined };
+    return { counted, layout: viewChart(sweater, counted, view).layout, was: layOutView(without, counted.layout, sweater, edge).layout };
+  };
+  const built = buildSweater(testSweater, "one");
+  // Ten rounds under the arm to the yoke's six: longer than the chart is deep.
+  const long = buildSweater(testSweaterChanged(["body"], { count: 10 }), "one");
+
+  it("leaves the margin numbered as it was: the underarm's row as the body's first, not the foot of the body under it", () => {
+    for (const sweater of [built, long]) {
+      const { layout, was } = sleeveOf(sweater);
+      const underarm = Math.min(...[...was.cells.values()].filter((at) => at.piece === "body").map((at) => at.row));
+      expect(numberedRows(layout)).toContain(underarm);
+      expect(numberedRows(layout)).toEqual(numberedRows(was));
+    }
+  });
+
+  it("draws each stitch's mark upside down, turned about the middle of its cell", () => {
+    const { counted, layout } = sleeveOf(built);
+    const scene = sceneOf(layout, built.stitches, counted.rounds);
+    const whole = { x: 0, y: 0, width: layout.columns * cell + 40, height: layout.rows * cell };
+    const state = stateFor(layout);
+    const marked = (turnedAt: Uint8Array) => {
+      const paint = recorder();
+      paintRegion(paint.ctx, whole, { ...scene, turnedAt }, state);
+      return paint.strokes.filter((one) => one.width === 1.2).flatMap((one) => one.points);
+    };
+    const over = marked(scene.turnedAt);
+    const upright = marked(new Uint8Array(scene.turnedAt.length));
+    const inCell = (runs: number[][], x: number, y: number) =>
+      runs.filter((run) => run.every((v, i) => (i % 2 === 0 ? v >= x - 1e-6 && v <= x + cell + 1e-6 : v >= y - 1e-6 && v <= y + cell + 1e-6)));
+    let seen = 0;
+    scene.index.id.forEach((id, k) => {
+      if (scene.turnedAt[k] !== 1) return;
+      const [x, y] = [state.left[scene.index.column[k]], state.top[scene.rowOf[id]]];
+      const was = inCell(upright, x, y);
+      if (was.length === 0) return;
+      seen++;
+      // Each point as far the other way from the middle of the cell, across and up.
+      const turned = was.map((run) => run.map((v, i) => (i % 2 === 0 ? 2 * x + cell - v : 2 * y + cell - v)));
+      expect(inCell(over, x, y), `stitch ${id}`).toEqual(turned);
+    });
+    // The bind-off at the hem, at the least.
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it("turns a fork top to bottom alone, to where its two loops are drawn - or, its second loop at the far side, to its torn edge", () => {
+    // An increase into the first stitch cast on under the arm, its second loop beside it; or into the next, the first of the other half.
+    const increased = (ops: ShapingOp[]) => {
+      const pattern = structuredClone(testSweater);
+      const body = pattern.sizes[0].sections.find((section) => section.piece === "body")!;
+      body.rounds.splice(1, 0, { type: "shaping", slot: "A", to: 44, ops: [{ repeat: ops, untilRemaining: 0 }] });
+      return buildSweater(pattern, "one");
+    };
+    const arms = (sweater: SweaterStitches) => {
+      const { counted, layout } = sleeveOf(sweater);
+      const scene = sceneOf(layout, sweater.stitches, counted.rounds);
+      const state = stateFor(layout);
+      const fork = [...layout.turned!].find((id) => makesTwo(sweater.stitches[id].type))!;
+      const [x, y] = [state.left[scene.columnOf[fork]], state.top[scene.rowOf[fork]]];
+      const drawn = (turnedAt: Uint8Array) => {
+        const paint = recorder();
+        paintRegion(paint.ctx, { x: 0, y: 0, width: layout.columns * cell + 40, height: layout.rows * cell }, { ...scene, turnedAt }, state);
+        // Its arms: each from the stitch below, in its own cell.
+        const runs = paint.strokes.filter((one) => one.width === 1.2).flatMap((one) => one.points);
+        return runs.filter(([x0, y0]) => x0 >= x && x0 <= x + cell && y0 >= y && y0 <= y + cell);
+      };
+      return { x, y, over: drawn(scene.turnedAt), upright: drawn(new Uint8Array(scene.turnedAt.length)), second: state.left[scene.columnOf[fork + 1]] };
+    };
+    const beside = arms(increased([{ work: "k", times: 8 }, { work: "kfb" }, { work: "k", times: 1 }]));
+    const apart = arms(increased([{ work: "k", times: 9 }, { work: "kfb" }]));
+    for (const { y, over, upright } of [beside, apart]) {
+      expect(over).toHaveLength(2);
+      // Each point as far the other way from the middle of the cell up and down, and where it was across.
+      expect(over).toEqual(upright.map((run) => run.map((v, i) => (i % 2 === 0 ? v : 2 * y + cell - v))));
+      // From the stitch below, at the top now, down.
+      for (const run of over) {
+        expect(run[1]).toBeLessThan(y + cell / 2);
+        expect(run[3]).toBeGreaterThan(y + cell / 2);
+      }
+    }
+    // Out of the middle of its cell, under the stitch below, to its own middle and to its second loop's.
+    expect(beside.over.map((run) => run[0])).toEqual([beside.x + cell / 2, beside.x + cell / 2]);
+    expect(beside.over.map((run) => run[2]).sort((a, b) => a - b)).toEqual([beside.second + cell / 2, beside.x + cell / 2].sort((a, b) => a - b));
+    expect(Math.abs(beside.second - beside.x)).toBe(cell);
+    // Its second loop at the other side of the chart: to its own cell's edge, the other way, and no further.
+    expect(apart.second).toBeLessThan(apart.x - cell);
+    expect(apart.over.map((run) => run[2]).sort((a, b) => a - b)).toEqual([apart.x + cell / 2, apart.x + cell]);
+  });
+
+  it("hatches the rows worked with the other side towards you across the chart but for it: its rounds are not those rows", () => {
+    const pattern = testSweaterWithShortRows();
+    for (const section of pattern.sizes[0].sections) {
+      if (section.piece === "body") section.rounds = section.rounds.map((spec) => (spec.type === "rounds" ? { ...spec, count: 12 } : spec));
+    }
+    const sweater = buildSweater(pattern, "one");
+    const { counted, layout } = sleeveOf(sweater);
+    const scene = sceneOf(layout, sweater.stitches, counted.rounds);
+    const hatch = otherFaceRows(layout.roundRows, counted.kinds, "right");
+    const state = stateFor(layout, { hatch });
+    const paint = recorder();
+    paintRegion(paint.ctx, { x: 0, y: 0, width: layout.columns * cell + 40, height: layout.rows * cell }, scene, state);
+    // The first clip is the region painted; the next, the hatching's.
+    const hatched = paint.clips[1];
+    const rowsOf = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => from + k);
+    const rows = hatch.flatMap(([from, to]) => rowsOf(from, to));
+    const turnedRows = new Set([...layout.turned!].map((id) => layout.cells.get(id)!.row));
+    // Some of those rows have the body under the underarm in them.
+    expect(rows.filter((row) => turnedRows.has(row)).length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const y = state.top[row];
+      const inRow = hatched.filter((one) => one.y <= y + 1e-6 && one.y + one.h >= y + cell - 1e-6);
+      const turned = [...layout.turned!].filter((id) => layout.cells.get(id)!.row === row).map((id) => state.left[scene.columnOf[id]]);
+      // None of it hatched, and the rest of the row's width all.
+      for (const x of turned) for (const one of inRow) expect(one.x + one.w <= x + 1e-6 || one.x >= x + cell - 1e-6, `row ${row}`).toBe(true);
+      expect(inRow.reduce((sum, one) => sum + one.w, 0) + turned.length * cell, `row ${row}`).toBeCloseTo(state.left[0]);
+    }
   });
 });
 

@@ -39,7 +39,9 @@ import { loopsOnNeedles, segmentsOf } from "./segments";
  *   stitches with the cast-on ones after them, reversed, as the piece that
  *   takes them up goes round them - its underarm and the whole sleeve, each
  *   stitch picked up out of the cast-on standing over the stitch it came out
- *   of.
+ *   of. And on the cast-on's other side, the body knitted on from it: what
+ *   it stands on, seen from the sleeve, drawn turned over under it (see
+ *   layOutView).
  *
  * The views of a finished pattern are those once the knitting has played
  * through: the first, the last of a round's holds, and the sleeves'. A hold
@@ -79,6 +81,16 @@ export interface ChartView {
    * tab it is shown under while the knitting is at it.
    */
   stageOf?: string;
+  /**
+   * For a sleeve's view: what is beyond the edge it picks up out of - the
+   * body, knitted on from the underarm's cast-on down to its hem. The
+   * stitches picked up stand on the cast-on, and the cast-on on the body's
+   * first round from its other side, so the sleeve's columns go on down
+   * through the body as through their ancestors. Drawn turned over under the
+   * edge, each stitch under the one it was knitted into, as far down as the
+   * chart goes: see layOutView.
+   */
+  beyond?: Set<number>;
 }
 
 interface Built {
@@ -138,6 +150,20 @@ const ancestors = (stitches: Stitch[], from: Iterable<number>, into: Set<number>
       waiting.push(below);
     }
   }
+};
+
+/**
+ * What is beyond an underarm's cast-on from the sleeve that picks up out of
+ * it: everything the body knitted on from it, to the hem - never what is
+ * picked up out of it, which is the sleeve's own, nor anything of another
+ * piece knitted on from the body.
+ */
+const beyondEdge = (stitches: Stitch[], edge: number[]): Set<number> => {
+  const cast = new Set(edge);
+  const piece = stitches[edge[0]].piece;
+  const out = descendants(stitches, cast, Math.min(...edge));
+  for (const id of out) if (cast.has(id) || stitches[id].piece !== piece) out.delete(id);
+  return out;
 };
 
 /** The fabric stitch after a step. */
@@ -369,6 +395,9 @@ export const chartViews = (built: Built, pieces: { id: string; label: string }[]
     const generator = [...held.stitches, ...[...edge].reverse()];
     const members = descendants(stitches, new Set(generator), Math.min(...held.stitches), new Set(edge), new Set(edge));
     ancestors(stitches, held.stitches, members);
+    // And beyond the edge, the body to its hem, as what is picked up out of the edge stands on.
+    const beyond = edge.length > 0 ? beyondEdge(stitches, edge) : new Set<number>();
+    for (const id of beyond) members.add(id);
     const resumed = resumedAt(held.holder);
     sleeves.push({
       id: `held-${held.holder}`,
@@ -379,6 +408,7 @@ export const chartViews = (built: Built, pieces: { id: string; label: string }[]
       members,
       createdAt: held.heldAt,
       begins: resumed === undefined ? Infinity : resumed + 1,
+      ...(beyond.size > 0 ? { beyond } : {}),
     });
   }
   // A stage leads to the last of its round's: each on to the next, and so to the last.
@@ -506,13 +536,16 @@ const folded = (view: ChartView, layout: ChartLayout, kept: Set<number>): number
  * A view's chart: the sweater's chart, as the knitting counts it, with only
  * the view's stitches on it, and the columns none of them is in taken out.
  * Every stitch keeps its row and its round, so the rows are numbered and
- * named alike on every view.
+ * named alike on every view - but for a sleeve's underarm, below.
  *
  * A held view's cast-on stitches go down beside the held stitches, in the
  * row that generates it, each under the stitch picked up out of it, and the
  * columns turn so the piece's own round begins at the right-hand edge.
  * Where more stitches are picked up out of the corners than the edge has, the
- * extra ones stand beside, over nothing, as a make-one does.
+ * extra ones stand beside, over nothing, as a make-one does. Under the
+ * cast-on, the body knitted on from it, turned over, down to the foot of the
+ * view's own rows and no further: the layout's turned stitches, in rows the
+ * yoke has, which keep their numbers.
  *
  * A view that begins part way up the sweater's chart - a piece knitted from
  * the bottom up, shorter than the longest, which ends in the row under the
@@ -544,6 +577,8 @@ export const layOutView = (
   }
 
   let start: number | undefined;
+  // Beyond a sleeve's edge, the body, turned over: see below.
+  const turned = new Set<number>();
   if (view.kind === "held" && edge.length > 0) {
     const heldIds = view.generator.filter((id) => !edge.includes(id));
     const heldRow = layout.cells.get(heldIds[heldIds.length - 1])?.row;
@@ -571,7 +606,59 @@ export const layOutView = (
       cells.set(id, { ...cell, row: heldRow ?? cell.row, column: column ?? cell.column });
     });
     start = pickUps ?? heldIds[0];
+
+    /*
+     * Beyond the edge, the body, turned over: its first round in the row
+     * under the edge, each round after it a row further down. Every stitch
+     * stands under the stitch it was knitted into, in the column of the edge
+     * stitch it goes up to, so a column of the sleeve goes on down through
+     * the stitch it was picked up out of and the body under it. Seen from the
+     * sleeve the body is upside down: the other way across, as the sleeve
+     * picks up round the edge the other way from how it was cast on, and the
+     * other way up.
+     *
+     * Only as far down as the view's own rows go, to the neck: the rest of
+     * the body is left out, and the strip of it torn off at the foot of the
+     * chart (see breaks), so every row keeps its own number.
+     */
+    const edgeRow = layout.cells.get(edge[0])?.row;
+    const beyond = view.beyond;
+    if (beyond && heldRow !== undefined && edgeRow !== undefined) {
+      let foot = Infinity;
+      for (const [id, cell] of cells) if (!beyond.has(id)) foot = Math.min(foot, cell.row);
+      // Each edge stitch's column on the sweater's chart, and where it is put here.
+      const under = new Map<number, number>();
+      const was: number[] = [];
+      const now: number[] = [];
+      for (const id of edge) {
+        const from = layout.cells.get(id)?.column;
+        const to = cells.get(id)?.column;
+        if (from === undefined || to === undefined) continue;
+        under.set(Math.round(from), to);
+        was.push(from);
+        now.push(to);
+      }
+      // Which way across the body goes here: from two edge stitches side by side both there and here.
+      let way = -1;
+      for (let k = 1; k < was.length; k++) {
+        if (Math.abs(was[k] - was[k - 1]) === 1 && Math.abs(now[k] - now[k - 1]) === 1) {
+          way = Math.sign((now[k] - now[k - 1]) / (was[k] - was[k - 1]));
+          break;
+        }
+      }
+      // Turned over, the other way across - as the sleeve goes round the edge in every design. One that went round it the way it was cast on would have the body only upside down, which nothing draws.
+      for (const id of way < 0 ? beyond : []) {
+        const cell = layout.cells.get(id);
+        const column = cell && under.get(Math.round(cell.column));
+        const row = cell ? heldRow - (cell.row - edgeRow) : 0;
+        if (!cell || column === undefined || row < foot) continue;
+        cells.set(id, { ...cell, row, column: column + way * (cell.column - Math.round(cell.column)) });
+        turned.add(id);
+      }
+    }
   }
+  // The rest of what is beyond the edge is not on the chart: below its foot, beside the underarm's columns - or all of it, with no edge to put it under.
+  for (const id of view.beyond ?? []) if (!turned.has(id)) cells.delete(id);
 
   // The columns any of its stitches are in, renumbered in order from 1 - or for a graft's, folded: see folded.
   const kept = new Set<number>();
@@ -604,9 +691,9 @@ export const layOutView = (
     for (const [id, cell] of cells) cells.set(id, { ...cell, row: cell.row - down });
     rows -= down;
   }
-  // Each row named as on the sweater's chart: for the last round of it in this view.
+  // Each row named as on the sweater's chart: for the last round of it in this view - not the body's turned over under a sleeve's edge, whose rounds are not its rows.
   const names = layout.numbers
-    ? rowNames(cells, layout.numbers, rows)
+    ? rowNames(turned.size > 0 ? new Map([...cells].filter(([id]) => !turned.has(id))) : cells, layout.numbers, rows)
     : down > 0
       ? Array.from({ length: rows + 1 }, (_, row) => rowName(layout, row + down))
       : layout.names;
@@ -631,6 +718,7 @@ export const layOutView = (
   const named = {
     ...(layout.numbers ? { numbers: layout.numbers } : {}),
     ...(names ? { names } : {}),
+    ...(turned.size > 0 ? { turned } : {}),
   };
   return { layout: { cells, rows, columns: width, roundRows, ...named }, column, boundary, down };
 };

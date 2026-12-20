@@ -799,7 +799,8 @@ const Chart: React.FC<ChartProps> = ({
                 names={names}
                 yarn={stitches[picked] && yarnFor(palette, stitches[picked].slot)}
                 otherFace={(() => {
-                  const row = layout.cells.get(picked)?.row;
+                  // Not the body turned over under a sleeve's edge, which shares hatched rows and is not hatched: see paintRegion.
+                  const row = layout.turned?.has(picked) ? undefined : layout.cells.get(picked)?.row;
                   return row !== undefined && hatch.some(([from, to]) => row >= from && row <= to);
                 })()}
                 onHold={(() => {

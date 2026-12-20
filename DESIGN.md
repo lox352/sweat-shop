@@ -875,6 +875,39 @@ out from the stitches in order, never from what comes after:
   the cast-on ones after them, the other way round, its underarm and the
   whole sleeve. Each stitch picked up out of the underarm stands over the
   stitch it came out of, and any picked up out of a corner stand beside them.
+  Under the underarm is the body knitted on from it, turned over.
+
+The body under a sleeve's underarm is there for picking up: the knitter
+holding the sleeve, about to pick up out of the cast-on, sees the body below
+it, and the chart shows them that. The cast-on stitches are the bottom of
+the sleeve and the top of the body at once, so whatever the body knitted on
+from them is drawn under them - the cast-on's ancestors, as the sleeve
+sees them - and every column of the sleeve goes on down through the stitch
+it was picked up out of into the body. Seen from the sleeve the body is
+upside down: its first round in the row under the cast-on and each round
+after it further down, every stitch under the stitch it was knitted into,
+each mark turned about in its cell, and its round going the other way
+across. It goes only as far down as the sleeve's own chart goes, to the
+neck's row: there it is torn off, as it goes on, so the chart is no bigger
+for it and every row keeps its own number. And it is the underarm's
+columns alone, split where the sleeve's round begins - half under the first
+stitches picked up, at the right-hand edge, and half under the last, at the
+left - torn down both sides from the rest of the body, which is left out.
+Turned over, the body goes the other way across because the sleeve goes
+round the underarm the other way from how it was cast on, as it does in
+every design; one that went round the same way would leave the body only
+upside down, and the chart leaves it out rather than draw that. An
+increase's fork there goes from the stitch it was knitted into, above it
+now, down to its two loops where they are drawn; where the split parts the
+two, only to its own torn edge, the way the other loop is. The body's
+rounds there are its own, not the rows it shares with the yoke: the
+margin's numbers are the yoke's, and neither the hatching of the yoke's
+short rows nor a change of needles in the body is drawn across it. The
+chart's notes for a screen reader name its rounds instead, from the one
+after the divide down to the last on the chart. Its sides are torn, but
+the notes do not call it torn apart from what is beside it, as they do the
+back and the front in the Body view, with a sleeve's stitches between: the
+yoke is only drawn beside it, not knitted next to it.
 
 A view is its generating row, everything worked out of that row, and
 everything that row was worked out of. The row is what is on the needles
