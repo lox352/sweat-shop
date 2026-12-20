@@ -577,11 +577,16 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     if (!group) inks.set(ink, (group = { strokes: [], dots: [] }));
     const w = width[c];
     const h = height[row];
-    // Turned over, the mark upside down in its cell: from its far corner, the other way in both.
+    /*
+     * Turned over, the mark upside down in its cell: from its far corner, the
+     * other way in both. A fork is worked out from where its loops are drawn
+     * across the chart (see markOf), so it is turned top to bottom alone.
+     */
     const over = scene.turnedAt[k] === 1;
-    const x = over ? left[c] + w : left[c];
+    const across = over && scene.forkAt[k] !== 1;
+    const x = across ? left[c] + w : left[c];
     const y = over ? top(row) + h : top(row);
-    const [sx, sy] = over ? [-w, -h] : [w, h];
+    const [sx, sy] = [across ? -w : w, over ? -h : h];
     for (const stroke of mark.strokes ?? []) group.strokes.push(stroke.flatMap(([px, py]) => [x + px * sx, y + py * sy]));
     if (mark.dot) group.dots.push(x + mark.dot.x * sx, y + mark.dot.y * sy, mark.dot.r * cell);
   });
@@ -722,12 +727,30 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     ctx.restore();
   };
 
-  /* Rows worked with the other side towards you, hatched across the whole width of the chart. */
+  /*
+   * Rows worked with the other side towards you, hatched across the whole
+   * width of the chart - but for the body turned over under a sleeve's edge,
+   * whose rounds share those rows and are not them.
+   */
   const hatched: number[] = [];
+  const anyTurned = (scene.layout.turned?.size ?? 0) > 0;
   for (const [first, last] of state.hatch) {
     if (last < firstRow || first > lastRow) continue;
     const span = top(first) + height[first] - top(last);
-    if (span > 0) hatched.push(0, top(last), left[0], span);
+    if (span <= 0) continue;
+    if (!anyTurned) {
+      hatched.push(0, top(last), left[0], span);
+      continue;
+    }
+    for (let row = Math.max(first, firstRow); row <= Math.min(last, lastRow); row++) {
+      if (height[row] <= 0) continue;
+      let x = 0;
+      for (const [x0, x1] of merged(runsIn(scene, state, spanOf(row), (_, k) => scene.turnedAt[k] === 1))) {
+        if (x0 > x) hatched.push(x, top(row), x0 - x, height[row]);
+        x = Math.max(x, x1);
+      }
+      if (left[0] > x) hatched.push(x, top(row), left[0] - x, height[row]);
+    }
   }
   diagonals(hatched, true, false, 0.75, 0.2);
 

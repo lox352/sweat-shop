@@ -34,9 +34,11 @@ export const numberedRows = (layout: ChartLayout, needleChanges: NeedleRule[] = 
     named.add(change.after);
     named.add(change.after + 1);
   });
-  // Each piece's first row: the neck's, and the one the body and the sleeves all begin in.
+  // Each piece's first row: the neck's, and the one the body and the sleeves all begin in. The body turned over under a sleeve's edge goes down from there, so not its rows.
   const first = new Map<string, number>();
-  layout.cells.forEach((at) => first.set(at.piece, Math.min(at.row, first.get(at.piece) ?? at.row)));
+  layout.cells.forEach((at, id) => {
+    if (!layout.turned?.has(id)) first.set(at.piece, Math.min(at.row, first.get(at.piece) ?? at.row));
+  });
   first.forEach((row) => named.add(row));
   const out: number[] = [];
   for (let row = 1; row <= layout.rows; row++) {
@@ -143,13 +145,20 @@ export const sceneOf = (
   const forkAt = new Uint8Array(index.id.length);
   const turnedAt = new Uint8Array(index.id.length);
   let forkReach = 0;
+  /*
+   * Turned over under a sleeve's edge, the body is cut in two where the
+   * sleeve's rounds begin, half at each side of the chart (see layOutView),
+   * so a fork there can have its second loop at the far side from it: its
+   * arm then goes only to its own cell's torn edge, the way the loop is.
+   */
+  const cut = (id: number) => layout.turned?.has(id) === true && rowOf[id + 1] > 0 && Math.abs(columnOf[id + 1] - columnOf[id]) > 1;
   index.id.forEach((id, k) => {
     if (layout.turned?.has(id)) turnedAt[k] = 1;
     const type = stitches[id]?.type;
     // A KFB or a KBF, and so a PBF or a PFB from behind: each a fork, from whichever side.
     if (makesTwo(type)) {
       forkAt[k] = 1;
-      for (const other of [stitches[id].links[0], id + 1]) {
+      for (const other of cut(id) ? [stitches[id].links[0]] : [stitches[id].links[0], id + 1]) {
         if (rowOf[other]) forkReach = Math.max(forkReach, Math.abs(columnOf[other] - columnOf[id]));
       }
     }
@@ -194,7 +203,12 @@ export const sceneOf = (
       cells: {
         get: (one: number) => {
           const at = layout.cells.get(one);
-          return at && { ...at, column: -centre(Math.round(at.column)) / cell };
+          if (!at) return at;
+          const x = centre(Math.round(at.column));
+          if (one !== id + 1 || !cut(id)) return { ...at, column: -x / cell };
+          // Cut off from it (see cut): half a cell from its own middle, away from where the loop is drawn.
+          const own = centre(columnOf[id]);
+          return { ...at, column: -(own + (own > x ? cell : -cell) / 2) / cell };
         },
       },
     } as unknown as ChartLayout;
@@ -237,7 +251,7 @@ export const sceneOf = (
     turns,
     markers,
     tears: tears.edges,
-    breaks: breaksIn(index, tears, stitches, rowOf),
+    breaks: breaksIn(index, tears, stitches, rowOf, layout.turned),
     face,
     makeOneLean,
     markOf,

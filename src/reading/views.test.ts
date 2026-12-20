@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
 import { bottomUp } from "../compiler/engine/bottom-up";
 import { type SweaterStitches } from "../pattern/knitted";
-import { testSweater, testSweaterDivided } from "../compiler/engine/test-sweater";
+import { testSweater, testSweaterChanged, testSweaterDivided } from "../compiler/engine/test-sweater";
 import { seamLayout } from "./counted";
 import { beginningAt, viewFor } from "./view";
 import { type ChartView, chartViews, layOutView, markersInView, viewFollowedAt, viewsFollowed } from "./views";
@@ -77,12 +77,19 @@ describe("the chart's views", () => {
     expect(view.generator).toContain(right.edge![0]);
   });
 
-  it("a sleeve's: its held stitches, its underarm reversed after them, and the whole sleeve - none of the body", () => {
+  it("a sleeve's: its held stitches, its underarm reversed after them, the whole sleeve, and beyond the underarm the body knitted on from it - none of the rest", () => {
     for (const held of built.holds) {
       const view = byId("held-" + held.holder);
       expect(view.generator).toEqual([...held.stitches, ...[...held.edge!].reverse()]);
       expect(every(sleeve(held.holder), view)).toBe(true);
-      expect(none(body, view)).toBe(true);
+      // Beyond the underarm, what the body knitted into its cast-on, and all knitted on from that, to the hem: what the sleeve's stitches picked up out of it stand on.
+      const from = new Set(held.edge);
+      const knittedOn = new Set<number>();
+      for (const id of body) if (worksInto(built.stitches[id]).some((below) => from.has(below) || knittedOn.has(below))) knittedOn.add(id);
+      expect(knittedOn.size).toBeGreaterThan(held.edge!.length);
+      expect(sameAs(view.beyond!, knittedOn)).toBe(true);
+      // Of the body, only that.
+      for (const id of body) expect(view.members.has(id), `stitch ${id}`).toBe(knittedOn.has(id));
       const other = built.holds.find((one) => one !== held)!;
       expect(none([...other.stitches, ...other.edge!, ...sleeve(other.holder)], view)).toBe(true);
     }
@@ -284,6 +291,70 @@ const checkLayouts = (sweater: SweaterStitches, all: ChartView[], beginning?: nu
 describe("each view's chart", () => {
   it("has each of its stitches in a cell of its own, in columns renumbered from the right, a sleeve's picked-up stitches over its underarm", () => {
     checkLayouts(built, views);
+  });
+
+  describe("a sleeve's, with the body knitted on from its underarm under it", () => {
+    /** A sleeve's chart, and the same view's without the body beyond its underarm: as it was before that was in it. */
+    const charts = (sweater: SweaterStitches) => {
+      const all = chartViews(sweater, testSweater.pieces);
+      const layout = viewFor(sweater, () => seamLayout(sweater), undefined).layout;
+      return sweater.holds.map((held) => {
+        const view = all.find((one) => one.id === "held-" + held.holder)!;
+        const beyond = view.beyond!;
+        const without = { ...view, members: new Set([...view.members].filter((id) => !beyond.has(id))), beyond: undefined };
+        return { view, beyond, laid: layOutView(view, layout, sweater, held.edge).layout, was: layOutView(without, layout, sweater, held.edge).layout };
+      });
+    };
+    // Ten rounds under the arm to the yoke's six: longer than the chart is deep.
+    const long = buildSweater(testSweaterChanged(["body"], { count: 10 }), "one");
+
+    it("turns it over: each stitch under every one it is knitted into, in its column, the first round under the cast-on", () => {
+      for (const sweater of [built, long]) {
+        for (const { view, laid } of charts(sweater)) {
+          const turned = laid.turned!;
+          expect(turned.size, view.id).toBeGreaterThan(0);
+          for (const id of turned) {
+            const cell = laid.cells.get(id)!;
+            expect(sweater.stitches[id].piece).toBe("body");
+            for (const below of worksInto(sweater.stitches[id])) {
+              const over = laid.cells.get(below)!;
+              expect(over.row, `stitch ${id}`).toBe(cell.row + 1);
+              expect(Math.round(over.column), `stitch ${id}`).toBe(Math.round(cell.column));
+            }
+          }
+          // And nothing else is turned over.
+          expect([...laid.cells.keys()].filter((id) => sweater.stitches[id].piece === "body" && !turned.has(id)).every((id) => sweater.stitches[id].type === "castOn")).toBe(true);
+        }
+      }
+    });
+
+    it("to its hem, where the body is no longer than the chart is deep", () => {
+      for (const { beyond, laid } of charts(built)) {
+        for (const id of beyond) expect(laid.turned!.has(id), `stitch ${id}`).toBe(true);
+        expect(Math.min(...[...beyond].map((id) => laid.cells.get(id)!.row))).toBeGreaterThan(1);
+      }
+    });
+
+    it("and no further down than the chart's foot, the neck's row, where it is longer: the rest is left out", () => {
+      for (const { beyond, laid } of charts(long)) {
+        const rows = [...laid.turned!].map((id) => laid.cells.get(id)!.row);
+        expect(Math.min(...rows)).toBe(1);
+        const left = [...beyond].filter((id) => !laid.cells.has(id));
+        expect(left.length).toBeGreaterThan(0);
+        // What is left out is all knitted after what is in.
+        expect(Math.min(...left)).toBeGreaterThan(Math.max(...laid.turned!));
+      }
+    });
+
+    it("on a chart no bigger for it, every other stitch where it was, its rows numbered as they were", () => {
+      for (const sweater of [built, long]) {
+        for (const { laid, was } of charts(sweater)) {
+          expect([laid.rows, laid.columns]).toEqual([was.rows, was.columns]);
+          for (const [id, cell] of was.cells) expect(laid.cells.get(id)).toEqual(cell);
+          expect(laid.names).toEqual(was.names);
+        }
+      }
+    });
   });
 
   it("from the neck, before the divide, is the whole chart as it was", () => {

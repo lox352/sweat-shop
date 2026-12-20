@@ -7,7 +7,8 @@ import { neighboursOf } from "../../reading/neighbours";
 import { sceneOf } from "./chart-scene";
 import { type Ctx2D, defaultColours, laidOutPlaces, laidOutRows, paintRegion } from "./chart-painter";
 import { columnPlaces } from "./tile-view";
-import { testSweater } from "../../compiler/engine/test-sweater";
+import { testSweater, testSweaterChanged, testSweaterWithShortRows } from "../../compiler/engine/test-sweater";
+import type { SweaterStitches } from "../../pattern/knitted";
 import { seamLayout, viewChart } from "../../reading/counted";
 import { viewFor } from "../../reading/view";
 import { chartViews } from "../../reading/views";
@@ -18,21 +19,36 @@ const built = buildSweater(testSweater, "one");
 const counted = viewFor(built, () => seamLayout(built), undefined);
 const views = chartViews(built, testSweater.pieces);
 // The finished pattern's view of that name, not a stage on the way to it.
-const chartOf = (label: string) => viewChart(built, counted, views.find((view) => view.label === label && !view.stageOf)!).layout;
+const chartIn = (sweater: SweaterStitches, label: string) => {
+  const all = sweater === built ? views : chartViews(sweater, testSweater.pieces);
+  const view = all.find((one) => one.label === label && !one.stageOf)!;
+  return viewChart(sweater, sweater === built ? counted : viewFor(sweater, () => seamLayout(sweater), undefined), view).layout;
+};
+const chartOf = (label: string) => chartIn(built, label);
+// Ten rounds under the arm to the yoke's six: a body longer than a sleeve's chart is deep, below its underarm.
+const long = buildSweater(testSweaterChanged(["body"], { count: 10 }), "one");
+// As long, with short rows across the back of the neck: rows of the yoke with nothing of a sleeve's in them, its chart's rows there the body's alone.
+const shortRowed = (() => {
+  const pattern = testSweaterWithShortRows();
+  for (const section of pattern.sizes[0].sections) {
+    if (section.piece === "body") section.rounds = section.rounds.map((spec) => (spec.type === "rounds" ? { ...spec, count: 10 } : spec));
+  }
+  return buildSweater(pattern, "one");
+})();
 
 /** A chart's torn edges and its breaks, with each stitch's place on it. */
-const tornOn = (layout: ChartLayout) => {
+const tornOn = (layout: ChartLayout, sweater: SweaterStitches = built) => {
   const index = indexRows(layout);
-  const rowOf = new Int32Array(built.stitches.length);
-  const columnOf = new Int32Array(built.stitches.length);
+  const rowOf = new Int32Array(sweater.stitches.length);
+  const columnOf = new Int32Array(sweater.stitches.length);
   layout.cells.forEach((at, id) => {
     rowOf[id] = at.row;
     columnOf[id] = Math.round(at.column);
   });
-  const torn = tearsIn(index, built.stitches, rowOf, columnOf);
+  const torn = tearsIn(index, sweater.stitches, rowOf, columnOf, false, layout.turned);
   const of = new Map<number, number>();
   index.id.forEach((id, k) => of.set(id, torn.edges[k]));
-  return { index, tears: torn.edges, of, rowOf, columnOf, breaks: breaksIn(index, torn, built.stitches, rowOf) };
+  return { index, tears: torn.edges, of, rowOf, columnOf, breaks: breaksIn(index, torn, sweater.stitches, rowOf, layout.turned) };
 };
 const near = neighboursOf(built.stitches);
 const underarms = built.stitches.filter((stitch) => near.picked.has(stitch.id)).map((stitch) => stitch.id);
@@ -62,15 +78,51 @@ describe("a stitch's torn edges", () => {
     expect(sides).toBeGreaterThan(0);
   });
 
-  it("are the bottom of an underarm's cast-on, whichever of the body and the sleeve the chart leaves out: the other stands over it", () => {
-    for (const label of ["Body", "Right sleeve", "Left sleeve"]) {
+  it("are the bottom of an underarm's cast-on in the Body view, the sleeves picked up out of them left out: the body stands over it", () => {
+    const layout = chartOf("Body");
+    const { of } = tornOn(layout);
+    const here = underarms.filter((id) => layout.cells.has(id));
+    expect(here).toEqual(underarms);
+    for (const id of here) expect(of.get(id)! & (tear.top | tear.bottom), `stitch ${id}`).toBe(tear.bottom);
+    // And nowhere else is a top or a bottom torn: every other stitch on it has what it is knitted into, and what is knitted into it.
+    for (const [id, edges] of of) if (!here.includes(id)) expect(edges & (tear.top | tear.bottom), `stitch ${id}`).toBe(0);
+  });
+
+  it("are no top or bottom in a sleeve's view, where the body knitted on from its underarm is under it, turned over, to the hem", () => {
+    for (const label of ["Right sleeve", "Left sleeve"]) {
       const layout = chartOf(label);
       const { of } = tornOn(layout);
-      const here = underarms.filter((id) => layout.cells.has(id));
-      expect(here.length, label).toBeGreaterThan(0);
-      for (const id of here) expect(of.get(id)! & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(tear.bottom);
-      // And nowhere else is a top or a bottom torn: every other stitch on it has what it is knitted into, and what is knitted into it.
-      for (const [id, edges] of of) if (!here.includes(id)) expect(edges & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(0);
+      expect(underarms.filter((id) => layout.cells.has(id)).length, label).toBeGreaterThan(0);
+      expect(layout.turned?.size, label).toBeGreaterThan(0);
+      for (const [id, edges] of of) expect(edges & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(0);
+    }
+  });
+
+  it("are the foot of that body where the chart ends before its hem, at the neck's row: the bottom of each cell, the rest of the body beyond it", () => {
+    for (const label of ["Right sleeve", "Left sleeve"]) {
+      const layout = chartIn(long, label);
+      const { of } = tornOn(layout, long);
+      const foot = [...layout.turned!].filter((id) => layout.cells.get(id)!.row === 1);
+      expect(foot.length, label).toBeGreaterThan(0);
+      for (const [id, edges] of of) expect(edges & (tear.top | tear.bottom), `${label}, stitch ${id}`).toBe(foot.includes(id) ? tear.bottom : 0);
+    }
+  });
+
+  it("are the sides of that body that face the rest of it, left out, either side of the underarm, the other way about as it is turned over", () => {
+    for (const label of ["Right sleeve", "Left sleeve"]) {
+      const layout = chartIn(long, label);
+      const { of, rowOf, columnOf } = tornOn(layout, long);
+      const along = neighboursOf(long.stitches);
+      for (const id of layout.turned!) {
+        const edges = of.get(id)! & (tear.left | tear.right);
+        const [before, after] = [along.before[id], along.after[id]].map((one) => (one >= 0 && rowOf[one] > 0 ? one : -1));
+        // Torn only where the stitch beside it in its round is left out: on the side away from the one that is not, in its row.
+        if (before >= 0 && after >= 0) expect(edges, `stitch ${id}`).toBe(0);
+        else {
+          const seen = before >= 0 ? before : after;
+          expect(edges, `stitch ${id}`).toBe(columnOf[seen] > columnOf[id] ? tear.right : tear.left);
+        }
+      }
     }
   });
 
@@ -161,14 +213,26 @@ describe("where the chart is torn apart", () => {
     expect(beside.some((one) => !one.apart)).toBe(true);
   });
 
-  it("is in a sleeve's view only where its underarm goes down beside the stitches taken up, each torn from the body, and the two are not kept apart", () => {
-    for (const label of ["Right sleeve", "Left sleeve"]) {
-      const layout = chartOf(label);
-      const { breaks } = tornOn(layout);
-      const held = Math.max(...[...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row));
-      // Either end of the underarm, in the yoke's last row: the sleeve is knitted straight across the two above it.
-      expect(breaks.map(({ from, to, apart }) => ({ from, to, apart }))).toEqual(Array(2).fill({ from: held, to: held, apart: false }));
+  it("is in a sleeve's view only where its underarm goes down beside the stitches taken up, and the two are not kept apart: not beside the body under it, which is drawn there and not knitted there", () => {
+    let alone = 0;
+    for (const sweater of [built, long, shortRowed]) {
+      for (const label of ["Right sleeve", "Left sleeve"]) {
+        const layout = chartIn(sweater, label);
+        const { breaks, index } = tornOn(layout, sweater);
+        const held = Math.max(...[...layout.cells.values()].filter((cell) => cell.piece === "yoke").map((cell) => cell.row));
+        // Either end of the underarm, in the yoke's last row: the sleeve is knitted straight across the two above it.
+        expect(breaks.map(({ from, to, apart }) => ({ from, to, apart })), label).toEqual(Array(2).fill({ from: held, to: held, apart: false }));
+        // Under it the body and the yoke are each torn, side by side all the way down: see "a stitch's torn edges".
+        const foot = Math.min(...[...layout.turned!].map((id) => layout.cells.get(id)!.row));
+        expect(foot, label).toBeLessThan(held);
+        // Rows with the body's two halves alone in them, torn towards each other across the chart.
+        for (let row = foot; row < held; row++) {
+          const ids = Array.from(index.id.subarray(index.start[row], index.start[row + 1]));
+          if (ids.length > 0 && ids.every((id) => layout.turned!.has(id))) alone++;
+        }
+      }
     }
+    expect(alone).toBeGreaterThan(0);
   });
 
   it("keeps the two sides a little apart once the columns between them close up, and not while they show", () => {

@@ -7,7 +7,8 @@ import type { RowIndex } from "./column-window";
  * knitting goes on and the chart does not.
  *
  * A view leaves stitches out: the Body view the sleeves' part of the yoke,
- * the view from the neck the underarms, a sleeve's view the body. One rule
+ * the view from the neck the underarms, a sleeve's view the body but for what
+ * is knitted on from its underarm, down to the chart's foot. One rule
  * says where that shows. A stitch with a neighbour in the knitting (see
  * reading/neighbours) that is not on the chart has the edge of its cell
  * that neighbour is beyond torn - pinked, as if cut apart from it: see
@@ -20,14 +21,16 @@ import type { RowIndex } from "./column-window";
  * - The bottom, where a stitch it is knitted into is, or the edge stitch it
  *   was picked up out of. And an underarm's cast-on, which the body knits on
  *   from and the sleeve picks up out of on its other side, has the one of
- *   them the chart leaves out beyond its bottom: the other stands over it.
+ *   them the chart leaves out beyond its bottom: the other stands over it. A
+ *   sleeve's view leaves out neither: the body is under it, turned over.
  *
  * An edge the knitting ends at is not torn: nothing is below a cast-on,
  * above a bind-off or beyond the end of a short row.
  *
  * A stitch drawn turned over - the body under a sleeve's edge, seen from the
  * sleeve - has its top at the bottom of its cell, and its round going the
- * other way across.
+ * other way across: where the chart's foot comes before the body's hem, the
+ * body is torn along the bottom, the rest of it beyond.
  */
 export const tear = { right: 1, left: 2, top: 4, bottom: 8 } as const;
 
@@ -121,7 +124,14 @@ export interface Break {
   apart: boolean;
 }
 
-export const breaksIn = (index: RowIndex, tears: Tears, stitches: Stitch[], rowOf: ArrayLike<number>): Break[] => {
+export const breaksIn = (
+  index: RowIndex,
+  tears: Tears,
+  stitches: Stitch[],
+  rowOf: ArrayLike<number>,
+  /** The stitches drawn turned over: see ChartLayout.turned. */
+  turned?: ReadonlySet<number>,
+): Break[] => {
   const found: Break[] = [];
   const open = new Map<string, Break>();
   const near = neighboursOf(stitches);
@@ -134,9 +144,17 @@ export const breaksIn = (index: RowIndex, tears: Tears, stitches: Stitch[], rowO
     for (; stitches[id] && leftOut(id); id += way) if (isFabric(stitches[id])) count++;
     return { count, to: id };
   };
+  const over = (k: number) => turned?.has(index.id[k]) ?? false;
   for (let row = 1; row <= index.rows; row++) {
     for (let k = index.start[row]; k < index.start[row + 1] - 1; k++) {
       if (!(tears.edges[k] & tear.left) || !(tears.edges[k + 1] & tear.right)) continue;
+      /*
+       * Nor is the body turned over under a sleeve's edge torn apart from
+       * anything, though its sides are torn: beside it is the yoke, drawn
+       * there and not knitted there, or where the yoke has nothing in a row,
+       * its own other half, from the far side of the chart.
+       */
+      if (over(k) || over(k + 1)) continue;
       const [right, left] = [index.column[k], index.column[k + 1]];
       const key = `${right}:${left}`;
       const known = open.get(key);

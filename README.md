@@ -14,7 +14,9 @@ stitch by stitch as you knit it.
   into, so a column of the chart is a column of the knitting, and the chart
   turns over with the work when a short row is purled back from the wrong
   side, every stitch shown as it looks from there: knits as purls, purls as
-  knits, a k2tog as a p2tog.
+  knits, a k2tog as a p2tog. Picking up a sleeve at the underarm, the
+  sleeve's chart has the body under the cast-on, turned over as it is with
+  the sleeve held up, so the stitches you pick up out of are on it.
 - **Casting on, explained where it happens**: at the neck, and at each
   underarm, part way round with only the yarn at the needle and the work
   turned, step by step, in whichever cast-on the design asks for.
