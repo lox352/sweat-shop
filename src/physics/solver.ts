@@ -25,7 +25,7 @@ import { type Tuning, defaultTuning } from "./tuning";
  * frame.
  */
 export interface Progress {
-  /** Simulated seconds so far, and how fast the average stitch is still going, in centimetres a second. */
+  /** Simulated seconds so far, and how fast the average stitch is still getting anywhere, in centimetres a second. */
   seconds: number;
   speed: number;
 }
@@ -109,12 +109,21 @@ export const settle = (
 
   const damp = Math.exp(-tuning.damping * h);
   const substeps = Math.max(1, Math.round(look * tuning.rate));
-  const before = new Float64Array(x.length);
+  /*
+   * Whether it is still going anywhere, which is not whether it is moving: a
+   * stitch pulled one way by its yarn and pushed another by the skin quivers
+   * where it is for good. So what is looked at is where each has been on
+   * average, from one stretch of time to the next, and that is where it is
+   * said to have come to rest.
+   */
+  const looks = Math.max(1, Math.round(tuning.restSeconds / look));
+  const sum = new Float64Array(x.length);
+  let middle: Float64Array | undefined;
+  let looked = 0;
   let seconds = 0;
-  let still = 0;
+  let rested = false;
   let speed = Infinity;
-  while (seconds < tuning.mostSeconds && still < tuning.restSeconds) {
-    before.set(x);
+  while (seconds < tuning.mostSeconds && !rested) {
     const tug = seconds < tuning.tugSeconds ? tuning.tug : 0;
     for (let substep = 0; substep < substeps; substep++) {
       for (let k = 0; k < moving.length; k++) {
@@ -133,16 +142,24 @@ export const settle = (
       }
       unfold.apply(x);
     }
-    let moved = 0;
-    for (let k = 0; k < moving.length; k++) {
-      const at = moving[k];
-      moved += Math.hypot(x[at] - before[at], x[at + 1] - before[at + 1], x[at + 2] - before[at + 2]);
+    seconds += substeps * h;
+    for (let at = 0; at < x.length; at++) sum[at] += x[at];
+    if (++looked === looks) {
+      const now = sum.map((total) => total / looks);
+      if (middle) {
+        let moved = 0;
+        for (let k = 0; k < moving.length; k++) {
+          const at = moving[k];
+          moved += Math.hypot(now[at] - middle[at], now[at + 1] - middle[at + 1], now[at + 2] - middle[at + 2]);
+        }
+        speed = moved / Math.max(moving.length, 1) / (looks * substeps * h);
+        rested = speed < tuning.restSpeed && tug === 0;
+      }
+      middle = now;
+      sum.fill(0);
+      looked = 0;
     }
-    const passed = substeps * h;
-    seconds += passed;
-    speed = moved / Math.max(moving.length, 1) / passed;
-    still = speed < tuning.restSpeed && tug === 0 ? still + passed : 0;
     onProgress?.({ seconds, speed }, x);
   }
-  return { positions: Float32Array.from(x), seconds, speed, rested: still >= tuning.restSeconds, clearOf: (piece, px, py, pz) => distanceAt(fieldFor(touch, posed, knitting, piece), px, py, pz) - tuning.thickness };
+  return { positions: Float32Array.from(middle ?? x), seconds, speed, rested, clearOf: (piece, px, py, pz) => distanceAt(fieldFor(touch, posed, knitting, piece), px, py, pz) - tuning.thickness };
 };

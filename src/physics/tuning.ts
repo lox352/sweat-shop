@@ -38,7 +38,7 @@ export interface Tuning {
    */
   tug: number;
   tugSeconds: number;
-  /** At rest when the average stitch moves less than this, in centimetres a second, for as long as `restSeconds`. */
+  /** At rest when the average stitch gets anywhere at less than this, in centimetres a second, from one `restSeconds` to the next. */
   restSpeed: number;
   restSeconds: number;
   /** Given up on after this long. */
@@ -63,7 +63,7 @@ export const defaultTuning: Tuning = {
   square: 3000,
   tug: 3,
   tugSeconds: 0.8,
-  restSpeed: 0.5,
+  restSpeed: 0.1,
   restSeconds: 0.2,
   mostSeconds: 4,
 };

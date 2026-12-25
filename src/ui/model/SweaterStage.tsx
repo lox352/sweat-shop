@@ -98,7 +98,7 @@ export default function SweaterStage({ knitting: built, tension, shape: { worn, 
         reducedMotion={reducedMotion}
         turned={turned}
       />
-      {showBody && body && <BodyMesh body={body} positions={positions} />}
+      {showBody && body && <BodyMesh body={body} knitting={built.knitting} positions={positions} />}
     </Canvas>
   );
 }

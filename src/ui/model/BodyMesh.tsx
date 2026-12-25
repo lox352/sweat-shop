@@ -2,6 +2,8 @@ import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { type Body, bodyParts } from "../../body/body";
+import type { Knitting } from "../../pattern/knitting";
+import { coveredBy } from "./covered";
 import { litBy } from "./light";
 
 /** What the wearer is: a plain mannequin, in plain dark trousers from the waist, fading out where it ends at the knees. */
@@ -12,68 +14,22 @@ const fadeCm = 14;
 /** How far in the skin is drawn where the sweater lies on it, in centimetres, and how near a stitch is to be lying on it. */
 const inset = 0.5;
 const near = 1.6;
-/** How far out from the skin a sweater may hang and still be over it, and how dark the skin is under one. */
-const over = 6;
+/** How dark the skin is under a sweater: seen, between two stitches that do not quite meet, it would glint. */
 const shaded = 0.22;
 
-/**
- * Which vertices are out of the sweater: those joined over the skin to the
- * head, a hand or the legs without going under it. Skin with none over it
- * that is joined to none of them is under it all the same - the fold of an
- * armpit, which faces the arm and not the fabric across it.
- */
-const bareOf = ({ vertices, parts, triangles }: Body, under: Float32Array): Uint8Array => {
-  const bare = new Uint8Array(parts.length);
-  // The lowest of the trunk and of each arm is the end of it.
-  for (const part of [bodyParts.trunk, bodyParts.left, bodyParts.right]) {
-    let lowest = -1;
-    for (let v = 0; v < parts.length; v++) if (parts[v] === part && (lowest < 0 || vertices[v * 3 + 1] < vertices[lowest * 3 + 1])) lowest = v;
-    if (lowest >= 0) bare[lowest] = 1;
-  }
-  for (let v = 0; v < parts.length; v++) if (parts[v] === bodyParts.head && !under[v]) bare[v] = 1;
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (let t = 0; t < triangles.length; t += 3) {
-      const corners = [triangles[t], triangles[t + 1], triangles[t + 2]];
-      if (!corners.some((v) => bare[v])) continue;
-      for (const v of corners) {
-        if (bare[v] || under[v]) continue;
-        bare[v] = 1;
-        grew = true;
-      }
-    }
-  }
-  return bare;
-};
-
-/**
- * Which of a body's vertices the sweater lies on, and which it is over.
- *
- * Where it lies on the skin, both are drawn as flat pieces - the skin's
- * larger than a stitch - and the one would show through the other. And where
- * it is over it at all, the skin is in the dark: seen, between two stitches
- * that do not quite meet, it would glint.
- */
-const underneath = (body: Body, normals: ArrayLike<number>, positions: Float32Array): { lies: Uint8Array; under: Float32Array } => {
-  const { vertices } = body;
+/** Which of a body's vertices a stitch is near enough to be lying on. */
+const nearOf = (vertices: Float32Array, positions: Float32Array): Uint8Array => {
   const cellOf = (x: number, y: number, z: number) => (Math.floor(x / near) + 512) * 1048576 + (Math.floor(y / near) + 512) * 1024 + Math.floor(z / near) + 512;
   const cells = new Set<number>();
   for (let i = 0; i < positions.length; i += 3) cells.add(cellOf(positions[i], positions[i + 1], positions[i + 2]));
-  const lies = new Uint8Array(vertices.length / 3);
-  const under = new Float32Array(lies.length);
-  for (let v = 0; v < lies.length; v++) {
-    const [x, y, z] = [vertices[v * 3], vertices[v * 3 + 1], vertices[v * 3 + 2]];
-    for (let step = 0; step < 27 && !lies[v]; step++) {
+  const out = new Uint8Array(vertices.length / 3);
+  for (let v = 0; v < out.length; v++) {
+    for (let step = 0; step < 27 && !out[v]; step++) {
       const [dx, dy, dz] = [(step % 3) - 1, (Math.floor(step / 3) % 3) - 1, Math.floor(step / 9) - 1];
-      if (cells.has(cellOf(x + dx * near, y + dy * near, z + dz * near))) lies[v] = 1;
-    }
-    // Straight out from the skin, to the first of the fabric.
-    for (let out = 0; out <= over && !under[v]; out += near / 2) {
-      if (cells.has(cellOf(x + out * normals[v * 3], y + out * normals[v * 3 + 1], z + out * normals[v * 3 + 2]))) under[v] = 1;
+      if (cells.has(cellOf(vertices[v * 3] + dx * near, vertices[v * 3 + 1] + dy * near, vertices[v * 3 + 2] + dz * near))) out[v] = 1;
     }
   }
-  const bare = bareOf(body, under);
-  return { lies, under: under.map((_, v) => 1 - bare[v]) };
+  return out;
 };
 
 /** Values a vertex evened out over the mesh, a triangle further each time. */
@@ -94,18 +50,37 @@ const evened = (values: Float32Array, triangles: Uint16Array, times: number): Fl
   return out;
 };
 
-const createGeometry = (body: Body, positions: Float32Array): THREE.BufferGeometry => {
+/**
+ * A body's triangles, but for those of a hand up a cuff. A cuff is settled on
+ * a hand as if it were a mitten, and a child's thumb would stick out through
+ * the side of it.
+ */
+const drawnOf = ({ vertices, parts, triangles, arms }: Body, covered: Uint8Array): Uint16Array => {
+  const hidden = Uint8Array.from(parts, (part, v) => {
+    if (!covered[v] || (part !== bodyParts.left && part !== bodyParts.right)) return 0;
+    const { elbow, wrist } = part === bodyParts.left ? arms.left : arms.right;
+    return [0, 1, 2].reduce((sum, axis) => sum + (vertices[v * 3 + axis] - wrist[axis]) * (wrist[axis] - elbow[axis]), 0) > 0 ? 1 : 0;
+  });
+  return triangles.filter((_, at) => {
+    const first = at - (at % 3);
+    return !(hidden[triangles[first]] && hidden[triangles[first + 1]] && hidden[triangles[first + 2]]);
+  });
+};
+
+const createGeometry = (body: Body, knitting: Knitting, positions: Float32Array): THREE.BufferGeometry => {
   const geometry = new THREE.BufferGeometry();
   const vertices = body.vertices.slice();
   geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
   geometry.setIndex(new THREE.BufferAttribute(body.triangles, 1));
   geometry.computeVertexNormals();
   const normals = geometry.getAttribute("normal").array;
-  const { lies, under } = underneath(body, normals, positions);
-  lies.forEach((is, v) => {
-    if (is) for (let axis = 0; axis < 3; axis++) vertices[v * 3 + axis] -= inset * normals[v * 3 + axis];
+  const covered = coveredBy(body, knitting, positions);
+  // Where the sweater lies on the skin, both are drawn as flat pieces - the skin's larger than a stitch - and the one would show through the other.
+  nearOf(body.vertices, positions).forEach((is, v) => {
+    if (is && covered[v]) for (let axis = 0; axis < 3; axis++) vertices[v * 3 + axis] -= inset * normals[v * 3 + axis];
   });
-  geometry.setAttribute("under", new THREE.BufferAttribute(evened(under, body.triangles, 3), 1));
+  geometry.setIndex(new THREE.BufferAttribute(drawnOf(body, covered), 1));
+  geometry.setAttribute("under", new THREE.BufferAttribute(evened(Float32Array.from(covered), body.triangles, 3), 1));
   // The hands hang below the waist, and are in nobody's trousers.
   geometry.setAttribute("trunk", new THREE.BufferAttribute(Float32Array.from(body.parts, (part) => (part === bodyParts.trunk ? 1 : 0)), 1));
   return geometry;
@@ -161,11 +136,12 @@ void main() {
 /** Whoever is wearing the sweater, so that it is seen at the size it is and hanging as it does. */
 const BodyMesh: React.FC<{
   body: Body;
+  knitting: Knitting;
   /** Where the sweater's stitches are, to be drawn under them: see model/placed. */
   positions: Float32Array;
-}> = ({ body, positions }) => {
+}> = ({ body, knitting, positions }) => {
   const invalidate = useThree((state) => state.invalidate);
-  const geometry = useMemo(() => createGeometry(body, positions), [body, positions]);
+  const geometry = useMemo(() => createGeometry(body, knitting, positions), [body, knitting, positions]);
   const material = useMemo(() => createMaterial(body), [body]);
   useEffect(() => {
     invalidate();
