@@ -24,9 +24,10 @@ BEND = 12.0  # degrees the elbow bends
 CLEAR = 4.9  # cm between arm and side, on a body of 175cm: room for a sleeve and the body beside it
 GROWN = 175.5
 SLIGHTEST = 0.18  # the slightest build asked of Anny: below it she is gaunt, and a smaller chest is had by making her narrower
-SMOOTH = 400 # times her skin is evened out, from the neck to the wrists: a shop mannequin has no muscles for a sweater to show
+SMOOTH = 400 # times her skin is evened out, all but her head and her hands: a shop mannequin has no muscles for a sweater to show
 VERSION = 2
 
+torch.set_num_threads(1)  # so that the same body is the same bytes, however many processors there are
 model = anny.Anny().to(dtype=torch.float32)
 labels = list(model.bone_labels)
 parents = list(model.bone_parents)
@@ -190,8 +191,10 @@ def wearer(chest, stature, age, gender):
     ring = section(V, notch + 6.0 * tall); ring = ring[np.abs(ring[:, 0]) < 9]
     off = np.array([ring[:, 0].mean(), notch, (ring[:, 1].max() + ring[:, 1].min()) / 2]); V = V - off; hs = hs - off
     at = lambda name: hs[labels.index(name)]
-    # All of her but her head, and what is below the wrists: her hands, and the legs beside them.
-    V = smoothed(V, np.clip(np.minimum((8 * tall - V[:, 1]) / 6, (V[:, 1] - at("wrist.L")[1]) / 8) / tall, 0, 1))
+    # All of her but her head and her hands.
+    share = np.clip((8 - V[:, 1] / tall) / 6, 0, 1); hands = np.isin(part, (1, 2))
+    share[hands] = np.clip((V[hands, 1] - at("wrist.L")[1]) / (8 * tall), 0, 1)
+    V = smoothed(V, share)
     hip = at("upperleg01.L")[1]
     print(f"{chest}: stature {m['stature']:.1f}, chest {m['chest']:.1f} widened by {WIDEN:.3f}, arms {arm:.0f} degrees out, "
           f"clear by {clearance(V, hs):.1f}, shoulders at {at('upperarm01.L').round(1)}, hip {hip:.1f}, height {height:.2f} build {weight:.2f}", flush=True)
