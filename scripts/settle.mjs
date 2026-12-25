@@ -17,6 +17,13 @@ import { shapesPlan } from "./plan-shapes.mjs";
 import { bodyPath, pruneShapes, readShapes, shapePath, shapesDir, sizeKey, writeShapes } from "./shapes.mjs";
 import { withSite } from "./site.mjs";
 
+/**
+ * How long a size is given to come to rest, in simulated seconds. A big one
+ * takes longer than the solver allows by itself; and it is no part of what a
+ * shape is named by, since one that rests is the same however long it had.
+ */
+const mostSeconds = 8;
+
 /** One of the processes: settles whatever size it is sent, writes its shape, and says how it went. */
 const settleWhatIsSent = () =>
   withSite(async (load) => {
@@ -32,7 +39,7 @@ const settleWhatIsSent = () =>
       const { knitting } = buildSweater(sweater, size);
       const started = Date.now();
       const body = readBody(Uint8Array.from(readFileSync(bodyPath(chest))).buffer);
-      const { positions, rested, seconds, speed, clearOf } = settle(knitting, about, body);
+      const { positions, rested, seconds, speed, clearOf } = settle(knitting, about, body, { mostSeconds });
       if (rested) writeFileSync(shapePath(shape), writeWorn(surfacesOf(knitting, about, positions, clearOf)));
       process.send({ rested, simulated: seconds, speed, took: (Date.now() - started) / 1000 });
     });

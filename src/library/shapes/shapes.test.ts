@@ -71,9 +71,12 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   // The front of the neck is at the front: it has not gone round the wearer.
   const front = yoke[0][yoke[0].length >> 1];
   expect(Math.abs((Math.atan2(positions[front * 3], positions[front * 3 + 2]) * 180) / Math.PI)).toBeLessThan(15);
-  // The hem hangs level, but for what the seat and the belly lift.
-  const hem = body[body.length - 1].map((id) => positions[id * 3 + 1]);
-  expect(Math.max(...hem) - Math.min(...hem)).toBeLessThan(7);
+  // The hem hangs level, but for what the hips and the belly lift, which is more on somebody bigger: and as high at one side as at the other.
+  const hem = body[body.length - 1];
+  const heights = hem.map((id) => positions[id * 3 + 1]);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
+  const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
+  expect(Math.abs(side(1) - side(-1))).toBeLessThan(1.5);
   // And stitches are the size they are knitted: along the body's rounds, in the middle of it, as wide as their tension.
   const middle = body[body.length >> 1];
   const gap = middle.slice(1).reduce((sum, id, k) => sum + Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[middle[k] * 3 + axis])), 0) / (middle.length - 1);
