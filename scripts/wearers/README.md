@@ -9,10 +9,14 @@ to settle a sweater.
 They are made with [Anny](https://github.com/naver/anny), NAVER Labs'
 parametric body model: its code is Apache 2.0, and the shapes it is made from
 are MakeHuman's, CC0. Each is asked for by chest and stature, stood with the
-arms a little out from the sides and the elbows a little bent, moved to the
-frame a sweater is in - the notch of the breastbone at nought, the neck on the
-upright axis, the front towards +z - and cut off at the knee. They are plain
-mannequins, and the site draws them in trousers.
+arms held out from the sides, the shoulders at rest and the elbows a little
+bent, moved to the frame a sweater is in - the notch of the breastbone at
+nought, the neck on the upright axis, the front towards +z - and cut off at
+the knee. They are plain mannequins, made for the sweater to be looked at and
+not them: the skin is evened out, since a muscle would show through the wool,
+and the arms are made as big round as the tables that knitters size sleeves by
+have them. Anny's own follow her build, a stick on a slight body and a
+weightlifter's on a big one, too big for the sleeve she is to wear.
 
 ```sh
 python3 -m venv env

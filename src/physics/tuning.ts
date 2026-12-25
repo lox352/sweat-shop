@@ -10,7 +10,7 @@ export interface Tuning {
   /** Substeps a second of simulated time, and passes over every tie in each. */
   rate: number;
   passes: number;
-  /** Down, in centimetres a second a second. Earth's. */
+  /** Down, in centimetres a second a second. Less than Earth's, which is how the wool is as stiff as it is for its weight: thick knitting holds itself off a hollow, and does not cling. */
   gravity: number;
   /** How fast motion dies away, a second: by e in one over this. The same of `friction`, `spring` and `square`. */
   damping: number;
@@ -18,14 +18,14 @@ export interface Tuning {
   thickness: number;
   /** How fast a stitch on the skin stops sliding over it: wool on skin hardly slides. */
   friction: number;
-  /** How much longer than its yarn a rope may be pulled, and how much shorter it may be pushed, along a round and down a column, as shares of it. */
+  /** How much longer than its yarn a rope may be pulled, and how much shorter it may be pushed, along a round and down a column, as shares of it. A rib's round, as a share of the width it lies at. */
   stretch: number;
   bunchAcross: number;
   bunchDown: number;
   /** How wide a rib lies left to itself, as a share of the same stitches plain, and how far it gives to a pull. */
   ribWidth: number;
   ribCompliance: number;
-  /** How fast a fold comes out, along a round and up a column; and over how many stitches either side each is felt for. */
+  /** How fast a fold comes out, along a round and up a column; and how far to either side each is felt for, in centimetres. */
   spring: number;
   springAcross: number[];
   springDown: number[];
@@ -48,18 +48,18 @@ export interface Tuning {
 export const defaultTuning: Tuning = {
   rate: 1200,
   passes: 6,
-  gravity: 981,
+  gravity: 400,
   damping: 9,
   thickness: 0.3,
   friction: 6650,
-  stretch: 1.05,
-  bunchAcross: 0.7,
-  bunchDown: 0.85,
+  stretch: 1,
+  bunchAcross: 0.85,
+  bunchDown: 0.93,
   ribWidth: 0.78,
   ribCompliance: 2e-6,
-  spring: 850,
-  springAcross: [1, 2, 4],
-  springDown: [1, 2],
+  spring: 400,
+  springAcross: [0.3, 0.6, 1.2],
+  springDown: [0.5, 1.6],
   square: 3000,
   tug: 3,
   tugSeconds: 0.8,

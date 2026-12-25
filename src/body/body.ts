@@ -33,12 +33,10 @@ export interface Body {
   /** Which part each vertex is of: see bodyParts. */
   parts: Uint8Array;
   arms: Record<Side, Arm>;
-  /** How high the waist is. */
-  waist: number;
 }
 
 /** The version of the files read now, written by scripts/wearers. */
-const version = 1;
+const version = 2;
 
 const padded = (bytes: number) => Math.ceil(bytes / 4) * 4;
 
@@ -57,11 +55,11 @@ export const readBody = (file: ArrayBuffer): Body => {
     at += padded(bytes);
     return out;
   };
-  const landmarks = take(7 * 6, (from) => Array.from(new Int16Array(file, from, 21), (mm) => mm / 10));
+  const landmarks = take(6 * 6, (from) => Array.from(new Int16Array(file, from, 18), (mm) => mm / 10));
   const vertices = take(vertexCount * 6, (from) => Float32Array.from(new Int16Array(file, from, vertexCount * 3), (mm) => mm / 10));
   const parts = take(vertexCount, (from) => new Uint8Array(file, from, vertexCount));
   const triangles = take(triangleCount * 6, (from) => new Uint16Array(file, from, triangleCount * 3));
   const point = (index: number) => landmarks.slice(index * 3, index * 3 + 3) as Point;
   const arm = (first: number): Arm => ({ shoulder: point(first), elbow: point(first + 1), wrist: point(first + 2) });
-  return { vertices, triangles, parts, arms: { left: arm(0), right: arm(3) }, waist: point(6)[1] };
+  return { vertices, triangles, parts, arms: { left: arm(0), right: arm(3) } };
 };

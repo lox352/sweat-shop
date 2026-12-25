@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sweaters } from "../../compiler/designs/index";
 import { cmPerUnit } from "../../constants";
+import { columnsOf } from "../../physics/columns";
 import type { SizeAbout } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { isFabric } from "../../pattern/Stitch";
@@ -95,6 +96,10 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
   const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
   expect(Math.abs(side(1) - side(-1))).toBeLessThan(0.5);
+  // The wool lies over the shoulders, and is not pulled over them: each stitch of the yoke is about as tall as it was knitted, all but where it comes over the point of one.
+  const above = columnsOf(built.stitches);
+  const tall = yoke.flat().filter((id) => above[id] >= 0).map((id) => Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[above[id] * 3 + axis])) / ((built.stitches[id].rise ?? built.roundHeight) * cmPerUnit(size)));
+  expect(tall.reduce((sum, value) => sum + value, 0) / tall.length).toBeLessThan(1.1);
   // And stitches are the size they are knitted: along the body's rounds, in the middle of it, as wide as their tension.
   const middle = body[body.length >> 1];
   const gap = middle.slice(1).reduce((sum, id, k) => sum + Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[middle[k] * 3 + axis])), 0) / (middle.length - 1);

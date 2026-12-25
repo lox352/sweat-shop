@@ -41,7 +41,7 @@ export interface Settled {
   clearOf: (piece: string, x: number, y: number, z: number) => number;
 }
 
-/** How far the arms are held out in the pose it is put on from, in degrees: about as far as a body's hang. */
+/** How far the arms are held out in the pose it is put on from, in degrees. Less than a body holds its own: a sleeve is laid down its arm as it is dressed. */
 const armAngle = 12;
 /** Simulated seconds between one look at how fast it is going and the next. */
 const look = 1 / 60;

@@ -6,9 +6,8 @@ import type { Knitting } from "../../pattern/knitting";
 import { coveredBy } from "./covered";
 import { litBy } from "./light";
 
-/** What the wearer is: a plain mannequin, in white trousers from the waist, fading out where it ends at the knees. */
+/** What the wearer is: a plain mannequin, all one colour, fading out where it ends at the knees. */
 const skin = "#d8d1c6";
-const trousers = "#ffffff";
 const fadeCm = 14;
 
 /** How far in the skin is drawn where the sweater lies on it, in centimetres, and how near a stitch is to be lying on it. */
@@ -84,8 +83,6 @@ const createGeometry = (body: Body, knitting: Knitting, positions: Float32Array)
   });
   geometry.setIndex(new THREE.BufferAttribute(drawnOf(body, covered), 1));
   geometry.setAttribute("under", new THREE.BufferAttribute(evened(Float32Array.from(covered), body.triangles, 3), 1));
-  // The hands hang below the waist, and are in nobody's trousers.
-  geometry.setAttribute("trunk", new THREE.BufferAttribute(Float32Array.from(body.parts, (part) => (part === bodyParts.trunk ? 1 : 0)), 1));
   return geometry;
 };
 
@@ -96,39 +93,30 @@ const createMaterial = (body: Body): THREE.ShaderMaterial => {
     transparent: true,
     uniforms: {
       skin: { value: new THREE.Color(skin) },
-      trousers: { value: new THREE.Color(trousers) },
-      waist: { value: body.waist },
       foot: { value: foot },
     },
     vertexShader: /* glsl */ `
-attribute float trunk;
 attribute float under;
 varying vec3 vFacing;
 varying float vHeight;
-varying float vTrunk;
 varying float vUnder;
 void main() {
   vUnder = under;
   vFacing = normalMatrix * normal;
   vHeight = position.y;
-  vTrunk = trunk;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `,
     fragmentShader: /* glsl */ `
 uniform vec3 skin;
-uniform vec3 trousers;
-uniform float waist;
 uniform float foot;
 varying vec3 vFacing;
 varying float vHeight;
-varying float vTrunk;
 varying float vUnder;
 ${litBy("skin")}
 void main() {
-  vec3 colour = vTrunk > 0.5 && vHeight < waist ? trousers : skin;
   // Darker the further in under the sweater, from its edges, as a shadow is.
-  colour *= mix(1.0, ${shaded.toFixed(2)}, vUnder * vUnder * vUnder);
+  vec3 colour = skin * mix(1.0, ${shaded.toFixed(2)}, vUnder * vUnder * vUnder);
   gl_FragColor = vec4(colour * litBy(vFacing), smoothstep(foot + 1.0, foot + ${fadeCm.toFixed(1)}, vHeight));
   #include <colorspace_fragment>
 }
