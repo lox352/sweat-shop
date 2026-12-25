@@ -38,6 +38,7 @@ export const physicsFiles = [
   "src/physics/touch.ts",
   "src/physics/tuning.ts",
   "src/physics/vector.ts",
+  "src/worn/balance.ts",
   "src/worn/places.ts",
   "src/worn/surfaces.ts",
 ];

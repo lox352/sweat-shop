@@ -7,6 +7,8 @@ import { type Surface, type Worn, numbers } from "./worn";
 
 /** How far from where the pieces join it takes one to stand as far out, or come as far in, as it would by itself: see lay. */
 const join = 12;
+/** The same up the yoke: further, or a big one would stand off the shoulders in a ledge. */
+const yokeJoin = 24;
 
 const nearestTurn = (turn: number) => turn - Math.round(turn);
 
@@ -56,6 +58,47 @@ const evened = (values: number[]): number[] => {
   });
 };
 
+/** How a row of a surface lies about its middle: how far its points are from it, across the wearer and from front to back, as a rule and at most. */
+interface Spread {
+  across: number;
+  deep: number;
+  widest: number;
+}
+
+const spreadOf = ({ cols, points }: Surface, row: number, middle: number[]): Spread => {
+  let [across, deep, widest] = [0, 0, 0];
+  for (let col = 0; col < cols; col++) {
+    const at = (row * cols + col) * numbers;
+    const x = points[at] - middle[0];
+    across += x * x;
+    deep += (points[at + 2] - middle[2]) ** 2;
+    widest = Math.max(widest, Math.abs(x));
+  }
+  return { across: Math.sqrt(across / cols), deep: Math.sqrt(deep / cols), widest };
+};
+
+/** How near the wearer's middle anything hanging beside the body comes at a height, in centimetres: as far as the body has room to widen there. */
+const roomBeside = (beside: Surface[]): ((height: number) => number) => {
+  /** How far up and down is looked, for a round is not level. */
+  const reach = 3;
+  const nearest = new Map<number, number>();
+  let lowest = Infinity;
+  for (const { points } of beside) {
+    for (let at = 0; at < points.length; at += numbers) {
+      const height = Math.round(points[at + 1]);
+      lowest = Math.min(lowest, height);
+      nearest.set(height, Math.min(nearest.get(height) ?? Infinity, Math.abs(points[at])));
+    }
+  }
+  return (height) => {
+    // Below the cuffs there are the hands, about where the cuffs are.
+    const from = Math.max(Math.round(height), lowest + reach);
+    let room = Infinity;
+    for (let near = from - reach; near <= from + reach; near++) room = Math.min(room, nearest.get(near) ?? Infinity);
+    return room;
+  };
+};
+
 /**
  * A place down a piece as another knitting's is: the short rows on the short
  * rows, and what is above and below them on what is above and below. Their
@@ -88,6 +131,9 @@ const throughShortRows = (share: number, mine: [number, number] | undefined, its
  *   as the skin, and no further. But not where the pieces join, under the
  *   arms: there the body's middle and the sleeve's are to either side, and
  *   each going its own way would tear the one from the other.
+ * - What stands out does not go through what hangs beside it. The body
+ *   widens as far as the arms, and what is left of it hangs in front and
+ *   behind; and a sleeve grows away from the body.
  */
 export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm">, worn: Worn): Float32Array => {
   const { stitches, roundPieces } = knitting;
@@ -108,18 +154,44 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
         for (let col = 0; col < cols; col++) for (let axis = 0; axis < 3; axis++) sum[axis] += points[(row * cols + col) * numbers + axis] / cols;
         return sum;
       });
-      return [piece, { surface, last, short, middles, ...measure(knitting, rounds, cm) }];
+      const spreads = middles.map((middle, row) => spreadOf(surface, row, middle));
+      // To which side of the wearer it hangs: neither, if it goes round them.
+      const aside = middles.every(([x], row) => Math.abs(x) > spreads[row].widest) ? Math.sign(middles[0][0]) : 0;
+      return [piece, { surface, last, short, middles, spreads, aside, ...measure(knitting, rounds, cm) }];
     }),
   );
+  const room = roomBeside(Object.values(pieces).filter(({ aside }) => aside !== 0).map(({ surface }) => surface));
   const deeper = pieces[yoke].length - pieces[yoke].surface.length;
   /** How far down a piece's shape a share of the way down the piece is laid, as a share of the shape: less than none, or more than all, off its ends. */
   const laidAt = (piece: string, share: number): number => {
     const { surface, length, short } = pieces[piece];
     return piece === yoke ? throughShortRows(share, short, surface.short) : (share * length + deeper) / surface.length;
   };
-  /** How much further round each piece is than its shape where it is laid, round by round. */
-  const wider = Object.fromEntries(
-    Object.entries(pieces).map(([piece, { surface, around, last }]) => [piece, evened(around.map((value, index) => value / along(surface.around, laidAt(piece, index / last))))]),
+  /**
+   * How much wider each round is drawn than its shape is where it is laid,
+   * and how much deeper from front to back, for it to be as much further
+   * round as it should. The two are the same, but where something hangs
+   * beside it: then it is as wide as there is room for, and the rest deeper.
+   */
+  const growth = Object.fromEntries(
+    Object.entries(pieces).map(([piece, { surface, around, last, middles, spreads, aside }]) => {
+      const further = evened(around.map((value, index) => value / along(surface.around, laidAt(piece, index / last))));
+      if (piece === yoke || aside !== 0) return [piece, { wide: further, deep: further }];
+      const rowAt = (index: number) => Math.round(Math.min(Math.max(laidAt(piece, index / last), 0), 1) * (surface.rows - 1));
+      const wide = further.map((by, index) => {
+        if (by <= 1) return by;
+        const down = laidAt(piece, index / last);
+        const row = rowAt(index);
+        const height = middles[row][1] - Math.max(down - 1, 0) * surface.length;
+        return Math.min(by, Math.max(room(height) / spreads[row].widest, 1));
+      });
+      const evenly = evened(wide);
+      const deep = further.map((by, index) => {
+        const { across, deep: from } = spreads[rowAt(index)];
+        return by <= 1 ? by : Math.sqrt(by * by * (across * across + from * from) - (evenly[index] * across) ** 2) / from;
+      });
+      return [piece, { wide: evenly, deep: evened(deep) }];
+    }),
   );
 
   const read = new Float64Array(numbers);
@@ -128,7 +200,7 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
     const { id } = stitch;
     const piece = places.pieceOf[id];
     if (piece === undefined) continue;
-    const { surface, last, length, middles } = pieces[piece];
+    const { surface, last, length, middles, spreads, aside } = pieces[piece];
     const share = places.down[id] / last;
     const down = laidAt(piece, share);
     readAt(surface, down, places.round[id], read);
@@ -138,9 +210,14 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
     const next = Math.min(row + 1, surface.rows - 1);
     for (let axis = 0; axis < 3; axis++) from[axis] = read[axis] - (middles[row][axis] + (middles[next][axis] - middles[row][axis]) * (at - row));
     const far = Math.hypot(from[0], from[1], from[2]) || 1;
-    const fromJoin = Math.min(Math.max((piece === yoke ? 1 - share : share) * length, 0) / join, 1);
-    const by = (fromJoin * Math.max((along(wider[piece], share) - 1) * far, -Math.max(read[3], 0))) / far;
-    for (let axis = 0; axis < 3; axis++) out[id * 3 + axis] = read[axis] + by * from[axis];
+    const fromJoin = Math.min(Math.max(piece === yoke ? ((1 - share) * length) / yokeJoin : (share * length) / join, 0), 1);
+    // No further in than the skin.
+    const least = -Math.max(read[3], 0) / far;
+    const wide = Math.max(along(growth[piece].wide, share) - 1, least);
+    const deep = Math.max(along(growth[piece].deep, share) - 1, least);
+    out[id * 3] = read[0] + fromJoin * (wide * from[0] + aside * Math.max(wide, 0) * (spreads[row].widest + (spreads[next].widest - spreads[row].widest) * (at - row)));
+    out[id * 3 + 1] = read[1] + fromJoin * wide * from[1];
+    out[id * 3 + 2] = read[2] + fromJoin * deep * from[2];
     // Off either end of the shape, on the way its rows there were going.
     const off = piece === yoke ? 0 : (down - Math.min(Math.max(down, 0), 1)) * surface.length;
     if (off === 0) continue;

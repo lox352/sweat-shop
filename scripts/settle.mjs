@@ -32,6 +32,7 @@ const settleWhatIsSent = () =>
     const { readBody } = await load("/src/body/body.ts");
     const { settle } = await load("/src/physics/solver.ts");
     const { surfacesOf } = await load("/src/worn/surfaces.ts");
+    const { balanced } = await load("/src/worn/balance.ts");
     const { writeWorn } = await load("/src/worn/worn.ts");
     process.on("message", ({ id, size, chest, shape }) => {
       const sweater = sweaterById(id);
@@ -40,7 +41,7 @@ const settleWhatIsSent = () =>
       const started = Date.now();
       const body = readBody(Uint8Array.from(readFileSync(bodyPath(chest))).buffer);
       const { positions, rested, seconds, speed, clearOf } = settle(knitting, about, body, { mostSeconds });
-      if (rested) writeFileSync(shapePath(shape), writeWorn(surfacesOf(knitting, about, positions, clearOf)));
+      if (rested) writeFileSync(shapePath(shape), writeWorn(balanced(surfacesOf(knitting, about, positions, clearOf))));
       process.send({ rested, simulated: seconds, speed, took: (Date.now() - started) / 1000 });
     });
     process.send({ ready: true });

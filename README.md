@@ -88,7 +88,8 @@ others' business:
   site to settle anything: only `npm run settle` does that.
 - **What it came to** (`src/worn/`): not where each stitch is, but the
   surfaces the pieces hang in, a grid of points down and round each
-  (`worn.ts`). Any knitting of the size can then be laid on them, in a
+  (`worn.ts`). Wool grips, and one cuff may catch where the other slips on, so
+  it is kept as even as its wearer is (`balance.ts`). Any knitting of the size can then be laid on them, in a
   fraction of a second, on a phone (`lay.ts`).
 
 That last is why there is one **shape** a size, in `public/shapes/`, and not
@@ -97,7 +98,8 @@ from the bottom up, the rest worked out again for its knitter: each is laid
 on the size's shape as it is opened, and nothing is settled on the knitter's
 own device. A knitting at another tension is a bigger sweater or a smaller
 one, and is laid as one: longer down the body and the arms, and standing
-further out from them, or in as far as the skin.
+further out from them - beside the arms, not through them - or in as far as
+the skin.
 
 `src/library/shapes/shapes.json` says which shape is each size's. A shape is
 named by a hash of all it follows from: the fabric, the body and the physics.

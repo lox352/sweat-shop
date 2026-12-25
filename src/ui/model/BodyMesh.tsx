@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
-import { type Body, bodyParts } from "../../body/body";
+import { type Body, type Point, bodyParts } from "../../body/body";
 import type { Knitting } from "../../pattern/knitting";
 import { coveredBy } from "./covered";
 import { litBy } from "./light";
@@ -51,15 +51,18 @@ const evened = (values: Float32Array, triangles: Uint16Array, times: number): Fl
 };
 
 /**
- * A body's triangles, but for those of a hand up a cuff. A cuff is settled on
- * a hand as if it were a mitten, and a child's thumb would stick out through
- * the side of it.
+ * A body's triangles, but for those of a hand up a cuff, or an upper arm in
+ * its sleeve. A cuff is settled on a hand as if it were a mitten, and a
+ * child's thumb would stick out through the side of it; and a sweater much
+ * too big for its shape is laid under the arms by rule, and not settled there.
+ * A forearm is drawn, for whoever looks up a wide cuff.
  */
 const drawnOf = ({ vertices, parts, triangles, arms }: Body, covered: Uint8Array): Uint16Array => {
   const hidden = Uint8Array.from(parts, (part, v) => {
     if (!covered[v] || (part !== bodyParts.left && part !== bodyParts.right)) return 0;
     const { elbow, wrist } = part === bodyParts.left ? arms.left : arms.right;
-    return [0, 1, 2].reduce((sum, axis) => sum + (vertices[v * 3 + axis] - wrist[axis]) * (wrist[axis] - elbow[axis]), 0) > 0 ? 1 : 0;
+    const past = (joint: Point) => [0, 1, 2].reduce((sum, axis) => sum + (vertices[v * 3 + axis] - joint[axis]) * (wrist[axis] - elbow[axis]), 0) > 0;
+    return past(wrist) || !past(elbow) ? 1 : 0;
   });
   return triangles.filter((_, at) => {
     const first = at - (at % 3);

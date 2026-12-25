@@ -61,4 +61,22 @@ describe("the shape a sweater is worn in", () => {
       }
     }
   });
+
+  it("has a sweater much too big hang in front and behind, where there are arms to either side, and its sleeves away from the body", () => {
+    const at = (scale: number) => {
+      const other = { stitchesPer10cm: tension.stitchesPer10cm / scale, roundsPer10cm: tension.roundsPer10cm / scale };
+      return lay(atTension(built, other).knitting, other, worn);
+    };
+    const [same, loose] = [at(1), at(1.35)];
+    /** How far a piece's lower half reaches: across the wearer, and from front to back. */
+    const reachOf = (laid: Float32Array, piece: string) => {
+      const ids = idsOf(piece);
+      const low = ids.slice(ids.length >> 1);
+      const [x, z] = [0, 2].map((axis) => low.map((id) => laid[id * 3 + axis]));
+      return { furthest: Math.max(...x.map(Math.abs)), deep: Math.max(...z) - Math.min(...z) };
+    };
+    const [body, sleeve] = [reachOf(loose, "body"), reachOf(loose, "sleeve-left")];
+    expect(body.deep).toBeGreaterThan(reachOf(same, "body").deep * 1.35);
+    expect(sleeve.furthest).toBeGreaterThan(reachOf(same, "sleeve-left").furthest + 1);
+  });
 });

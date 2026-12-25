@@ -5,6 +5,7 @@ import { cmPerUnit } from "../../constants";
 import type { SizeAbout } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { isFabric } from "../../pattern/Stitch";
+import { atTension } from "../../reading/tension";
 import { lay } from "../../worn/lay";
 import { readWorn } from "../../worn/worn";
 import { currentEdition } from "../editions";
@@ -53,6 +54,21 @@ describe("the shapes the sweaters are worn in", () => {
       }, 30_000);
     }
   }
+
+  it("have a sweater that comes out far too big hang between its sleeves, not through them", () => {
+    const [design, size] = ["wool-week-strips-once-oldest", "l"];
+    const key = `${design}--${size}`;
+    const about = sweaters.find(({ id }) => id === design)!.sizes.find(({ id }) => id === size)!;
+    const built = decodeEdition(JSON.parse(readFileSync(`public/editions/${key}--${currentEdition(design, size)}.json`, "utf8")) as EditionFile);
+    const loose = { stitchesPer10cm: about.stitchesPer10cm / 1.35, roundsPer10cm: about.roundsPer10cm / 1.35 };
+    const positions = lay(atTension(built, loose).knitting, loose, shapeOf(key));
+    const reach = (piece: string) =>
+      built.rounds.flatMap((round, index) => (built.roundPieces[index] === piece ? round.filter((id) => isFabric(built.stitches[id])) : [])).map((id) => ({ x: positions[id * 3], height: Math.round(positions[id * 3 + 1]) }));
+    const sleeve = new Map<number, number>();
+    for (const { x, height } of reach("sleeve-left")) sleeve.set(height, Math.min(sleeve.get(height) ?? Infinity, x));
+    const through = reach("body").map(({ x, height }) => x - (sleeve.get(height) ?? Infinity));
+    expect(Math.max(...through.slice(through.length >> 2))).toBeLessThan(3);
+  });
 });
 
 const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float32Array, current: boolean) => {
@@ -63,7 +79,7 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   const [yoke, body, left, right] = ["yoke", "body", "sleeve-left", "sleeve-right"].map(piece);
   // The neck at the top and about the middle, the body under it, and a sleeve to each side.
   expect(mean(yoke[0], 1)).toBeGreaterThan(mean(yoke.flat(), 1));
-  expect(Math.abs(mean(yoke[0], 0))).toBeLessThan(1.5);
+  expect(Math.abs(mean(yoke[0], 0))).toBeLessThan(0.5);
   expect(mean(body.flat(), 1)).toBeLessThan(mean(yoke.flat(), 1));
   expect(mean(left.flat(), 0)).toBeGreaterThan(0);
   expect(mean(right.flat(), 0)).toBeLessThan(0);
@@ -76,7 +92,7 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   const heights = hem.map((id) => positions[id * 3 + 1]);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
   const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
-  expect(Math.abs(side(1) - side(-1))).toBeLessThan(1.5);
+  expect(Math.abs(side(1) - side(-1))).toBeLessThan(0.5);
   // And stitches are the size they are knitted: along the body's rounds, in the middle of it, as wide as their tension.
   const middle = body[body.length >> 1];
   const gap = middle.slice(1).reduce((sum, id, k) => sum + Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[middle[k] * 3 + axis])), 0) / (middle.length - 1);
