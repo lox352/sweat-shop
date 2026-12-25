@@ -8,6 +8,8 @@ import { type Vec, add, length, lerp, scale, sub } from "./vector";
 /** How high above the notch of the breastbone the middle of the cast-on starts, and how far clear of the skin every stitch does, in centimetres. */
 const neckHeight = 1.5;
 const clear = 0.6;
+/** How far a stitch inside the body is carried at a time, on its way out, in centimetres. */
+const stride = 0.25;
 /** How many of a sleeve's rounds it takes to come over from its armhole, where it is joined to the yoke, to the arm. */
 const joined = 30;
 
@@ -55,8 +57,11 @@ const middleOfTrunk = (trunk: Field, y: number): Vec | undefined => {
  *   has it. The pose bunches a sleeve's rounds where it bends, and a cuff
  *   laid on the arm from there starts above the forearm's widest and must be
  *   dragged over it, and may not get there.
- * - Whatever is still inside is carried straight out from the middle of the
- *   part it is round, so that it comes out on its own side.
+ * - Whatever of the body or a sleeve is still inside is carried straight out
+ *   from the middle of the part it is round, so that it comes out on its own
+ *   side. The yoke is round no one part, and comes out by the nearest skin:
+ *   carried sideways out of a shoulder it would come out past the arm, inside
+ *   out and folded over, and now and then would never right itself.
  */
 export const dress = (knitting: Knitting, pose: Pose, body: Body, touch: Touch, cm: number): Float64Array => {
   const { rounds, roundPieces, stitches, roundHeight } = knitting;
@@ -113,6 +118,8 @@ export const dress = (knitting: Knitting, pose: Pose, body: Body, touch: Touch, 
   });
 
   const armLine = (side: Side): Vec[] => Array.from({ length: 140 }, (_, half) => downArm(body.arms[side], half / 2));
+  /** Which way is out of the skin, where it was last asked. */
+  const out = new Float64Array(3);
   const armLines = { left: armLine("left"), right: armLine("right") };
   fabric.forEach((round, index) => {
     const piece = roundPieces[index];
@@ -120,7 +127,15 @@ export const dress = (knitting: Knitting, pose: Pose, body: Body, touch: Touch, 
     const side = sideOf(pose, piece);
     for (const id of round) {
       const at = id * 3;
-      if (distanceAt(field, x[at], x[at + 1], x[at + 2]) >= clear) continue;
+      const under = () => clear - distanceAt(field, x[at], x[at + 1], x[at + 2], out);
+      if (under() <= 0) continue;
+      if (piece === yoke) {
+        for (let steps = 0, deep = under(); steps < 400 && deep > 0; steps++, deep = under()) {
+          const far = Math.min(stride, deep + 0.02);
+          for (let axis = 0; axis < 3; axis++) x[at + axis] += far * out[axis];
+        }
+        continue;
+      }
       const point: Point = [x[at], x[at + 1], x[at + 2]];
       let from: Vec;
       if (side) {
@@ -129,9 +144,9 @@ export const dress = (knitting: Knitting, pose: Pose, body: Body, touch: Touch, 
         const middle = trunkAt(Math.min(point[1], -2)) ?? [0, 0, 0];
         from = [middle[0], point[1], middle[2]];
       }
-      const out = sub(point, from);
-      const step = scale(out, 0.25 / (length(out) || 1));
-      for (let steps = 0; steps < 200 && distanceAt(field, x[at], x[at + 1], x[at + 2]) < clear; steps++) {
+      const away = sub(point, from);
+      const step = scale(away, stride / (length(away) || 1));
+      for (let steps = 0; steps < 200 && under() > 0; steps++) {
         for (let axis = 0; axis < 3; axis++) x[at + axis] += step[axis];
       }
     }
