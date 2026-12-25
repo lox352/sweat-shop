@@ -6,9 +6,9 @@ import type { Knitting } from "../../pattern/knitting";
 import { coveredBy } from "./covered";
 import { litBy } from "./light";
 
-/** What the wearer is: a plain mannequin, in plain dark trousers from the waist, fading out where it ends at the knees. */
+/** What the wearer is: a plain mannequin, in white trousers from the waist, fading out where it ends at the knees. */
 const skin = "#d8d1c6";
-const trousers = "#59595c";
+const trousers = "#ffffff";
 const fadeCm = 14;
 
 /** How far in the skin is drawn where the sweater lies on it, in centimetres, and how near a stitch is to be lying on it. */
