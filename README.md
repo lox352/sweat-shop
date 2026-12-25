@@ -82,9 +82,10 @@ others' business:
 - **The settling** (`src/physics/`): a small position-based solver in plain
   TypeScript, which dresses the body (`dress.ts`) in the sweater as it was
   knitted (`pose.ts`) and lets go. The yarn between two stitches can go slack
-  or bunch but hardly stretch; a rib draws in; the fabric springs back from a
-  fold, and from a column that leans (`ties.ts`); and wool on skin hardly
-  slides (`touch.ts`). It takes minutes a size and is never loaded by the
+  or bunch but not stretch; a rib draws in; the fabric is thick, and holds
+  itself off a hollow rather than sink into it, and springs back from a fold
+  and from a column that leans (`ties.ts`); and wool on skin hardly slides
+  (`touch.ts`). It takes minutes a size and is never loaded by the
   site to settle anything: only `npm run settle` does that.
 - **What it came to** (`src/worn/`): not where each stitch is, but the
   surfaces the pieces hang in, a grid of points down and round each

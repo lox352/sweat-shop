@@ -64,6 +64,5 @@ export const testBody = (): Body => {
     triangles: Uint16Array.from(triangles),
     parts: Uint8Array.from(parts),
     arms: { left: left.arm, right: right.arm },
-    waist: -30,
   };
 };

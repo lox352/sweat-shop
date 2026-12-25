@@ -49,14 +49,17 @@ describe("settling the test sweater on somebody", () => {
     expect(across("sleeve-right")).toBeLessThan(-8);
   });
 
-  it("is not turned round by its own spring", () => {
-    // How far the neck goes round over the last half of the settling, as the mean of its stitches.
+  it("is not twisted by its own yarn", () => {
+    // How far a round goes round over the last half of the settling, as the mean of its stitches. This body's trunk is as round as a pipe, and the whole sweater may slide on it: but not the neck without the hem.
     const from = looks[Math.floor(looks.length / 2)];
-    const neck = knitting.rounds[0].filter((id) => isFabric(knitting.stitches[id]));
-    const turn = neck.reduce((sum, id) => {
-      const gone = Math.atan2(first.positions[id * 3], first.positions[id * 3 + 2]) - Math.atan2(from[id * 3], from[id * 3 + 2]);
-      return sum + gone - 2 * Math.PI * Math.round(gone / (2 * Math.PI));
-    }, 0);
-    expect(Math.abs((turn / neck.length) * 180) / Math.PI).toBeLessThan(5);
+    const turnOf = (round: number[]) => {
+      const ids = round.filter((id) => isFabric(knitting.stitches[id]));
+      const turn = ids.reduce((sum, id) => {
+        const gone = Math.atan2(first.positions[id * 3], first.positions[id * 3 + 2]) - Math.atan2(from[id * 3], from[id * 3 + 2]);
+        return sum + gone - 2 * Math.PI * Math.round(gone / (2 * Math.PI));
+      }, 0);
+      return ((turn / ids.length) * 180) / Math.PI;
+    };
+    expect(Math.abs(turnOf(knitting.rounds[0]) - turnOf(knitting.rounds[knitting.roundPieces.lastIndexOf("body")]))).toBeLessThan(5);
   });
 });

@@ -7,6 +7,7 @@
 # The second says who there is, and a hash of each: see src/library/bodies.
 import sys, os, math, struct, json, hashlib
 import numpy as np, torch, anny
+from scipy import sparse
 from scipy.spatial import ConvexHull, cKDTree
 
 # chest cm, stature cm, Anny's age (0.12 is about two and a half; 0.78 grown) and gender (1 a woman, 0 a man).
@@ -15,13 +16,18 @@ WEARERS = [
     (71, 155, 0.72, 1.0), (76, 159, 0.78, 1.0), (82, 164, 0.78, 1.0), (86, 168, 0.78, 0.75), (91, 172, 0.78, 0.5), (96, 175, 0.78, 0.25),
     (106, 178, 0.78, 0.0), (111, 179, 0.78, 0.0), (116, 180, 0.78, 0.0), (126, 181, 0.78, 0.0), (136, 182, 0.78, 0.0), (146, 183, 0.78, 0.0),
 ]
-ARM = 9.0    # degrees from upright an arm hangs at, or as much further out as it must to clear the side
+ARM = 22.0   # degrees from upright an arm is held out at, or as much further as it must be to clear the side
+SLOPE = 8.0  # degrees the collarbones are dropped: Anny stands to attention, and a sweater hangs from shoulders at rest
+MUSCLE = 0.3 # the same for everybody: made to grow with her build, a big chest comes with a weightlifter's shoulders
+ARMS = lambda chest: 0.28 * chest + 3.0  # cm round the upper arm, about as the tables knitters size by have it: Anny's own is a stick on a slight body
 BEND = 12.0  # degrees the elbow bends
 CLEAR = 4.9  # cm between arm and side, on a body of 175cm: room for a sleeve and the body beside it
 GROWN = 175.5
 SLIGHTEST = 0.18  # the slightest build asked of Anny: below it she is gaunt, and a smaller chest is had by making her narrower
-VERSION = 1
+SMOOTH = 400 # times her skin is evened out, all but her head and her hands: a shop mannequin has no muscles for a sweater to show
+VERSION = 2
 
+torch.set_num_threads(1)  # so that the same body is the same bytes, however many processors there are
 model = anny.Anny().to(dtype=torch.float32)
 labels = list(model.bone_labels)
 parents = list(model.bone_parents)
@@ -70,10 +76,34 @@ head_weight = moved_by(np.array([under(i, "head") for i in range(model.bone_coun
 part = np.zeros(idx.shape[0], dtype=np.uint8)
 part[arm_weight["L"] > 0.5] = 1; part[arm_weight["R"] > 0.5] = 2; part[head_weight > 0.5] = 3
 
+def around(V, a, b):
+    # How far round an arm is, half way between two of its joints and square to the line of them.
+    u = (b - a) / np.linalg.norm(b - a); d = (V - (a + b) / 2) @ u; tri = F[(part[F] == part[F][:, :1]).all(axis=1) & (part[F][:, 0] == 1)]; pts = []
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        p, q = tri[:, i], tri[:, j]; c = d[p] * d[q] < 0; t = d[p][c] / (d[p][c] - d[q][c])
+        pts.append(V[p[c]] + (V[q[c]] - V[p[c]]) * t[:, None])
+    side = np.cross(u, [0.0, 0.0, 1.0]); side /= np.linalg.norm(side)
+    return girth(np.concatenate(pts) @ np.stack([side, np.cross(u, side)], axis=1))
+
+# Evened out as Taubin has it: each point moved towards the middle of its neighbours and nearly as far back again, which takes out what is
+# small - a muscle, a collarbone - and leaves her as big round as she was. `share` is how far each vertex goes along with it.
+def smoothed(V, share):
+    # Along a seam two vertices share a place, and are moved as one.
+    places, of = np.unique(np.round(V * 10).astype(int), axis=0, return_inverse=True); of = of.ravel(); n = len(places)
+    start = np.zeros((n, 3)); start[of] = V; going = np.zeros((n, 1)); going[of, 0] = share
+    edges = np.vstack([of[F[:, pair]] for pair in ([0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2])])
+    beside = sparse.coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])), (n, n)).tocsr(); beside.data[:] = 1
+    mean = sparse.diags(1 / np.maximum(np.asarray(beside.sum(axis=1)).ravel(), 1)) @ beside
+    at = start.copy()
+    for _ in range(SMOOTH):
+        at = at + going * 0.6 * (mean @ at - at)
+        at = at - going * 0.615 * (mean @ at - at)
+    return V + (at - start)[of]
+
 def wearer(chest, stature, age, gender):
     tall = stature / GROWN
     def body(height, weight, pose=None):
-        return model(phenotype_kwargs=dict(gender=gender, age=age, muscle=weight, weight=weight, height=height, proportions=0.5), pose_parameters=pose)
+        return model(phenotype_kwargs=dict(gender=gender, age=age, muscle=MUSCLE, weight=weight, height=height, proportions=0.5), pose_parameters=pose)
     def measures(height, weight):
         o = body(height, weight)
         V = mine(o["rest_vertices"][0].numpy()); heads = mine(o["rest_bone_heads"][0].numpy())
@@ -99,6 +129,8 @@ def wearer(chest, stature, age, gender):
         for side, sign in (("L", 1.0), ("R", -1.0)):
             th = math.radians(turn) * sign
             P[0, labels.index(f"upperarm01.{side}"), :3, :3] = torch.tensor([[math.cos(th), 0, math.sin(th)], [0, 1, 0], [-math.sin(th), 0, math.cos(th)]])
+            c = math.radians(SLOPE) * sign
+            P[0, labels.index(f"clavicle.{side}"), :3, :3] = torch.tensor([[math.cos(c), 0, math.sin(c)], [0, 1, 0], [-math.sin(c), 0, math.cos(c)]])
             P[0, labels.index(f"lowerarm01.{side}"), :3, :3] = torch.tensor([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]])
         return body(height, weight, P)
     def elbow(o):
@@ -130,7 +162,19 @@ def wearer(chest, stature, age, gender):
         about = hs[labels.index("clavicle.L")][1] + 6.5 * tall
         band = V[(part == 0) & (np.abs(V[:, 1] - (about - 25 * tall)) < 3) & (np.abs(V[:, 0]) < 10)]
         mid_z = float((band[:, 2].max() + band[:, 2].min()) / 2)
-        return widened(V, about, mid_z, hs, arm_weight), widened(hs, about, mid_z, hs, {s: arm_bone[s].astype(float) for s in "LR"})
+        V, hs = widened(V, about, mid_z, hs, arm_weight), widened(hs, about, mid_z, hs, {s: arm_bone[s].astype(float) for s in "LR"})
+        return filled(V, hs), hs
+    # The arms made as big round as they should be, about the line of their joints: all of it above the elbow, and none at the wrist.
+    def filled(V, hs):
+        joints = {s: [hs[labels.index(f"{j}.{s}")] for j in ("upperarm01", "lowerarm01", "wrist")] for s in "LR"}
+        f = ARMS(chest) / around(V, *joints["L"][:2]); Q = V.copy()
+        for side, (shoulder, elbow, wrist) in joints.items():
+            on = lambda a, b: np.clip((V - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)[:, None]
+            up, low = on(shoulder, elbow), on(elbow, wrist); near_up, near_low = shoulder + up * (elbow - shoulder), elbow + low * (wrist - elbow)
+            upper = np.linalg.norm(V - near_up, axis=1) <= np.linalg.norm(V - near_low, axis=1)
+            line = np.where(upper[:, None], near_up, near_low); more = (f - 1) * np.where(upper[:, None], 1.0, 1 - low)
+            Q += arm_weight[side][:, None] * more * (V - line)
+        return Q
     # A bigger body's arms rest against its sides: they are let out a degree at a time until each clears the side below the armpit.
     def clearance(V, hs):
         top = hs[labels.index("upperarm01.L")][1]; trunk = cKDTree(V[(part == 0) & (V[:, 1] > top - 75 * tall)])
@@ -147,11 +191,14 @@ def wearer(chest, stature, age, gender):
     ring = section(V, notch + 6.0 * tall); ring = ring[np.abs(ring[:, 0]) < 9]
     off = np.array([ring[:, 0].mean(), notch, (ring[:, 1].max() + ring[:, 1].min()) / 2]); V = V - off; hs = hs - off
     at = lambda name: hs[labels.index(name)]
+    # All of her but her head and her hands.
+    share = np.clip((8 - V[:, 1] / tall) / 6, 0, 1); hands = np.isin(part, (1, 2))
+    share[hands] = np.clip((V[hands, 1] - at("wrist.L")[1]) / (8 * tall), 0, 1)
+    V = smoothed(V, share)
     hip = at("upperleg01.L")[1]
-    waist = hip + 0.1 * stature
     print(f"{chest}: stature {m['stature']:.1f}, chest {m['chest']:.1f} widened by {WIDEN:.3f}, arms {arm:.0f} degrees out, "
           f"clear by {clearance(V, hs):.1f}, shoulders at {at('upperarm01.L').round(1)}, hip {hip:.1f}, height {height:.2f} build {weight:.2f}", flush=True)
-    landmarks = [at(f"{joint}.{side}") for side in "LR" for joint in ("upperarm01", "lowerarm01", "wrist")] + [np.array([0.0, waist, 0.0])]
+    landmarks = [at(f"{joint}.{side}") for side in "LR" for joint in ("upperarm01", "lowerarm01", "wrist")]
     return V, np.array(landmarks), hip - 0.2 * stature
 
 def pack(V, landmarks, lowest):

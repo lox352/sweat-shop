@@ -82,8 +82,9 @@ export const yarn = (knitting: Knitting, cm: number, tuning: Tuning, seconds: nu
   const a = Int32Array.from(ropes, (rope) => rope.a * 3);
   const b = Int32Array.from(ropes, (rope) => rope.b * 3);
   const most = Float64Array.from(ropes, (rope) => rope.length * cm * tuning.stretch);
-  const least = Float64Array.from(ropes, (rope) => rope.length * cm * (rope.kind === "before" ? tuning.bunchAcross : tuning.bunchDown));
   const drawn = Float64Array.from(ropes, (rope) => (rope.kind === "before" && rib[rope.a] && rib[rope.b] ? rope.length * cm * tuning.ribWidth : Infinity));
+  // A rib is pushed together from the width it lies at, not from the plain fabric's, or it would never get there.
+  const least = Float64Array.from(ropes, (rope, r) => (rope.kind === "before" ? Math.min(rope.length * cm, drawn[r]) * tuning.bunchAcross : rope.length * cm * tuning.bunchDown));
   const soft = tuning.ribCompliance / (seconds * seconds);
   const pulled = new Float64Array(ropes.length);
   return {
@@ -220,15 +221,17 @@ export const tethers = (knitting: Knitting, cm: number, tuning: Tuning): Tie => 
  *
  * Held by its ropes alone, knitting with more room than the body has lies in
  * pleats, and creases round the collar cost it nothing. So each stitch is
- * moved a little back to where it lay, as knitted, between the stitches a few
- * either side of it, along its round and up its column, and they the other
- * way, as much as it moves; all at once, so that nothing is handed on round a
- * round. That straightens a fold and hardly changes a length: slack is taken
- * up by the stitches bunching, as knitting takes it.
+ * moved a little back to where it would lie, left to itself, between the
+ * stitches a few either side of it, along its round and up its column, and
+ * they the other way, as much as it moves; all at once, so that nothing is
+ * handed on round a round. That straightens a fold and hardly changes a
+ * length: slack is taken up by the stitches bunching, as knitting takes it.
  *
- * `knitted` is where the stitches lay before anything was done to them, whose
- * curve is the one come back to; `shares` are how much of the way back they
- * go each time, from a fold, and to a column square to its round.
+ * `knitted` is where the stitches lay before anything was done to them. The
+ * curve of its rounds is the one come back to; its columns are to lie flat,
+ * so that nothing bends them but the body and their weight. `shares` are how
+ * much of the way back they go each time, from a fold, and to a column square
+ * to its round.
  */
 export const spring = (knitting: Knitting, knitted: Float32Array, cm: number, tuning: Tuning, shares: { fold: number; square: number }): Tie => {
   const { stitches, rounds, roundHeight } = knitting;
@@ -248,32 +251,38 @@ export const spring = (knitting: Knitting, knitted: Float32Array, cm: number, tu
     for (let steps = 0; steps < span && at >= 0; steps++) at = step[at];
     return at;
   };
-  /** Three stitches in a line, the middle one second, and how far that lay from half way between the others, twice over. */
-  const lines = (spans: number[], from: (id: number, span: number) => [number, number, number], narrowed: boolean) => {
+  /** Three stitches in a line, the middle one second, and how far that lies from half way between the others, twice over, left to itself. */
+  const lines = (lengths: number[], apart: number, from: (id: number, span: number) => [number, number, number], bowOf: (p: number, m: number, q: number) => number) => {
     const ids: number[] = [];
     const bow: number[] = [];
+    // So many centimetres, whatever the tension: how far wool holds itself straight is the wool's own, not its stitches'.
+    const spans = [...new Set(lengths.map((length) => Math.max(1, Math.round(length / (apart * cm)))))];
     for (const span of spans) {
       for (let id = 0; id < count; id++) {
         if (roundOf[id] < 0) continue;
         const [p, m, q] = from(id, span);
         if (p < 0 || m < 0 || q < 0) continue;
         ids.push(p * 3, m * 3, q * 3);
-        const away = Math.hypot(...[0, 1, 2].map((axis) => knitted[p * 3 + axis] - 2 * knitted[m * 3 + axis] + knitted[q * 3 + axis])) * cm;
-        // Drawn in, a rib's round curves by as much less as it is shorter.
-        bow.push(narrowed && rib[m] ? away * tuning.ribWidth : away);
+        bow.push(bowOf(p, m, q));
       }
     }
     return { ids: Int32Array.from(ids), bow: Float64Array.from(bow), share: shares.fold / Math.max(spans.length, 1) };
   };
-  const along = lines(tuning.springAcross, (id, span) => [walk(id, before, span), id, walk(id, after, span)], true);
+  const along = lines(tuning.springAcross, adjacentStitchDistance, (id, span) => [walk(id, before, span), id, walk(id, after, span)], (p, m, q) => {
+    const away = Math.hypot(...[0, 1, 2].map((axis) => knitted[p * 3 + axis] - 2 * knitted[m * 3 + axis] + knitted[q * 3 + axis])) * cm;
+    // Drawn in, a rib's round curves by as much less as it is shorter.
+    return rib[m] ? away * tuning.ribWidth : away;
+  });
   // Up from its lowest, so that where two stitches are worked into one there is a line from each: from the first of them alone, every increase would push the same way round, and turn the neck.
   const up = lines(
     tuning.springDown,
+    roundHeight,
     (id, span) => {
       const middle = walk(id, above, span);
       return [id, middle, walk(middle, above, span)];
     },
-    false,
+    // A round is knitted round and wants to be: a column is knitted flat, and any bend the pose gave it is only the pose's.
+    () => 0,
   );
   /** Each stitch worked straight up out of one below it, with the two either side of it and the one below; and how far to one side of it that lay, in the stitches either side. */
   const square = { ids: [] as number[], lean: [] as number[] };
@@ -367,7 +376,7 @@ export const spring = (knitting: Knitting, knitted: Float32Array, cm: number, tu
         dy -= want * iy;
         dz -= want * iz;
       } else {
-        // Up a column, which lay nearly straight: only as much as it is bent more than it was, whichever way.
+        // Up a column, which lies flat: back from any bend past its own, whichever way.
         const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length <= bow[t]) continue;
         const over = 1 - bow[t] / length;
