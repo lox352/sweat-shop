@@ -7,8 +7,7 @@ import type { Fitted, Unfitted } from "../../library/fit";
 import type { Palette } from "../../reading/palette";
 import { asKnitted, atTension, sameTension } from "../../reading/tension";
 import { measured } from "./measured";
-import { fitShare } from "../useFit";
-import { useShapes } from "../useShape";
+import { useShape } from "../useShape";
 import PreviewBoundary from "./PreviewBoundary";
 import Button from "./ui/Button";
 import { StageSlot } from "./ui/stage-slot";
@@ -32,12 +31,11 @@ const SweaterComparison = lazy(() => import("../model/SweaterComparison"));
  * The measurements are all three, side by side: the pattern's, the pattern
  * knitted as written at their tension, and the recalculated one's.
  *
- * Nothing of it is shown until every sweater has been settled into its
- * shape (see useShapes): they are compared as they will hang, not laid out
- * flat, and the bar that followed the working out goes on to follow that.
- * It is the slowest thing the site does, minutes on a phone, and it says so.
+ * The sweaters are compared on the person their size is worn by, each the
+ * size it would come out: see worn/lay.
  */
 const FitPreview: React.FC<{
+  sweaterId: string;
   size: SizeAbout;
   /** What the knitting in hand is written for, where that is not the size's own: a sweater fitted already, being fitted again. */
   written?: { finished: Measurements } & Tension;
@@ -60,50 +58,43 @@ const FitPreview: React.FC<{
   take: string;
   onTake: (fitted: Fitted) => void;
   onLeave: () => void;
-}> = ({ size, written = size, knitted, progress, tension, found, unfitted, options, first, palette, coloursOn, roundNames, take, onTake, onLeave }) => {
+}> = ({ sweaterId, size, written = size, knitted, progress, tension, found, unfitted, options, first, palette, coloursOn, roundNames, take, onTake, onLeave }) => {
   const [chosen, setChosen] = useState(() => (found.some((one) => one.option === first) ? first : found[0]?.option));
   const fitted = found.find((one) => one.option === chosen) ?? found[0];
   const labelOf = (option: string | undefined) => options.find((one) => one.id === option)?.label ?? "Recalculated";
   // What it is set beside - the knitting carried on in the knitter's own stitches - then each way, as the knitting it would be.
   const knittings = useMemo(
     () => [atTension(knitted, tension), ...found.map((one) => decodeEdition(one.file))],
-    // The knitting in hand is the same knitting however often whoever holds it is drawn again (see useSweater), and a tension is its two numbers: they are settled once, not once a drawing.
+    // The knitting in hand is the same knitting however often whoever holds it is drawn again (see useSweater), and a tension is its two numbers: they are put on once, not once a drawing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [knitted.knitting, tension.stitchesPer10cm, tension.roundsPer10cm, found],
   );
-  // How wide a stitch of each is, in centimetres: the knitter's. Drawn by it, each is its true size beside the others.
-  const stitchCm = 10 / tension.stitchesPer10cm;
-  // Each way is, taken, a project's own knitting, by its edition; the pattern as it was is nobody's.
-  const editions = useMemo(() => [undefined, ...found.map((one) => one.file.edition)], [found]);
-  const { fraction, shapes } = useShapes(knittings, editions);
+  const { waiting, shape } = useShape(sweaterId, size);
   const candidates = useMemo(
     () => [
-      { id: "was", label: "If you keep knitting", knitting: knittings[0], palette, settled: shapes?.[0], stitchCm },
+      { id: "was", label: "If you keep knitting", knitting: knittings[0], palette, tension },
       // Each in the colourway as it would be on it: a colourway that steps down the garment follows where the years would sit.
       ...found.map((one, at) => ({
         id: one.option ?? "fitted",
         label: labelOf(one.option),
         knitting: knittings[at + 1],
         palette: coloursOn(one.placement).palette,
-        settled: shapes?.[at + 1],
-        stitchCm,
+        tension: one.tension,
       })),
     ],
     // What a way is called does not change while it is shown.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [knittings, found, palette, coloursOn, shapes, stitchCm],
+    [knittings, found, palette, coloursOn],
   );
   // On a page with a stage, they are compared there, where the one sweater was.
   const stage = useContext(StageSlot);
   /*
-   * It comes minutes after it was asked for, to a page that has been read
+   * It comes a while after it was asked for, to a page that has been read
    * down meanwhile: what it scrolls in is brought back to its top, where the
    * knitter's tension is and what it comes to begins.
    */
   const root = useRef<HTMLDivElement>(null);
-  const ready = !!shapes;
   useEffect(() => {
-    if (!ready) return;
     for (let box = root.current?.parentElement; box; box = box.parentElement) {
       const scrolls = getComputedStyle(box).overflowY;
       if (scrolls === "auto" || scrolls === "scroll") {
@@ -111,24 +102,13 @@ const FitPreview: React.FC<{
         return;
       }
     }
-  }, [ready]);
+  }, []);
   if (!fitted) return null;
-  if (!shapes) {
-    return (
-      <div role="status" className="refit-working">
-        <progress value={fitShare + (1 - fitShare) * fraction} max={1} aria-label="How far the settling has got" />
-        <p>
-          Recalculated. Now settling {knittings.length === 2 ? "both sweaters" : "each sweater"} into {knittings.length === 2 ? "their" : "its"} shape, to show you
-          them side by side. This is the slow part, and can take several minutes.
-        </p>
-      </div>
-    );
-  }
   const { added } = coloursOn(fitted.placement);
   const compared = (
     <PreviewBoundary>
       <Suspense fallback={<p role="status">Drawing them side by side…</p>}>
-        <SweaterComparison candidates={candidates} chosen={fitted.option ?? "fitted"} fill={stage !== undefined} />
+        {!waiting && <SweaterComparison candidates={candidates} shape={shape} chosen={fitted.option ?? "fitted"} fill={stage !== undefined} />}
       </Suspense>
     </PreviewBoundary>
   );

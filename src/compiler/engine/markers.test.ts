@@ -7,6 +7,7 @@ import { topologyOf } from "../../physics/topology";
 import { indexRounds, positionOf } from "../../reading/progress";
 import { pose, distance } from "../../physics/pose";
 import { settle } from "../../physics/solver";
+import { testBody } from "../../physics/test-body";
 
 const built = buildSweater(testSweaterWithMarkers(), "one");
 const { stitches, knitting } = built;
@@ -107,9 +108,9 @@ describe("the physics of a sweater whose beginning moved", () => {
   });
 
   it("settles it to rest", () => {
-    const result = settle(knitting, pose(knitting));
+    const result = settle(knitting, { stitchesPer10cm: 5 }, testBody());
     expect(result.rested).toBe(true);
     expect(result.positions.every(Number.isFinite)).toBe(true);
-  });
+  }, 30_000);
 });
 

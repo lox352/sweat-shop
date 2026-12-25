@@ -9,8 +9,8 @@ import { type KindId, kinds, makesTwo, otherSide } from "./kinds";
  * then each sleeve.
  *
  * Where a stitch is in space is not part of it. The knitting is the same
- * knitting however it is posed or settled, so positions live in a list of
- * their own, by id: see physics/pose.ts and the settled files.
+ * knitting however it is laid out or worn, so positions live in a list of
+ * their own, by id: see physics/pose.ts and worn/lay.ts.
  */
 export interface Stitch {
   id: number;

@@ -6,7 +6,7 @@ import type { Fitted } from "../../library/fit";
 import type { ProjectFit } from "../../projects/projects";
 import type { Palette } from "../../reading/palette";
 import { sameTension } from "../../reading/tension";
-import { fitShare, useFit } from "../useFit";
+import { useFit } from "../useFit";
 import FitPreview from "./FitPreview";
 import Button from "./ui/Button";
 
@@ -141,7 +141,7 @@ const Refit: React.FC<{
             {lead ??
               "The rest of the pattern can be recalculated from where you are, so that it comes as near the size as it can at your tension. What you have knitted stays as it is."}
           </p>
-          <p className="quiet">It is done on this device, and the sweater settled into its shape to show you beside the one you would have if you kept knitting, which can take several minutes. Nothing changes until you have seen it.</p>
+          <p className="quiet">It is done on this device, and can take up to a minute. You are shown it beside the sweater you would have if you kept knitting, and nothing changes until you have seen it.</p>
           <p className="my-tension-actions refit-actions">
             <Button variant="primary" onClick={work}>
               Recalculate the rest
@@ -151,9 +151,8 @@ const Refit: React.FC<{
       )}
       {state.at === "working" && (
         <div role="status" className="refit-working">
-          {/* The bar first, and where it stays: what is said under it changes as the work goes on (see FitPreview). */}
-          <progress value={state.fraction * fitShare} max={1} aria-label="How far the working out has got" />
-          <p>Recalculating the rest of your sweater. This can take up to a minute, and settling it to show you several more.</p>
+          <progress value={state.fraction} max={1} aria-label="How far the working out has got" />
+          <p>Recalculating the rest of your sweater. This can take up to a minute.</p>
         </div>
       )}
       {state.at === "failed" && (
@@ -166,6 +165,7 @@ const Refit: React.FC<{
       )}
       {state.at === "shown" && (
         <FitPreview
+          sweaterId={sweater.id}
           size={size}
           written={fit ? { finished: fit.finished, ...fit.tension } : undefined}
           knitted={knitted}

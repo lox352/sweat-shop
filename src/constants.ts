@@ -9,3 +9,6 @@ export const adjacentStitchDistance = 2;
  * as tall as their tension makes it - see engine's roundHeightFor.
  */
 export const verticalStitchDistance = 1.6;
+
+/** Centimetres to one of those units, at a tension: how big a knitting is, which itself says only how its stitches stand to each other. */
+export const cmPerUnit = ({ stitchesPer10cm }: { stitchesPer10cm: number }): number => 10 / stitchesPer10cm / adjacentStitchDistance;

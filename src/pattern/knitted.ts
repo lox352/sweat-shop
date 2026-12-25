@@ -54,7 +54,7 @@ export interface SweaterStitches {
 export interface Twins {
   /** The edition of the sweater knitted from the top down: its shape is this one's. See library/editions. */
   from?: string;
-  /** For each stitch of this fabric, in id order, its twin's place among that one's: as a settled file numbers them. */
+  /** For each stitch of this fabric, in id order, its twin's place among that one's: counted as a picture of it draws them, its fabric in id order. */
   fabric: Int32Array;
   /** A stitch beside one that one has and this has not, which stands half way over it: this fabric's place, and that one's. */
   over: Map<number, number>;

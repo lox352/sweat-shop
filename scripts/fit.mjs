@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { withSite } from "./settlement-plan.mjs";
+import { withSite } from "./site.mjs";
 
 /**
  * A size fitted to a knitter part way through, written out to read: what the

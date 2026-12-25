@@ -9,7 +9,7 @@
  * JavaScript's share of a frame; the browser's own drawing comes on top.
  * Each figure is the median of several runs, in milliseconds.
  */
-import { withSite } from "./settlement-plan.mjs";
+import { withSite } from "./site.mjs";
 
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const time = (runs, work) => {

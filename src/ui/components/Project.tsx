@@ -1193,6 +1193,7 @@ const ProjectView: React.FC<{
             sweaterId={sweater.id}
             sizeId={size.id}
             edition={edition}
+            tension={project.fit?.tension}
             bottomUp={project.bottomUp}
             palette={onStage}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.

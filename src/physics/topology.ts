@@ -10,7 +10,7 @@ import type { Knitting } from "../pattern/knitting";
  * Not the colours: a design is recoloured far more often than reshaped. And
  * not the steps. A change of needles or a marker placed moves the id of every
  * stitch after it, and nothing the physics does: a step is no part of the
- * fabric, and is put where a stitch beside it is. See library/settled/format.
+ * fabric, and is put where a stitch beside it is. See worn/lay.
  */
 export const topologyOf = (knitting: Knitting) => {
   const fabric = knitting.stitches.filter(isFabric);

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { withSite } from "./settlement-plan.mjs";
-import { editionKey, nameOf, readShapes, shapeNamer, shapePath, writeShapes } from "./shapes.mjs";
+import { nameOf } from "./shapes.mjs";
+import { withSite } from "./site.mjs";
 
 export { nameOf };
 
@@ -16,11 +16,11 @@ export { nameOf };
  * built it. Superseded copies are never rewritten.
  *
  * And each size's written pattern, a round a line (docs/written), so that a
- * change to its knitting reads in review as the lines that changed. And which
- * shape each has, where that is settled already (see shapes.mjs),
- * so that a recoloured size keeps its settled sweater. And the catalogue: every design without its knitting, which is all the site
- * reads of a design. It is written here too, so that one command brings
- * everything the site is published from up to date with the designs.
+ * change to its knitting reads in review as the lines that changed. And the
+ * catalogue: every design without its knitting, which is all the site reads
+ * of a design. It is written here too, so that one command brings everything
+ * the site is published from up to date with the designs - all but the
+ * shapes, which take longer: see settle.mjs.
  *
  *   npm run editions              name every size, freeze any new edition, and update the manifest
  *   npm run editions -- --check   fail if anything is out of date, and write nothing
@@ -47,8 +47,7 @@ export const writtenPath = (design, size) => `${writtenDir}/${design}--${size}.t
 /**
  * Every size of every design, built now and named, with its frozen file as it
  * would be written. And each the same size knitted from the bottom up (see
- * src/compiler/engine/bottom-up), `up`: an edition of its own, whose shape is
- * the top down's, stitch by stitch through its twins, and so is not settled.
+ * src/compiler/engine/bottom-up), `up`: an edition of its own.
  */
 export const editionsNow = async (load) => {
   const { sweaters } = await load("/src/compiler/designs/index.ts");
@@ -56,7 +55,6 @@ export const editionsNow = async (load) => {
   const { bottomUp } = await load("/src/compiler/engine/bottom-up.ts");
   const { encodeEdition, hashable } = await load("/src/library/editions/format.ts");
   const { writtenPattern } = await load("/src/compiler/designs/written.ts");
-  const shapeOf = await shapeNamer(load);
   const out = [];
   for (const sweater of sweaters) {
     for (const size of sweater.sizes) {
@@ -67,7 +65,6 @@ export const editionsNow = async (load) => {
         design: sweater.id,
         size: size.id,
         edition,
-        shape: shapeOf(built.knitting),
         json: JSON.stringify({ ...draft, edition }),
         written: writtenPattern(sweater, size.id, built.checks),
       });
@@ -109,16 +106,6 @@ const main = async () => {
       writeFileSync(path, json);
     }
   }
-  // An edition whose shape is settled already - a recolouring of one that was - has it from the start: see shapes.mjs.
-  const shapes = readShapes();
-  for (const { design, size, edition, shape, up } of now) {
-    if (up) continue;
-    const key = editionKey(design, size, edition);
-    if (shapes[key] === shape || !existsSync(shapePath(shape))) continue;
-    stale.push(`${design} ${size}: its shape, ${shape}, is settled and not recorded`);
-    shapes[key] = shape;
-  }
-  if (!check) writeShapes(shapes);
   for (const { design, size, written, up } of now) {
     if (up) continue;
     const path = writtenPath(design, size);

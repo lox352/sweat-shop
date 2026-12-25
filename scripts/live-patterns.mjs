@@ -30,7 +30,7 @@ export const livePatterns = () => {
   };
   return {
     name: "live-patterns",
-    // The dev server alone: not a build, the tests, or a script's own server (see settlement-plan's withSite).
+    // The dev server alone: not a build, the tests, or a script's own server (see site.mjs).
     apply: (config, { command }) => command === "serve" && !process.env.VITEST && !config.server?.middlewareMode,
     configureServer(dev) {
       server = dev;
