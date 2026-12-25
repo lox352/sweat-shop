@@ -1,14 +1,17 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readBody } from "../../body/body";
 import { sweaters } from "../../compiler/designs/index";
 import { cmPerUnit } from "../../constants";
 import { columnsOf } from "../../physics/columns";
+import { type Touch, distanceAt, touchOf } from "../../physics/touch";
 import type { SizeAbout } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { isFabric } from "../../pattern/Stitch";
 import { atTension } from "../../reading/tension";
 import { lay } from "../../worn/lay";
 import { readWorn } from "../../worn/worn";
+import { wearerOf } from "../bodies";
 import { currentEdition } from "../editions";
 import { type EditionFile, decodeEdition } from "../editions/format";
 import shapes from "./shapes.json";
@@ -17,6 +20,14 @@ import { physicsFiles } from "../../../scripts/shapes.mjs";
 
 const recorded = shapes as Record<string, string>;
 const shapeOf = (key: string) => readWorn(Uint8Array.from(readFileSync(`public/shapes/${recorded[key]}.bin`)).buffer);
+
+/** Everybody's skin, each worked out once. */
+const skins = new Map<number, Touch>();
+const skinOf = (chest: number): Touch => {
+  const skin = skins.get(chest) ?? touchOf(readBody(Uint8Array.from(readFileSync(`public/bodies/${chest}.bin`)).buffer));
+  skins.set(chest, skin);
+  return skin;
+};
 
 /** The sizes that are settled. */
 const recordedOf = (designs: typeof sweaters) => designs.flatMap((sweater) => sweater.sizes.map((size) => ({ size, key: `${sweater.id}--${size.id}` }))).filter(({ key }) => recorded[key]);
@@ -96,6 +107,10 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
   const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
   expect(Math.abs(side(1) - side(-1))).toBeLessThan(0.5);
+  // The yoke is on the outside of whoever wears it: no skin shows through the yoke.
+  const { whole } = skinOf(wearerOf(size));
+  const clear = yoke.flat().map((id) => distanceAt(whole, positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]));
+  expect(clear.reduce((least, value) => Math.min(least, value))).toBeGreaterThan(-0.5);
   // The wool lies over the shoulders, and is not pulled over them: each stitch of the yoke is about as tall as it was knitted, all but where it comes over the point of one.
   const above = columnsOf(built.stitches);
   const tall = yoke.flat().filter((id) => above[id] >= 0).map((id) => Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[above[id] * 3 + axis])) / ((built.stitches[id].rise ?? built.roundHeight) * cmPerUnit(size)));
