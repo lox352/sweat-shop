@@ -224,8 +224,8 @@ export const tethers = (knitting: Knitting, cm: number, tuning: Tuning): Tie => 
  * moved a little back to where it would lie, left to itself, between the
  * stitches a few either side of it, along its round and up its column, and
  * they the other way, as much as it moves; all at once, so that nothing is
- * handed on round a round. That straightens a fold and hardly changes a length: slack is taken
- * up by the stitches bunching, as knitting takes it.
+ * handed on round a round. That straightens a fold and hardly changes a
+ * length: slack is taken up by the stitches bunching, as knitting takes it.
  *
  * `knitted` is where the stitches lay before anything was done to them. The
  * curve of its rounds is the one come back to; its columns are to lie flat,
@@ -376,7 +376,7 @@ export const spring = (knitting: Knitting, knitted: Float32Array, cm: number, tu
         dy -= want * iy;
         dz -= want * iz;
       } else {
-        // Up a column, which lay nearly straight: only as much as it is bent more than it was, whichever way.
+        // Up a column, which lies flat: back from any bend past its own, whichever way.
         const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (length <= bow[t]) continue;
         const over = 1 - bow[t] / length;
