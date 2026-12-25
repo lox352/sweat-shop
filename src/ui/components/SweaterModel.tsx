@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { Design } from "../../pattern/design";
+import type { Design, SizeAbout, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { Palette } from "../../reading/palette";
 import { twinWorked } from "../../reading/twins";
@@ -7,8 +7,13 @@ import { type SoFar, upTo } from "../../reading/places";
 import { sweaterById } from "../../library/catalogue";
 import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
-import { type Shape, useShape } from "../useShape";
+import { type View, front, views } from "../model/views";
+import { useShape } from "../useShape";
 import PreviewBoundary from "./PreviewBoundary";
+import "./SweaterModel.css";
+
+/** Every stitch worked, in its wool. */
+const everything = upTo(Infinity);
 
 /** How tall the stage is, so nothing on the page moves when it arrives. */
 export const sweaterCanvasHeight = 420;
@@ -28,15 +33,21 @@ export interface SweaterModelProps {
   soFar: SoFar;
   /** The edition of the knitting to show, for a project that knits one its size has moved on from: see library/editions. */
   edition?: string;
+  /** The tension that knitting is at, where it is not the size's own: a project recalculated for its knitter. */
+  tension?: Tension;
   /** Knitted from the bottom up: see projects' Project.bottomUp. */
   bottomUp?: boolean;
   /** As tall as what it is put in, where that has a height of its own: a stage. */
   fill?: boolean;
 }
 
-/** The stage, and under it what there is to say of the shape it is drawn in. */
+/** The stage, once how the size is worn is to hand, and over it which side it is seen from and whether whoever wears it is. */
 const Drawn: React.FC<{
+  sweaterId: string;
+  size: SizeAbout;
   knitting: SweaterStitches | undefined;
+  /** What the knitting is at, where that is not the size's own tension. */
+  tension?: Tension;
   palette: Palette;
   soFar: SoFar;
   /** Which of its stitches are worked, where that is not what `soFar` says of them: see SweaterStage. */
@@ -44,52 +55,48 @@ const Drawn: React.FC<{
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   fill?: boolean;
-  shape: Shape;
-}> = ({ knitting, palette, soFar, worked, turned, fill, shape: { settled, waiting, settling, unsettled } }) => {
+}> = ({ sweaterId, size, knitting, tension = size, palette, soFar, worked, turned, fill }) => {
+  const { waiting, shape } = useShape(sweaterId, size);
+  const [view, setView] = useState<View>(front);
+  const [showBody, setShowBody] = useState(true);
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   return (
-    <>
-      <div
-        className="sweater-canvas"
-        style={fill ? undefined : { height: sweaterCanvasHeight }}
-        role="img"
-        aria-label="The sweater in three dimensions"
-      >
+    <div className="sweater-model" style={fill ? undefined : { height: sweaterCanvasHeight }}>
+      <div className="sweater-canvas" role="img" aria-label="The sweater in three dimensions">
         <PreviewBoundary>
           <Suspense fallback={<p role="status">Loading 3D preview…</p>}>
             {!waiting && knitting && (
               <SweaterStage
                 knitting={knitting}
+                tension={tension}
+                shape={shape}
+                showBody={showBody}
+                view={view}
                 palette={palette}
                 soFar={soFar}
                 worked={worked}
                 reducedMotion={reducedMotion}
-                settled={settled}
                 turned={turned}
               />
             )}
           </Suspense>
         </PreviewBoundary>
       </div>
-      {settling !== undefined && (
-        <p className="sweater-settling" role="status">
-          Settling your sweater into its shape. It is drawn laid out until then.
-          <progress
-            value={settling}
-            max={1}
-            aria-label="How far the settling has got"
-          />
-        </p>
-      )}
-      {unsettled && (
-        <p className="sweater-settling" role="status">
-          This sweater could not be settled into its shape here, and is drawn
-          laid out.
-        </p>
-      )}
-    </>
+      <div className="sweater-views" role="group" aria-label="How the sweater is seen">
+        {views.map((one) => (
+          <button key={one.id} type="button" onClick={() => setView({ ...one })}>
+            {one.label}
+          </button>
+        ))}
+        {shape.body && (
+          <button type="button" aria-pressed={showBody} onClick={() => setShowBody((shown) => !shown)}>
+            Body
+          </button>
+        )}
+      </div>
+    </div>
   );
 };
 
@@ -115,8 +122,8 @@ const useTwin = (sweater: Design, sizeId: string, from: string | undefined): Swe
 
 /**
  * The sweater in three dimensions, on the design's page and a project's:
- * which knitting that is, and whether it has a settled shape, are found here,
- * and the stage is handed what it is to draw.
+ * which knitting that is, and how its size is worn, are found here, and the
+ * stage is handed what it is to draw.
  *
  * A sweater knitted from the bottom up is drawn as the same sweater from the
  * top down, which it was turned over from (see compiler/engine/bottom-up):
@@ -131,6 +138,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   sweaterId,
   sizeId,
   edition,
+  tension,
   bottomUp,
   palette,
   soFar,
@@ -142,30 +150,25 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const from = knitting?.twins?.from;
   const twin = useTwin(sweater, sizeId, from);
   const drawn = from ? twin : knitting;
-  const shape = useShape(sweaterId, sizeId, from ?? edition, drawn);
   const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, soFar) : undefined), [knitting, twin, from, soFar]);
-  return <Drawn knitting={drawn} palette={palette} soFar={soFar} worked={worked} turned={!!from} fill={fill} shape={shape} />;
+  const size = sweater.sizes.find((one) => one.id === sizeId)!;
+  return <Drawn sweaterId={sweaterId} size={size} knitting={drawn} tension={tension} palette={palette} soFar={soFar} worked={worked} turned={!!from} fill={fill} />;
 };
 
 /**
  * A knitting that is nobody's project yet - a pattern recalculated for a
- * knitter on the design's page - in three dimensions, in the shape it was
- * settled into before it was shown (see Sweater, and useShapes), or laid out
- * where it did not come to rest.
+ * knitter on the design's page - in three dimensions, whole and in its wool,
+ * worn as its size is.
  */
 export const OwnModel: React.FC<{
+  sweaterId: string;
+  size: SizeAbout;
   knitting: SweaterStitches;
-  /** Where its fabric came to rest, where it did. */
-  settled: Float32Array | undefined;
+  tension: Tension;
   palette: Palette;
-  progress: number;
   /** Knitted from the bottom up, and drawn as its twin from the top down: every stitch turned over. See SweaterModel. */
   turned?: boolean;
   fill?: boolean;
-}> = ({ knitting, settled, palette, progress, turned, fill }) => {
-  const shape: Shape = useMemo(() => (settled ? { settled, waiting: false } : { waiting: false, unsettled: true }), [settled]);
-  const soFar = useMemo(() => upTo(progress), [progress]);
-  return <Drawn knitting={knitting} palette={palette} soFar={soFar} turned={turned} fill={fill} shape={shape} />;
-};
+}> = (props) => <Drawn {...props} soFar={everything} />;
 
 export default SweaterModel;

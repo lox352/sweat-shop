@@ -1,306 +1,165 @@
-import { Stitch, isFabric, isStep, worksInto, secondLoop } from "../pattern/Stitch";
-import { adjacentStitchDistance } from "../constants";
+import type { Body } from "../body/body";
+import { cmPerUnit } from "../constants";
+import type { Tension } from "../pattern/design";
 import type { Knitting } from "../pattern/knitting";
-import type { Pose } from "./pose";
-import { ropesOf } from "./ropes";
-import { Tuning, defaultTuning } from "./tuning";
+import { isFabric } from "../pattern/Stitch";
+import { dress, fieldFor } from "./dress";
+import { pose } from "./pose";
+import { spring, tethers, yarn } from "./ties";
+import { distanceAt, touchOf } from "./touch";
+import { type Tuning, defaultTuning } from "./tuning";
 
 /**
- * Settles a sweater: where it comes to rest from its pose, held at the neck.
+ * Settles a sweater on somebody: where it comes to rest, put on them and let
+ * go. Nothing is pinned. It hangs from the neck and the shoulders as a
+ * sweater worn does, and stands out from the body by the ease it has.
  *
- * The hat site's physics, without the physics engine. A hat was ten thousand
- * rigid bodies in Rapier, settled in a browser; a sweater is ten times that,
- * in eight sizes, and settled in a browser it would cost a quarter of an
- * hour and the best part of a gigabyte a size. So this is the same model
- * written as a small position-based solver over typed arrays, which runs in
- * Node in a minute or two and gives the same answer every time it is run:
+ * A small position-based solver over typed arrays: each substep, every stitch
+ * goes on as it was going and falls a little; then what holds the knitting
+ * together puts right what that did to it (see ties), and whatever has gone
+ * into the body is put back on its skin (see touch), several times over. It
+ * runs in Node in a few minutes and gives the same answer every time.
  *
- * - every link between two stitches is a rope, which may go slack but never
- *   stretch past its length (ropes.ts);
- * - the neck's cast-on is held where the pose put it;
- * - each piece falls the way it was knitted - the body down, each sleeve
- *   down its arm - which is what "blocked with the arms out" means; the yoke
- *   is held spread, as on shoulders, rather than left to fall (see
- *   tuning.ts's yokeGravity);
- * - each round is pushed out from its own middle, which is what holds it out
- *   to the circle its stitches make rather than letting it wander in and out
- *   on its way round, as the hat site's pressure does for a hat;
- * - and it stops when the average stitch has moved less than a sliver of its
- *   own width a step for a couple of seconds - distance, not speed, as the
- *   hat site learned.
- *
- * The ropes are solved one after another in the order the stitches were
- * knitted, from the neck down, so the neck's hold reaches each round as it
- * is corrected; and every stitch is also tethered to the neck by the length
- * of yarn between them, up the column of stitches it was worked into, which
- * no rope can let it exceed. The tethers change nothing a converged settle
- * would do - they are implied by the ropes - but they let a sleeve a hundred
- * and fifty rounds long hang from the neck in a few passes rather than a few
- * hundred.
+ * It knows no design and no size: it is given a knitting, its tension and a
+ * body, and gives back where every stitch lies, in centimetres, in the body's
+ * frame.
  */
-
 export interface Progress {
-  steps: number;
-  /** How far the average stitch moved in the last step, in stitch widths. */
-  moved: number;
+  /** Simulated seconds so far, and how fast the average stitch is still getting anywhere, in centimetres a second. */
+  seconds: number;
+  speed: number;
 }
 
 export interface Settled {
-  /** Three numbers a stitch, by id, like the pose's. */
+  /** Three numbers a stitch, by id: a step's, which is no stitch, are the pose's and mean nothing. */
   positions: Float32Array;
-  steps: number;
-  moved: number;
-  /** Whether it came to rest, rather than running out of steps. */
+  seconds: number;
+  speed: number;
+  /** Whether it came to rest, rather than running out of time. */
   rested: boolean;
+  /** How far a point is clear of the skin that a piece lies on, in centimetres: none, where the fabric touches it. */
+  clearOf: (piece: string, x: number, y: number, z: number) => number;
 }
 
-/**
- * What the next stitch up a column is: what it was worked into, or failing
- * that what it came out of - a KFB's or KBF's second loop, the stitch both
- * its loops were worked into, as a picked-up stitch its edge stitch.
- *
- * Only then the stitch beside it: the one before it, as the yarn runs. A
- * second loop sent there instead put a stitch's width more on the way up from
- * every increase at the near side of a raglan line, where the next increase
- * is worked into the last one's second loop: a staircase as long as the line,
- * the yarn up from the waist below it far longer than any column, and the
- * waist sagging under each arm, on one side of it and not the other.
- */
-const upFrom = (stitch: Stitch, byId: Stitch[]): { id: number; across: boolean } | undefined => {
-  const worked = worksInto(stitch);
-  if (worked.length > 0) return { id: worked[Math.floor(worked.length / 2)], across: false };
-  if (stitch.from !== undefined) return { id: stitch.from, across: false };
-  if (stitch.links.length > 1 && secondLoop(stitch, byId[stitch.id - 1])) return { id: stitch.links[0], across: false };
-  // A make-one, or a cast-on part way round: the stitch beside it.
-  const last = stitch.links[stitch.links.length - 1];
-  return last === undefined ? undefined : { id: last, across: true };
-};
+/** How far the arms are held out in the pose it is put on from, in degrees: about as far as a body's hang. */
+const armAngle = 12;
+/** Simulated seconds between one look at how fast it is going and the next. */
+const look = 1 / 60;
 
 export const settle = (
   knitting: Knitting,
-  pose: Pose,
+  tension: Pick<Tension, "stitchesPer10cm">,
+  body: Body,
   overrides: Partial<Tuning> = {},
-  onProgress?: (progress: Progress) => void,
+  onProgress?: (progress: Progress, positions: Float64Array) => void,
 ): Settled => {
   const tuning = { ...defaultTuning, ...overrides };
-  const { stitches, rounds, roundPieces, roundHeight } = knitting;
-  const count = stitches.length;
+  const { stitches, rounds, roundPieces } = knitting;
+  const cm = cmPerUnit(tension);
+  const h = 1 / tuning.rate;
+  /** The share of the way a thing that happens this fast goes in this long. */
+  const share = (rate: number, seconds: number) => 1 - Math.exp(-rate * seconds);
 
-  /* Which piece each stitch is in, and what pulls it there. */
+  const posed = pose(knitting, { armAngle });
+  const touch = touchOf(body);
+  const x = dress(knitting, posed, body, touch, cm);
+  const last = Float64Array.from(x);
+
+  const between = [yarn(knitting, cm, tuning, h), tethers(knitting, cm, tuning)];
+  const unfold = spring(knitting, posed.positions, cm, tuning, { fold: share(tuning.spring, h), square: share(tuning.square, h) });
+
+  /* The skin, felt by each piece's stitches in the field that piece lies on, on every third pass and the last. */
   const pieces = [...new Set(roundPieces)];
-  const yoke = pieces[0];
-  const pieceOf = new Int16Array(count).fill(-1);
-  rounds.forEach((round, index) => {
-    const piece = pieces.indexOf(roundPieces[index]);
-    for (const id of round) pieceOf[id] = piece;
-  });
-  const fall = pieces.map((piece) => pose.axes[piece]?.direction ?? [0, -1, 0]);
-  const pull = pieces.map((piece) => tuning.gravity * (piece === yoke ? tuning.yokeGravity : 1));
-  const push = Float64Array.from(pieces.map((piece) => (piece === yoke ? tuning.yokePressure : tuning.pressure)));
-  // Gravity's three parts for each piece, as plain numbers for the inner loop.
-  const [gravityX, gravityY, gravityZ] = [0, 1, 2].map((axis) =>
-    Float64Array.from(pieces.map((_, piece) => pull[piece] * fall[piece][axis])),
-  );
+  const feeling = pieces.map((piece) => ({
+    field: fieldFor(touch, posed, knitting, piece),
+    ids: Int32Array.from(rounds.flatMap((round, index) => (roundPieces[index] === piece ? round.filter((id) => isFabric(stitches[id])) : [])), (id) => id * 3),
+  }));
+  const touches = (pass: number) => pass === tuning.passes - 1 || pass % 3 === 2;
+  const touchesEach = Array.from({ length: tuning.passes }, (_, pass) => pass).filter(touches).length;
+  const slides = 1 - share(tuning.friction, h / touchesEach);
+  const out = new Float64Array(3);
+  const feel = () => {
+    for (const { field, ids } of feeling) {
+      for (let k = 0; k < ids.length; k++) {
+        const at = ids[k];
+        const inside = tuning.thickness - distanceAt(field, x[at], x[at + 1], x[at + 2], out);
+        if (inside <= 0) continue;
+        x[at] += out[0] * inside;
+        x[at + 1] += out[1] * inside;
+        x[at + 2] += out[2] * inside;
+        // What it was doing along the skin, mostly undone, and into it, altogether.
+        const vx = x[at] - last[at];
+        const vy = x[at + 1] - last[at + 1];
+        const vz = x[at + 2] - last[at + 2];
+        const through = vx * out[0] + vy * out[1] + vz * out[2];
+        const away = Math.max(through, 0);
+        last[at] = x[at] - (vx - through * out[0]) * slides - away * out[0];
+        last[at + 1] = x[at + 1] - (vy - through * out[1]) * slides - away * out[1];
+        last[at + 2] = x[at + 2] - (vz - through * out[2]) * slides - away * out[2];
+      }
+    }
+  };
+
+  /* The hem and the cuffs, tugged straight at first: the last few rounds of every piece but the yoke. */
+  const moving = Int32Array.from(stitches.filter(isFabric), (stitch) => stitch.id * 3);
+  const tugged = new Uint8Array(stitches.length);
+  for (const piece of pieces.slice(1)) {
+    for (const round of rounds.filter((_, index) => roundPieces[index] === piece).slice(-4)) for (const id of round) tugged[id] = 1;
+  }
+
+  const damp = Math.exp(-tuning.damping * h);
+  const substeps = Math.max(1, Math.round(look * tuning.rate));
   /*
-   * Out from each round's own middle, wherever the round has got to. Out from
-   * a fixed line - the axis the pose laid a piece along - pushes every stitch
-   * the same way once the piece has swung off that line, which flattens a
-   * sleeve into a strip instead of holding it round. The yoke and the body
-   * are pushed out level; a sleeve, square to the line through the middles
-   * of the rounds either side.
+   * Whether it is still going anywhere, which is not whether it is moving: a
+   * stitch pulled one way by its yarn and pushed another by the skin quivers
+   * where it is for good. So what is looked at is where each has been on
+   * average, from one stretch of time to the next, and that is where it is
+   * said to have come to rest.
    */
-  /*
-   * A short row is only part of the way round, across the back, and its own
-   * middle is off behind the neck; its stitches are pushed out from the
-   * middle of the last whole round before it instead.
-   */
-  const roundOf = new Int32Array(count).fill(-1);
-  let whole = 0;
-  rounds.forEach((round, index) => {
-    if ((knitting.roundKinds[index] ?? "round") === "round") whole = index;
-    for (const id of round) roundOf[id] = whole;
-  });
-  // The pieces that hang straight down are pushed out level; the rest, a sleeve held out, along themselves.
-  const level = fall.map(([fx, , fz]) => Math.hypot(fx, fz) < 1e-6);
-  const middles = new Float64Array(rounds.length * 3);
-  const along = new Float64Array(rounds.length * 3);
-  const neighbourRound = (index: number, way: number) =>
-    roundPieces[index + way] === roundPieces[index] ? index + way : index;
-
-  /* What moves: the fabric, but not the neck. */
-  const pinned = new Uint8Array(count);
-  for (const id of rounds[roundPieces.indexOf(yoke)]) pinned[id] = 1;
-  const moving: number[] = [];
-  for (const stitch of stitches) {
-    if (isFabric(stitch) && !pinned[stitch.id] && pieceOf[stitch.id] >= 0) moving.push(stitch.id);
-  }
-  const free = Int32Array.from(moving);
-  const weight = new Float64Array(count);
-  for (const id of free) weight[id] = 1;
-
-  /* The ropes, in the order the stitches were knitted. */
-  const ropes = ropesOf(stitches, roundHeight).filter((rope) => weight[rope.a] + weight[rope.b] > 0);
-  // Where each end's three numbers start, and its share of a correction: the inner loop's whole diet.
-  const ropeA = Int32Array.from(ropes.map((rope) => rope.a * 3));
-  const ropeB = Int32Array.from(ropes.map((rope) => rope.b * 3));
-  const ropeLength = Float64Array.from(ropes.map((rope) => rope.length));
-  const ropeShareA = Float64Array.from(ropes.map((rope) => weight[rope.a] / (weight[rope.a] + weight[rope.b])));
-  const ropeShareB = Float64Array.from(ropes.map((rope) => weight[rope.b] / (weight[rope.a] + weight[rope.b])));
-
-  /* The tethers: each stitch to the neck, by the yarn up its column. */
-  const anchor = new Int32Array(count).fill(-1);
-  const reach = new Float64Array(count);
-  for (const stitch of stitches) {
-    if (pinned[stitch.id]) {
-      anchor[stitch.id] = stitch.id;
-      continue;
-    }
-    if (!isFabric(stitch)) continue;
-    const up = upFrom(stitch, stitches);
-    if (!up || anchor[up.id] < 0) continue;
-    anchor[stitch.id] = anchor[up.id];
-    reach[stitch.id] =
-      reach[up.id] + (up.across ? stitch.width ?? adjacentStitchDistance : stitch.rise ?? roundHeight);
-  }
-
-  const x = Float64Array.from(pose.positions);
-  const next = new Float64Array(x);
-  const velocity = new Float64Array(count * 3);
-  const before = new Float64Array(count * 3);
-  const h = tuning.timeStep / tuning.substeps;
-  const damp = 1 / (1 + h * tuning.damping);
-  const quietNeeded = Math.ceil(tuning.restSeconds / tuning.timeStep);
-  const still = tuning.restMovement * adjacentStitchDistance;
-
-  let steps = 0;
-  let quiet = 0;
-  let moved = Infinity;
-  while (steps < tuning.maximumSteps) {
-    before.set(x);
-    for (let substep = 0; substep < tuning.substeps; substep++) {
-      /* Where the middle of each round is, and which way its piece runs there. */
-      middles.fill(0);
-      rounds.forEach((round, index) => {
-        let [sx, sy, sz] = [0, 0, 0];
-        for (const id of round) {
-          sx += x[id * 3];
-          sy += x[id * 3 + 1];
-          sz += x[id * 3 + 2];
+  const looks = Math.max(1, Math.round(tuning.restSeconds / look));
+  const sum = new Float64Array(x.length);
+  let middle: Float64Array | undefined;
+  let looked = 0;
+  let seconds = 0;
+  let rested = false;
+  let speed = Infinity;
+  while (seconds < tuning.mostSeconds && !rested) {
+    const tug = seconds < tuning.tugSeconds ? tuning.tug : 0;
+    for (let substep = 0; substep < substeps; substep++) {
+      for (let k = 0; k < moving.length; k++) {
+        const at = moving[k];
+        for (let axis = at; axis < at + 3; axis++) {
+          const step = (x[axis] - last[axis]) * damp;
+          last[axis] = x[axis];
+          x[axis] += step;
         }
-        middles[index * 3] = sx / round.length;
-        middles[index * 3 + 1] = sy / round.length;
-        middles[index * 3 + 2] = sz / round.length;
-      });
-      rounds.forEach((_, index) => {
-        if (level[pieces.indexOf(roundPieces[index])]) {
-          along.set([0, 1, 0], index * 3);
-          return;
-        }
-        const [a, b] = [neighbourRound(index, -1), neighbourRound(index, 1)];
-        const dx = middles[b * 3] - middles[a * 3];
-        const dy = middles[b * 3 + 1] - middles[a * 3 + 1];
-        const dz = middles[b * 3 + 2] - middles[a * 3 + 2];
-        const length = Math.hypot(dx, dy, dz) || 1;
-        along.set([dx / length, dy / length, dz / length], index * 3);
-      });
-
-      /* The forces, and where they would take each stitch. */
-      for (let k = 0; k < free.length; k++) {
-        const id = free[k];
-        const at = id * 3;
-        const piece = pieceOf[id];
-        // Out from the middle of its round: its offset from there, less the part along the piece.
-        const round = roundOf[id] * 3;
-        let ox = x[at] - middles[round];
-        let oy = x[at + 1] - middles[round + 1];
-        let oz = x[at + 2] - middles[round + 2];
-        const ax = along[round];
-        const ay = along[round + 1];
-        const az = along[round + 2];
-        const lengthwise = ox * ax + oy * ay + oz * az;
-        ox -= lengthwise * ax;
-        oy -= lengthwise * ay;
-        oz -= lengthwise * az;
-        const out = Math.sqrt(ox * ox + oy * oy + oz * oz);
-        const pushing = out > 1e-9 ? push[piece] / out : 0;
-        velocity[at] = (velocity[at] + h * (gravityX[piece] + pushing * ox)) * damp;
-        velocity[at + 1] = (velocity[at + 1] + h * (gravityY[piece] + pushing * oy)) * damp;
-        velocity[at + 2] = (velocity[at + 2] + h * (gravityZ[piece] + pushing * oz)) * damp;
-        next[at] = x[at] + h * velocity[at];
-        next[at + 1] = x[at + 1] + h * velocity[at + 1];
-        next[at + 2] = x[at + 2] + h * velocity[at + 2];
+        x[at + 1] -= tuning.gravity * (1 + tug * tugged[at / 3]) * h * h;
       }
-
-      /* The ropes, from the neck down, and the tethers. */
-      for (let pass = 0; pass < tuning.iterations; pass++) {
-        for (let r = 0; r < ropeA.length; r++) {
-          const a = ropeA[r];
-          const b = ropeB[r];
-          const dx = next[b] - next[a];
-          const dy = next[b + 1] - next[a + 1];
-          const dz = next[b + 2] - next[a + 2];
-          const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          const limit = ropeLength[r];
-          if (length <= limit) continue;
-          const over = (length - limit) / length;
-          const sa = ropeShareA[r] * over;
-          const sb = ropeShareB[r] * over;
-          next[a] += sa * dx;
-          next[a + 1] += sa * dy;
-          next[a + 2] += sa * dz;
-          next[b] -= sb * dx;
-          next[b + 1] -= sb * dy;
-          next[b + 2] -= sb * dz;
-        }
-        for (let k = 0; k < free.length; k++) {
-          const id = free[k];
-          const held = anchor[id];
-          if (held < 0) continue;
-          const at = id * 3;
-          const to = held * 3;
-          const dx = next[at] - next[to];
-          const dy = next[at + 1] - next[to + 1];
-          const dz = next[at + 2] - next[to + 2];
-          const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (length <= reach[id]) continue;
-          const scale = reach[id] / length;
-          next[at] = next[to] + dx * scale;
-          next[at + 1] = next[to + 1] + dy * scale;
-          next[at + 2] = next[to + 2] + dz * scale;
-        }
+      for (const tie of between) tie.begin?.();
+      for (let pass = 0; pass < tuning.passes; pass++) {
+        for (const tie of between) tie.apply(x);
+        if (touches(pass)) feel();
       }
-
-      /* Where they got to is where they are, and how fast they went is how fast they are going. */
-      for (let k = 0; k < free.length; k++) {
-        const at = free[k] * 3;
-        for (let axis = 0; axis < 3; axis++) {
-          velocity[at + axis] = (next[at + axis] - x[at + axis]) / h;
-          x[at + axis] = next[at + axis];
+      unfold.apply(x);
+    }
+    seconds += substeps * h;
+    for (let at = 0; at < x.length; at++) sum[at] += x[at];
+    if (++looked === looks) {
+      const now = sum.map((total) => total / looks);
+      if (middle) {
+        let moved = 0;
+        for (let k = 0; k < moving.length; k++) {
+          const at = moving[k];
+          moved += Math.hypot(now[at] - middle[at], now[at + 1] - middle[at + 1], now[at + 2] - middle[at + 2]);
         }
+        speed = moved / Math.max(moving.length, 1) / (looks * substeps * h);
+        rested = speed < tuning.restSpeed && tug === 0;
       }
+      middle = now;
+      sum.fill(0);
+      looked = 0;
     }
-
-    steps++;
-    let total = 0;
-    for (let k = 0; k < free.length; k++) {
-      const at = free[k] * 3;
-      const dx = x[at] - before[at];
-      const dy = x[at + 1] - before[at + 1];
-      const dz = x[at + 2] - before[at + 2];
-      total += Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-    moved = total / Math.max(free.length, 1);
-    onProgress?.({ steps, moved: moved / adjacentStitchDistance });
-    quiet = moved < still && steps >= tuning.minimumSteps ? quiet + 1 : 0;
-    if (quiet >= quietNeeded) break;
+    onProgress?.({ seconds, speed }, x);
   }
-
-  /* The phantom and the steps where the stitch before each is, as in the pose. */
-  const positions = Float32Array.from(x);
-  const neck = rounds[0][0];
-  for (const stitch of stitches) {
-    if (stitch.id === 0) positions.copyWithin(0, neck * 3, neck * 3 + 3);
-    else if (isStep(stitch)) positions.copyWithin(stitch.id * 3, (stitch.id - 1) * 3, stitch.id * 3);
-  }
-  return { positions, steps, moved: moved / adjacentStitchDistance, rested: quiet >= quietNeeded };
+  return { positions: Float32Array.from(middle ?? x), seconds, speed, rested, clearOf: (piece, px, py, pz) => distanceAt(fieldFor(touch, posed, knitting, piece), px, py, pz) - tuning.thickness };
 };

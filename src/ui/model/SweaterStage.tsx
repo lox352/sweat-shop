@@ -1,13 +1,17 @@
 import { useMemo, useRef } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { cmPerUnit } from "../../constants";
+import type { Tension } from "../../pattern/design";
 import { isFabric } from "../../pattern/Stitch";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { Palette, rgbOf, yarnFor } from "../../reading/palette";
 import { type SoFar, isWorked } from "../../reading/places";
-import { pose } from "../../physics/pose";
-import { allPositions, settledLength } from "../../library/settled/format";
-import { extremesOf } from "./framing";
+import type { Shape } from "../useShape";
+import BodyMesh from "./BodyMesh";
+import { chinOf } from "./framing";
+import { place } from "./placed";
+import { type View, front } from "./views";
 import FrameModel, { OrbitLike } from "./FrameModel";
 import StitchInstances from "./StitchInstances";
 
@@ -24,37 +28,29 @@ export interface SweaterStageProps {
    */
   worked?: Float32Array;
   reducedMotion: boolean;
-  /** Where its fabric came to rest, when that is known: see library/settled. */
-  settled?: Float32Array;
-  /** Where it is laid out, where whoever shows it has laid it out already: see physics/pose. */
-  posed?: Float32Array;
+  /** Its tension, which is how big its stitches are. */
+  tension: Pick<Tension, "stitchesPer10cm">;
+  /** How its size is worn, and by whom: see ui/useShape. */
+  shape: Shape;
+  /** Whether whoever wears it is drawn. */
+  showBody?: boolean;
+  /** Which side of it is seen first, and again whenever another is asked for. */
+  view?: View;
   /** What the camera is placed for, where that is more than this sweater: several, drawn to one scale. */
   frame?: [number, number, number][];
-  /** How big it is drawn, for one drawn beside others whose stitches are another size: see SweaterComparison. What it is framed for (`frame`) is already at this scale. */
-  scale?: number;
   /** What it is turned, moved and zoomed from, where that is not its own canvas: one surface over several stages, each doing the same with what happens on it. See SweaterComparison. */
   surface?: HTMLElement;
   /** Knitted the other way up from this knitting, which it is drawn as: every stitch turned over. See StitchInstances. */
   turned?: boolean;
 }
 
-export default function SweaterStage({ knitting: built, palette, soFar, worked: given, reducedMotion, settled, posed, frame, scale = 1, surface, turned }: SweaterStageProps) {
+export default function SweaterStage({ knitting: built, tension, shape: { worn, body }, showBody = true, view = front, palette, soFar, worked: given, reducedMotion, frame, surface, turned }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
-  // Settled positions only fit the knitting if it is still the shape that was settled.
-  const positions = useMemo(
-    () =>
-      settled && settled.length === settledLength(built.stitches)
-        ? allPositions(built.stitches, settled)
-        : (posed ?? pose(built.knitting).positions),
-    [built, settled, posed],
-  );
+  const { positions, extremes } = useMemo(() => place(built, tension, worn), [built, tension, worn]);
+  // With whoever wears it, a little of their neck too.
+  const seen = useMemo(() => (body ? [...extremes, chinOf(body)] : extremes), [extremes, body]);
   // In the order StitchInstances draws them, which the colours have to match.
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
-  const extremes = useMemo(
-    () => extremesOf(positions, drawn.map((stitch) => stitch.id)),
-    [positions, drawn],
-  );
-
   const colours = useMemo(() => {
     const out = new Float32Array(drawn.length * 3);
     drawn.forEach((stitch, index) => {
@@ -77,12 +73,11 @@ export default function SweaterStage({ knitting: built, palette, soFar, worked: 
      */
     <Canvas
       frameloop="demand"
-      camera={{ fov: 34, near: 0.5, far: 6000 }}
+      camera={{ fov: 34 }}
       gl={{ alpha: true, antialias: true }}
       dpr={[1, 2]}
     >
-      {/* Framed for the shape it is drawn in: once laid out, and once more when it comes to rest. */}
-      <FrameModel subject={positions} extremes={frame ?? extremes} controls={controls} />
+      <FrameModel subject={positions} extremes={frame ?? seen} view={view} controls={controls} />
       <OrbitControls
         ref={controls as never}
         enableDamping={!reducedMotion}
@@ -92,18 +87,18 @@ export default function SweaterStage({ knitting: built, palette, soFar, worked: 
         domElement={surface}
         makeDefault
       />
-      <group scale={scale}>
-        <StitchInstances
-          stitches={built.stitches}
-          rounds={built.knitting.rounds}
-          positions={positions}
-          roundHeight={built.roundHeight}
-          colours={colours}
-          worked={worked}
-          reducedMotion={reducedMotion}
-          turned={turned}
-        />
-      </group>
+      <StitchInstances
+        stitches={built.stitches}
+        rounds={built.knitting.rounds}
+        positions={positions}
+        cm={cmPerUnit(tension)}
+        roundHeight={built.roundHeight}
+        colours={colours}
+        worked={worked}
+        reducedMotion={reducedMotion}
+        turned={turned}
+      />
+      {showBody && body && <BodyMesh body={body} knitting={built.knitting} positions={positions} />}
     </Canvas>
   );
 }

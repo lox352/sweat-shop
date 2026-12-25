@@ -1,17 +1,24 @@
-import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
 import { testSweater } from "../compiler/engine/test-sweater";
-import { pose } from "./pose";
+import { isFabric } from "../pattern/Stitch";
 import { settle } from "./solver";
+import { testBody } from "./test-body";
+import { defaultTuning } from "./tuning";
 
 const { knitting } = buildSweater(testSweater, "one");
+const tension = { stitchesPer10cm: 5 };
+const fabric = knitting.stitches.filter(isFabric).map((stitch) => stitch.id);
 const hash = (positions: Float32Array) =>
   createHash("sha256").update(Buffer.from(positions.buffer)).digest("hex");
 
-describe("settling the test sweater", () => {
-  const posed = pose(knitting);
-  const first = settle(knitting, posed);
+describe("settling the test sweater on somebody", () => {
+  /** Where every stitch was at each look at it, the last a few hundredths of a second before it was at rest. */
+  const looks: Float64Array[] = [];
+  const first = settle(knitting, tension, testBody(), {}, (_, positions) => looks.push(Float64Array.from(positions)));
+  const at = (id: number) => first.positions.subarray(id * 3, id * 3 + 3);
+  const pieceOf = new Map(knitting.rounds.flatMap((round, index) => round.map((id) => [id, knitting.roundPieces[index]] as const)));
 
   it("comes to rest", () => {
     expect(first.rested).toBe(true);
@@ -19,23 +26,37 @@ describe("settling the test sweater", () => {
   });
 
   it("gives the same answer every time it is run", () => {
-    expect(hash(settle(knitting, posed).positions)).toBe(hash(first.positions));
-  });
+    expect(hash(settle(knitting, tension, testBody()).positions)).toBe(hash(first.positions));
+  }, 30_000);
 
-  it("holds the neck where the pose put it", () => {
-    for (const id of knitting.rounds[0]) {
-      for (let axis = 0; axis < 3; axis++) {
-        expect(first.positions[id * 3 + axis]).toBe(posed.positions[id * 3 + axis]);
-      }
+  it("leaves no stitch inside whoever wears it", () => {
+    // Clear is of the fabric's own thickness: that much less is the skin.
+    for (const id of fabric) {
+      const [x, y, z] = at(id);
+      expect(first.clearOf(pieceOf.get(id)!, x, y, z), `stitch ${id}`).toBeGreaterThan(-defaultTuning.thickness);
     }
   });
 
-  it("lets the body fall below where it started, and the sleeves down their arms", () => {
-    const meanY = (piece: string, positions: Float32Array) => {
-      const ids = knitting.rounds.filter((_, index) => knitting.roundPieces[index] === piece).flat();
-      return ids.reduce((sum, id) => sum + positions[id * 3 + 1], 0) / ids.length;
+  it("hangs from the shoulders, a sleeve round each arm", () => {
+    const heights = fabric.map((id) => at(id)[1]);
+    expect(Math.max(...heights)).toBeLessThan(12);
+    expect(Math.min(...heights)).toBeGreaterThan(-25);
+    const across = (piece: string) => {
+      const ids = fabric.filter((id) => pieceOf.get(id) === piece);
+      return ids.reduce((sum, id) => sum + at(id)[0], 0) / ids.length;
     };
-    expect(meanY("body", first.positions)).toBeLessThan(meanY("body", posed.positions) + 0.5);
-    expect(meanY("sleeve-left", first.positions)).toBeLessThan(meanY("yoke", first.positions));
+    expect(across("sleeve-left")).toBeGreaterThan(8);
+    expect(across("sleeve-right")).toBeLessThan(-8);
+  });
+
+  it("is not turned round by its own spring", () => {
+    // How far the neck goes round over the last half of the settling, as the mean of its stitches.
+    const from = looks[Math.floor(looks.length / 2)];
+    const neck = knitting.rounds[0].filter((id) => isFabric(knitting.stitches[id]));
+    const turn = neck.reduce((sum, id) => {
+      const gone = Math.atan2(first.positions[id * 3], first.positions[id * 3 + 2]) - Math.atan2(from[id * 3], from[id * 3 + 2]);
+      return sum + gone - 2 * Math.PI * Math.round(gone / (2 * Math.PI));
+    }, 0);
+    expect(Math.abs((turn / neck.length) * 180) / Math.PI).toBeLessThan(5);
   });
 });

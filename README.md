@@ -67,48 +67,67 @@ See `src/compiler/engine/needles.ts` and `src/compiler/engine/engine.ts`.
 
 ## The sweater in three dimensions
 
-The sweater on screen has been settled under gravity, held at the neck,
-with its arms out: each piece falls the way it was knitted - the yoke and
-the body down, each sleeve down its arm - and each round is pushed out from
-its own middle, which is what holds it round. Every link between two
-stitches is a rope that can go slack but never stretch. It is the hat
-site's model, but not its engine. A hat was ten thousand rigid bodies in
-Rapier, settled in a browser; a sweater is ten times that, in every size.
-So `src/physics/solver.ts` is a small position-based solver in plain
-TypeScript that settles a size in Node in a minute or so, gives the same
-answer every time, and is never loaded by the site at all. Its answers are
-committed as **shapes**, in `public/shapes/`: a position for each stitch of
-the fabric, and none for the steps between - a change of needles, a turn -
-which are put beside the stitch before them. A shape is named by a hash of
-its fabric and the physics, and `src/library/settled/shapes.json` says
-which shape each edition of each size has, so a size recoloured keeps the
-shape it had, and a project still on an older edition keeps its own.
+The sweater on screen is being worn. Each size of each design has been put
+on somebody of the chest it is made to fit - a child of two or three, a woman
+of 76cm, a man of 146 - and let hang: it lies on their shoulders, falls from
+there, goes slack in the small of the back, and stops where it stops on them.
+
+Three things make that picture, and each is a layer that knows nothing of the
+others' business:
+
+- **A body** (`src/body/`): somebody's skin, which of it is what, and where
+  their arms run, in centimetres. There are sixteen, in `public/bodies/`,
+  made once by `scripts/wearers`, and a size is worn by whoever is nearest its
+  chest (`src/library/bodies`). The physics and the stage read the one file.
+- **The settling** (`src/physics/`): a small position-based solver in plain
+  TypeScript, which dresses the body (`dress.ts`) in the sweater as it was
+  knitted (`pose.ts`) and lets go. The yarn between two stitches can go slack
+  or bunch but hardly stretch; a rib draws in; the fabric springs back from a
+  fold, and from a column that leans (`ties.ts`); and wool on skin hardly
+  slides (`touch.ts`). It takes minutes a size and is never loaded by the
+  site to settle anything: only `npm run settle` does that.
+- **What it came to** (`src/worn/`): not where each stitch is, but the
+  surfaces the pieces hang in, a grid of points down and round each
+  (`worn.ts`). Wool grips, and one cuff may catch where the other slips on, so
+  it is kept as even as its wearer is (`balance.ts`). Any knitting of the
+  size can then be laid on them, in a fraction of a second, on a phone
+  (`lay.ts`).
+
+That last is why there is one **shape** a size, in `public/shapes/`, and not
+one for every knitting of it. An edition a size has moved on from, a sweater
+from the bottom up, the rest worked out again for its knitter: each is laid
+on the size's shape as it is opened, and nothing is settled on the knitter's
+own device. A knitting at another tension is a bigger sweater or a smaller
+one, and is laid as one: longer down the body and the arms, and standing
+further out from them - beside the arms, not through them - or in as far as
+the skin.
+
+`src/library/shapes/shapes.json` says which shape is each size's. A shape is
+named by a hash of all it follows from: the fabric, the body and the physics.
+
+```sh
+npm run settle                 # every size of every sweater
+npm run settle -- --changed    # only those whose knitting, body or physics changed
+npm run bench -- hamefarin m   # settle one, and measure it: tension, frill, where it hangs to
+```
+
+A size is settled again when one of those changes, and only then.
+Recolouring it never re-settles it, and nor does a step gained or lost: see
+`scripts/shapes.mjs`. On `main`, `settle-missing.yml` does that by itself and
+commits the answer; until it has, the size's new knitting is laid on the
+shape it had. A size with no shape yet - a new design - is drawn laid out
+as the settling starts (`src/physics/pose.ts`), with nobody in it, and so is any size with `?settled=0` in
+the address.
 
 The physics stands on the rounds as they are worked from each piece's seam,
 the middle of the back or of an underarm, whatever marker a pattern counts
 its rounds from: see `src/pattern/knitting.ts`.
 
-```sh
-npm run settle                 # every size of every sweater
-npm run settle -- --changed    # only those whose knitting or physics changed
-npm run bench                  # each piece's tension and frill, size by size
-```
-
-A size is settled again when its fabric or the physics changes, and only
-then. Recolouring it never re-settles it, and nor does a step gained or
-lost: see `scripts/shapes.mjs`. On `main`, `settle-missing.yml` does that by
-itself and commits the answer; until it has, the size is drawn as posed.
-
-The settling starts from `src/physics/pose.ts`, which lays the sweater out
-blocked with every rope at or under its length. The body hangs straight
-down from the underarms. Each sleeve leaves the body from an upright armhole
-and bends down to the arm's angle, as a sleeve does over the shoulder. The
-neck rib stands as a collar, and the yoke spreads from its foot to where the
-body and the sleeves begin. What that leaves too long - a raglan puts all its
-increases at four lines, which no smooth yoke has room for - is pulled in by
-passing over the ropes a few times, as the solver does. A size not yet
-settled is drawn as posed, and so is any size with `?settled=0` in the
-address.
+The stage (`src/ui/model/`) draws in centimetres, so two sweaters side by
+side are their true sizes. Everything on it is seen by one light, fixed to
+the camera (`light.ts`), which only ever takes from the wool's own colour: a
+stitch that faces it is exactly the shade that was measured. Whoever wears
+the sweater can be put away, and the sweater seen by itself.
 
 Hamefarin's medium is seventy-six thousand stitches and its largest a
 hundred and twenty-five thousand, which the hat site's sixty-four-triangle stitches could
@@ -228,7 +247,8 @@ stitches whatever the code that built it has since become.
   So is an older edition a project stays on, which then need not stay
   published. The project records the published edition it is up to date
   with (`upTo`), and is offered the next update when the size moves on.
-- The sweater in three dimensions is each edition's own: see shapes, above.
+- The sweater in three dimensions is each edition's own knitting, laid on the
+  one shape its size is worn in: see above.
 - From the bottom up, a size is an edition of its own, frozen beside its top
   down's and named the same way, and in the manifest as that size's `up`. See
   "Knitted from the bottom up", below.
@@ -303,8 +323,8 @@ same sweater: not designed again but the top down's knitting turned over
 - **Its own edition**, frozen by `npm run editions` beside the top down's.
   The file names the top down edition it was turned from (`twins.from`), and
   which of that one's stitches each of its own is (`twins.fabric`, `over`).
-  It has no shape of its own: the sweater on the stage is that edition, in
-  its settled shape, each stitch worked as its twin is (`src/reading/twins.ts`).
+  The sweater on the stage is that edition, as it is worn, each stitch
+  worked as its twin is (`src/reading/twins.ts`).
   So its sleeves come up from the cuffs, then the body, and the yoke last.
   Each stitch is drawn turned over, its V pointing down to the cuff or the
   hem, back to the stitch it was worked into, as a knitter's does
@@ -435,16 +455,18 @@ and what comes back is an edition of the project's own, kept on the device
 |---|---|---|
 | `src/pattern/` | The words everything shares: a stitch, a knitted sweater, a design as the site shows it, the wools. | nothing else |
 | `src/compiler/` | The designs as they are written (`designs/`) and the engine that knits them (`engine/`). Run by the scripts and the tests, and by the site only in the fitting worker. | anything |
-| `src/physics/` | Posing and settling a sweater. | `pattern` |
-| `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes. The only place that knows an address. | `pattern` |
+| `src/body/` | Somebody to wear a sweater: their skin and their arms, read from a file. | nothing else |
+| `src/physics/` | Posing a sweater, and settling it on a body. | `pattern`, `body` |
+| `src/worn/` | The shape a settled sweater hangs in, and any knitting of the size laid on it. | `pattern` |
+| `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes, bodies. The only place that knows an address. | `pattern`, `body`, `worn` |
 | `src/reading/` | What is read off a knitted sweater: the chart's layout, the rounds as counted, the views, the pieces that can be knitted in any order and where each one is, yardage, colours. | `pattern` |
 | `src/projects/` | What the knitter owns: projects, their links and backups, settings, knitting time. | the above |
 | `src/ui/` | The pages, the chart, the sweater in three dimensions. | all but `compiler` |
 | `scripts/` | The command line over the compiler and the physics: `editions`, `settle`, the dev server's live patterns. | |
 
 `eslint.config.js` holds each layer to its row. What is published is static
-and named by what it holds: an edition by its knitting, a shape by its fabric
-and the physics.
+and named by what it holds or follows from: an edition by its knitting, a
+shape by its fabric, the body it was settled on and the physics.
 
 ## Fitting a sweater part way through
 
@@ -495,16 +517,12 @@ The rest recalculated keeps to these:
 - **The project owns the result**: an edition named by its knitting, kept on
   the device and carried in backups, with the tension, the measurements and
   the round it was fitted from on the project (`fit`).
-- **It is seen as it will hang, before it is taken**: the sweater as it was
-  and each way the rest can be laid out, side by side on the stage, every
-  one settled into its shape first (`useShapes`, in `ui/useShape.ts`). That
-  is the slow part - minutes, on a phone - so the bar that followed the
-  working out goes on to follow it, and nothing is shown until all have come
-  to rest. They are turned, moved and zoomed as one: a single surface over
-  them takes the fingers, and every sweater's camera listens to it, so a
-  drag across the gap, or a pinch with a finger on each, is one gesture. The
-  shape of the one taken is the project's from then on, and is not settled
-  again.
+- **It is seen as it will be worn, before it is taken**: the sweater as it
+  would be if they kept knitting and each way the rest can be laid out, side
+  by side on the stage, each its true size on the same person. They are
+  turned, moved and zoomed as one: a single surface over them takes the
+  fingers, and every sweater's camera listens to it, so a drag across the
+  gap, or a pinch with a finger on each, is one gesture.
 
 **From the cast-on too.** A plan may start from nothing knitted, and there
 nothing is set beside anything: a size is chosen with the tension it is to
@@ -512,8 +530,8 @@ be knitted at. The first of a size's pages has the sizes and, under them,
 the pattern's own tension filled in (`TensionChoice`); a knitter whose swatch
 measures otherwise changes it, is told in a line what the pattern would then
 come out at as written, and has it recalculated. From then on the design's
-page is that pattern's - the jumper on the stage (drawn laid out at once, and
-settled behind it; its badge says the tension it is for), the size laid flat and its measurements, the colours and
+page is that pattern's - the jumper on the stage (its badge says the tension
+it is for), the size laid flat and its measurements, the colours and
 the wool they take, and what *Start knitting* starts - until the tension or
 the size is changed, which is another question. Where the design can't be
 laid out at the tension it says why, and the pattern stays as written. The

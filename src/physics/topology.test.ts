@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildSweater } from "../compiler/engine/engine";
 import { type SweaterStitches } from "../pattern/knitted";
 import { testBandedSweater, testSweater } from "../compiler/engine/test-sweater";
-import { pose } from "./pose";
+import { isFabric } from "../pattern/Stitch";
 import { settle } from "./solver";
-import { fabricPositions } from "../library/settled/format";
+import { testBody } from "./test-body";
 import { topologyOf } from "./topology";
 
 /**
@@ -30,11 +30,13 @@ describe("what the settling sees of the knitting", () => {
     expect(key(stepped)).toBe(key(plain));
   });
 
-  it("is right to be: the pose and the settling put the fabric in the same place either way", () => {
-    const settled = (built: SweaterStitches) =>
-      fabricPositions(built.stitches, settle(built.knitting, pose(built.knitting)).positions);
+  it("is right to be: the settling puts the fabric in the same place either way", () => {
+    const settled = (built: SweaterStitches) => {
+      const { positions } = settle(built.knitting, { stitchesPer10cm: 5 }, testBody(), { mostSeconds: 0.25 });
+      return built.stitches.filter(isFabric).map(({ id }) => [...positions.subarray(id * 3, id * 3 + 3)]);
+    };
     expect(settled(stepped)).toEqual(settled(plain));
-  });
+  }, 30_000);
 
   it("changes with the fabric", () => {
     expect(key(buildSweater(testBandedSweater, "one"))).not.toBe(key(plain));

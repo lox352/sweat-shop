@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { allPositions, settledLength } from "../../library/settled/format";
+import type { Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
-import { isFabric } from "../../pattern/Stitch";
-import { pose } from "../../physics/pose";
 import type { Palette } from "../../reading/palette";
-import { extremesOf } from "./framing";
+import type { Shape } from "../useShape";
+import { place } from "./placed";
 import SweaterStage from "./SweaterStage";
 import { upTo } from "../../reading/places";
 import "./SweaterComparison.css";
@@ -18,25 +17,9 @@ export interface Candidate {
   knitting: SweaterStitches;
   /** Its yarns: each may be in a colourway placed on it. */
   palette: Palette;
-  /** Where its fabric came to rest, where whoever shows it has settled it: see ui/useShape. */
-  settled?: Float32Array;
-  /** How wide one of its stitches is, in centimetres, where they are not all of one tension: each is then drawn its true size. */
-  stitchCm?: number;
+  /** Its tension: each is drawn its true size beside the others. */
+  tension: Pick<Tension, "stitchesPer10cm">;
 }
-
-/** Each knitting placed, once - laid out, or where it came to rest: a colourway arriving is no reason to place any of them again. */
-const placed = new WeakMap<object, { nth: number; positions: Float32Array; extremes: [number, number, number][] }>();
-let nth = 0;
-const place = (knitting: SweaterStitches, settled?: Float32Array) => {
-  const of = settled ?? knitting;
-  let out = placed.get(of);
-  if (!out) {
-    const positions = settled ? allPositions(knitting.stitches, settled) : pose(knitting.knitting).positions;
-    out = { nth: nth++, positions, extremes: extremesOf(positions, knitting.stitches.filter(isFabric).map((stitch) => stitch.id)) };
-    placed.set(of, out);
-  }
-  return out;
-};
 
 /** How tall each is drawn, where there is room for them all and where there is not. */
 const heights = { wide: 300, tight: 210 };
@@ -44,14 +27,11 @@ const heights = { wide: 300, tight: 210 };
 const narrow = "(max-width: 640px)";
 
 /**
- * Several knittings side by side, to compare: each whole and in its wool,
- * drawn where it came to rest where every one of them has been settled, and
- * otherwise all laid out, as a sweater is before it is; all to one scale,
- * from one place, so that what differs between them is what differs in the
- * sweaters. One scale is one camera, each framed for all of them; and where
- * their stitches are not one size - a design at its own tension beside the
- * same design recalculated for a knitter's - each is drawn by the width of
- * its stitches, so that a centimetre is a centimetre in all of them.
+ * Several knittings of one size side by side, to compare: each whole, in its
+ * wool, and on the same person; all to one scale, from one place, so that
+ * what differs between them is what differs in the sweaters. One scale is one
+ * camera, each framed for all of them: they are all in centimetres (see
+ * placed), whatever tension each is at.
  *
  * They are turned, moved and zoomed as one thing. A finger is taken up by
  * one surface over all of them, which every sweater's camera listens to:
@@ -61,7 +41,7 @@ const narrow = "(max-width: 640px)";
  * Where there is room for only two, the first - the one the others are
  * compared with - and the one chosen.
  */
-export default function SweaterComparison({ candidates, chosen, fill }: { candidates: Candidate[]; chosen: string; /** As tall as what it is put in: a stage. */ fill?: boolean }) {
+export default function SweaterComparison({ candidates, shape, chosen, fill }: { candidates: Candidate[]; /** How the size they are all of is worn: see ui/useShape. */ shape: Shape; chosen: string; /** As tall as what it is put in: a stage. */ fill?: boolean }) {
   const [tight, setTight] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(narrow).matches);
   useEffect(() => {
     const query = window.matchMedia?.(narrow);
@@ -69,20 +49,12 @@ export default function SweaterComparison({ candidates, chosen, fill }: { candid
     query?.addEventListener("change", changed);
     return () => query?.removeEventListener("change", changed);
   }, []);
-  // Settled, only if all are: one hanging beside one laid flat would be no comparison.
-  const rested = candidates.every((one) => one.settled?.length === settledLength(one.knitting.stitches));
-  const posed = candidates.map(({ knitting, settled }) => place(knitting, rested ? settled : undefined));
-  // Each by the width of its stitches, against the first's.
-  const scales = candidates.map((one) => (one.stitchCm ?? 1) / (candidates[0]?.stitchCm ?? 1));
-  // One frame for all of them, the same so long as they are the same sweaters at the same sizes.
-  const frameKey = posed.map((one, at) => `${one.nth}@${scales[at]}`).join(" ");
-  const frame = useMemo(
-    () => posed.flatMap((one, at) => one.extremes.map(([x, y, z]): [number, number, number] => [x * scales[at], y * scales[at], z * scales[at]])),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [frameKey],
-  );
+  const extremes = candidates.map(({ knitting, tension }) => place(knitting, tension, shape.worn).extremes);
+  // One frame for all of them, the same so long as they are the same sweaters: a colourway arriving moves nothing.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const frame = useMemo(() => extremes.flat(), extremes);
   const [surface, setSurface] = useState<HTMLElement | null>(null);
-  const shown = candidates.map((one, at) => ({ ...one, ...posed[at], scale: scales[at] })).filter((one, at) => !tight || at === 0 || one.id === chosen);
+  const shown = candidates.filter((one, at) => !tight || at === 0 || one.id === chosen);
 
   return (
     <div className={fill ? "sweater-comparison fills" : "sweater-comparison"}>
@@ -92,9 +64,9 @@ export default function SweaterComparison({ candidates, chosen, fill }: { candid
             {surface && (
               <SweaterStage
                 knitting={one.knitting}
-                posed={one.positions}
+                tension={one.tension}
+                shape={shape}
                 frame={frame}
-                scale={one.scale}
                 surface={surface}
                 palette={one.palette}
                 soFar={everything}

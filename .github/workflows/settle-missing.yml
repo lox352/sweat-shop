@@ -1,7 +1,7 @@
 name: Settle missing or changed sweaters
 
-# A size is settled again when its fabric or the physics changes - not its
-# colours - and the answer committed. See scripts/shapes.mjs.
+# A size is settled again when its fabric, the body it is worn on or the
+# physics changes - not its colours - and the answer committed. See scripts/shapes.mjs.
 # Settling needs nothing but Node: no build and no browser.
 
 on:
@@ -11,11 +11,14 @@ on:
     paths:
       - "src/compiler/**"
       - "src/pattern/**"
+      - "src/body/**"
       - "src/physics/**"
+      - "src/worn/**"
       - "src/library/**"
+      - "public/bodies/**"
       - "src/constants.ts"
-      - "scripts/settle*.mjs"
-      - "scripts/shapes.mjs"
+      - "scripts/settle.mjs"
+      - "scripts/*shapes.mjs"
       - ".github/workflows/settle-missing.yml"
   workflow_dispatch:
 
@@ -30,7 +33,8 @@ concurrency:
 jobs:
   settle:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Every size at once, on a runner's four processors, is an hour or two.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +45,7 @@ jobs:
       - name: Check every size against the physics and the knitting
         id: plan
         run: |
-          if node scripts/settlement-plan.mjs --check; then
+          if node scripts/plan-shapes.mjs --check; then
             echo "needed=false" >> "$GITHUB_OUTPUT"
           else
             echo "needed=true" >> "$GITHUB_OUTPUT"
@@ -50,15 +54,15 @@ jobs:
         if: steps.plan.outputs.needed == 'true'
       - name: Verify every size
         run: |
-          node scripts/settlement-plan.mjs --check
-          npx vitest run src/library/settled/settled.test.ts
-      - name: Commit settled positions
+          node scripts/plan-shapes.mjs --check
+          npx vitest run src/library/shapes
+      - name: Commit the shapes
         id: commit
         if: steps.plan.outputs.needed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A public/shapes src/library/settled/shapes.json
+          git add -A public/shapes src/library/shapes/shapes.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0

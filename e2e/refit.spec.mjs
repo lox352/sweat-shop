@@ -12,21 +12,6 @@ const design = "wool-week-strips-once-oldest";
 const editions = JSON.parse(readFileSync("src/library/editions/manifest.json", "utf8"));
 const edition = editions[design].l.current;
 const file = JSON.parse(readFileSync(`public/editions/${design}--l--${edition}.json`, "utf8"));
-/** The last stitch of a round of the published edition, the rounds counted from 1: a round is written as runs of stitches, each its first and how many. */
-/**
- * The settling, answered at once: that the sweater did not come to rest, so
- * it is shown laid out. Settling is what the site does slowest - minutes a
- * sweater - and a recalculated pattern is not shown until every sweater it
- * is shown with has been settled; so the tests that are of something else
- * stand this in for the worker that settles (src/physics/settle.worker).
- * The one below that is of the settling does not.
- */
-const withoutSettling = (page) =>
-  page.route(/settle\.worker[^/]*\.js/, (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: 'self.onmessage = () => { self.postMessage({ shape: "not-settled" }); self.postMessage({ positions: new Float32Array(0), rested: false }); };',
-    }));
 
 /*
  * A tension chosen on a design's page: Change, by the tension under the
@@ -43,6 +28,7 @@ const recalculateFor = async (page, stitches, rounds) => {
   await expect(card).toHaveCount(0);
 };
 
+/** The last stitch of a round of the published edition, the rounds counted from 1: a round is written as runs of stitches, each its first and how many. */
 const endOf = (round) => {
   const runs = file.rounds[round - 1];
   return runs[runs.length - 2] + runs[runs.length - 1] - 1;
@@ -60,8 +46,6 @@ test("a knitter at the end of a band has the rest worked out for their tension, 
       tension: { stitchesPer10cm: 23.3, roundsPer10cm: 25 }, startedAt: now, updatedAt: now,
     }));
   }, { id, design, edition, progress: endOf(64) });
-  // Each way is settled into its shape before it is shown, which for three samplers is many minutes: here they are shown laid out. Hamefarin, below, is settled.
-  await withoutSettling(page);
   await page.goto("#/project/1760000000000?tab=fit");
   const section = page.getByRole("region", { name: "Your tension" });
   await expect(section.getByRole("heading", { name: "Recalculate the rest" })).toBeVisible({ timeout: 20_000 });
@@ -69,7 +53,7 @@ test("a knitter at the end of a band has the rest worked out for their tension, 
   expect(scripts.filter((url) => url.includes("fit.worker"))).toEqual([]);
 
   // It says how long it may take before it is asked for: while it is at it is too short a while, here, to be sure of seeing.
-  await expect(section).toContainText("which can take several minutes");
+  await expect(section).toContainText("can take up to a minute");
   await section.getByRole("button", { name: "Recalculate the rest", exact: true }).click();
   const shown = section.locator(".refit-shown");
   await expect(shown).toBeVisible({ timeout: 90_000 });
@@ -154,7 +138,6 @@ test("a knitter part way down a band has the rest worked out from where they are
     const now = new Date().toISOString();
     localStorage.setItem(id, JSON.stringify({ version: 1, id, sweaterId: design, sizeId: "l", colourwayId: "naturals-dark", edition, progress, tension, startedAt: now, updatedAt: now }));
   }, { id, design, edition, progress: endOf(64), tension });
-  await withoutSettling(page);
   await page.goto("#/project/1760000000000?tab=fit");
   const section = page.getByRole("region", { name: "Your tension" });
   const shown = section.locator(".refit-shown");
@@ -210,8 +193,10 @@ test("a knitter part way down a band has the rest worked out from where they are
 });
 
 test("Hamefarin is worked out again from the end of a band: the bands still to come, on the stitches there are", async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(180_000);
   const current = editions.hamefarin.m.current;
+  const worn = [];
+  page.on("request", (request) => { if (/\/(shapes|bodies)\//.test(request.url())) worn.push(new URL(request.url()).pathname); });
   const published = JSON.parse(readFileSync(`public/editions/hamefarin--m--${current}.json`, "utf8"));
   // The last round of the Border, the second band of the yoke.
   const runs = published.rounds[39];
@@ -228,11 +213,8 @@ test("Hamefarin is worked out again from the end of a band: the bands still to c
   const section = page.getByRole("region", { name: "Your tension" });
   await section.getByRole("button", { name: "Recalculate the rest", exact: true }).click();
   const shown = section.locator(".refit-shown");
-  // Worked out, nothing is shown yet: the pattern as it was and the rest worked out are each settled into their shape first, and the bar goes on to follow that.
-  await expect(section.getByText("Now settling both sweaters into their shape")).toBeVisible({ timeout: 90_000 });
-  await expect(section.getByRole("progressbar")).toBeVisible();
-  await expect(shown).toHaveCount(0);
-  await expect(shown).toBeVisible({ timeout: 420_000 });
+  // Worked out, it is shown at once: how the size is worn was settled once, for every knitting of it.
+  await expect(shown).toBeVisible({ timeout: 90_000 });
   await expect(page.locator(".stage .sweater-comparison figcaption")).toHaveText(["If you keep knitting", "Recalculated"]);
   await expect(shown).toContainText("From the end of Yoke, round 40.");
   await expect(shown).toContainText("The yoke has Peerie seeds, OXO, Lozenges still to come, and grows from 300 stitches to 372.");
@@ -243,26 +225,16 @@ test("Hamefarin is worked out again from the end of a band: the bands still to c
   const project = await page.evaluate((id) => JSON.parse(localStorage.getItem(id)), id);
   expect(project).toMatchObject({ progress, fit: { round: 40, from: current }, upTo: current });
 
-  // Its own knitting has no published shape, but it was settled before it was shown: taken, it is drawn in that shape at once, with nothing more to settle, and the shape is kept.
-  const settling = page.locator(".sweater-settling");
-  await expect
-    .poll(() => page.evaluate(async () => (await (await caches.open("sweat-shop-shapes")).keys()).map((request) => request.url)), { timeout: 20_000 })
-    .toEqual([expect.stringContaining(`own-shapes/hamefarin--m--${project.edition}.json`)]);
-  await expect(settling).toHaveCount(0);
-  // Opened again, it is there already: nothing is settled twice.
-  let workers = 0;
-  page.on("worker", (worker) => { if (worker.url().includes("settle.worker")) workers++; });
-  await page.reload();
-  await expect(page.getByRole("region", { name: "Your tension" })).toContainText("The rest of your pattern is recalculated for this tension", { timeout: 20_000 });
-  await page.waitForTimeout(1500);
-  await expect(settling).toHaveCount(0);
-  expect(workers).toBe(0);
+  // Its own knitting is worn as its size is: the one shape, and the one person, for both sweaters compared and for the one taken.
+  await expect(page.locator(".sweater-model canvas")).toBeVisible();
+  expect(new Set(worn).size).toBe(2);
+  expect(worn.filter((path) => /\/shapes\/[0-9a-f]{12}\.bin$/.test(path))).toHaveLength(1);
+  expect(worn.filter((path) => path.endsWith("/bodies/96.bin"))).toHaveLength(1);
 });
 
 test("a tension chosen with the size: the pattern is recalculated for it from the cast-on, the page becomes that pattern's, and it is begun", async ({ page }) => {
   test.setTimeout(180_000);
-  // The jumper is drawn laid out: the settling of it is the test above's. The tension is chosen with the size; an address from when it had a tab, or a page, of its own comes there.
-  await withoutSettling(page);
+  // The tension is chosen with the size; an address from when it had a tab, or a page, of its own comes there.
   await page.goto("#/sweater/hamefarin?size=m&tab=tension");
   await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tablist", { name: "Size: its pages" }).getByRole("tab", { name: "Size", exact: true })).toHaveAttribute("aria-selected", "true");
@@ -345,7 +317,6 @@ test("a tension chosen with the size: the pattern is recalculated for it from th
 
 test("Each Year Once for a tension chosen with the size: every year, from the cast-on, and nothing to choose between", async ({ page }) => {
   test.setTimeout(240_000);
-  await withoutSettling(page);
   await page.goto(`#/sweater/${design}?size=l&tab=size`);
   const section = page.getByRole("region", { name: "Tension", exact: true });
   await expect(section).toContainText("32 stitches and 38 rounds to 10cm", { timeout: 20_000 });
@@ -389,7 +360,6 @@ for (const { design, size, written, swatch, says, casts } of [
 ]) {
   test(`${design} for a tension chosen with the size: worked out from the cast-on, and only then`, async ({ page }) => {
     test.setTimeout(240_000);
-    await withoutSettling(page);
     await page.goto(`#/sweater/${design}?size=${size}&tab=size`);
     const section = page.getByRole("region", { name: "Tension", exact: true });
     await expect(section).toContainText(`${written[0]} stitches and ${written[1]} rounds to 10cm`, { timeout: 30_000 });
@@ -432,7 +402,6 @@ for (const { design, size, written, swatch, says, casts } of [
 test("Thirteen Strips for a tension chosen with the size: every year a strip of the tension's height, from the cast-on", async ({ page }) => {
   test.setTimeout(240_000);
   const lined = "wool-week-strips-lined-oldest";
-  await withoutSettling(page);
   await page.goto(`#/sweater/${lined}?size=m&tab=size`);
   const section = page.getByRole("region", { name: "Tension", exact: true });
   await expect(section).toContainText("32 stitches and 38 rounds to 10cm", { timeout: 30_000 });
@@ -471,7 +440,6 @@ test("Thirteen Strips part way down a year: the year finished as it was begun, a
     const now = new Date().toISOString();
     localStorage.setItem(id, JSON.stringify({ version: 1, id, sweaterId: design, sizeId: "l", colourwayId: "naturals-dark", edition, progress, tension, startedAt: now, updatedAt: now }));
   }, { id, design: lined, edition: current, progress: runs[runs.length - 2] + runs[runs.length - 1] - 1, tension });
-  await withoutSettling(page);
   await page.goto("#/project/1760000000000?tab=fit");
   const section = page.getByRole("region", { name: "Your tension" });
   const shown = section.locator(".refit-shown");

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { litBy } from "./light";
 
 /**
  * One stitch, drawn: a single flat quad with the stitch painted on it.
@@ -66,10 +67,13 @@ export const createStitchGeometry = (): THREE.BufferGeometry => {
 const vertexHead = /* glsl */ `
 attribute float purl;
 varying float vPurl;
+varying vec3 vFacing;
 `;
 
 const fragmentHead = /* glsl */ `
 varying float vPurl;
+varying vec3 vFacing;
+${litBy("wool")}
 `;
 
 const fragmentBody = /* glsl */ `
@@ -91,14 +95,16 @@ const fragmentBody = /* glsl */ `
   // A purl is a knit from behind, and drawn as one: the same V, in shadow,
   // as a rib's purls sink between its knits.
   if (!gl_FrontFacing || vPurl > 0.5) shade *= ${insideShade.toFixed(2)};
-  diffuseColor.rgb *= shade;
+  // And the whole stitch by the light, which is what shows how the sweater hangs.
+  diffuseColor.rgb *= shade * litBy(gl_FrontFacing ? vFacing : -vFacing);
 }
 `;
 
 /**
  * The material: three's plain unlit one, its colour from each instance, with
- * the stitch painted on in its fragment shader. Unlit because the colours are
- * the wool's, measured, and a light would only move them away from it.
+ * the stitch and the light on it painted on in its fragment shader. Not one of
+ * three's lit ones: the colours are the wool's, measured, and this light only
+ * ever takes from them (see light).
  */
 export const createStitchMaterial = (): THREE.MeshBasicMaterial => {
   const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
@@ -107,7 +113,7 @@ export const createStitchMaterial = (): THREE.MeshBasicMaterial => {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = vertexHead + shader.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\n  vPurl = purl;",
+      "#include <begin_vertex>\n  vPurl = purl;\n  vFacing = normalMatrix * mat3(instanceMatrix) * normal;",
     );
     shader.fragmentShader = fragmentHead + shader.fragmentShader.replace(
       "#include <color_fragment>",

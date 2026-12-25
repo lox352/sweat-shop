@@ -52,13 +52,6 @@ const openCleared = async (page, url) => {
   await page.reload();
 };
 
-const withoutSettling = (page) =>
-  page.route(/settle\.worker[^/]*\.js/, (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: 'self.onmessage = () => { self.postMessage({ shape: "not-settled" }); self.postMessage({ positions: new Float32Array(0), rested: false }); };',
-    }));
-
 test("a jumper's address carries the jumper: opened where it is not kept, it is carried on where it was or begun as one like it", async ({ page, context }) => {
   await page.goto("");
   await kept(page);
@@ -145,7 +138,6 @@ test("a jumper whose pattern was recalculated is made again from its address, st
   test.setTimeout(300_000);
   await page.goto("");
   await kept(page, { tension: loose });
-  await withoutSettling(page);
   await page.goto("#/project/1760000000000?tab=fit");
   const section = page.getByRole("region", { name: "Your tension" });
   await section.getByRole("button", { name: "Recalculate the rest", exact: true }).click();
@@ -197,7 +189,6 @@ test("a jumper whose pattern was recalculated is made again from its address, st
 
 test("a jumper recalculated from the cast-on at one tension, part knitted, and recalculated again at another is made again from its address", async ({ page }) => {
   test.setTimeout(300_000);
-  await withoutSettling(page);
   const first = { stitchesPer10cm: 24, roundsPer10cm: 28 };
   const second = { stitchesPer10cm: 22, roundsPer10cm: 26 };
   // Begun on a pattern recalculated for the knitter's tension, before a stitch is cast on.
@@ -287,7 +278,6 @@ const updated = (page) => page.getByRole("complementary", { name: "This pattern 
 test("a jumper on an older edition, joined to its update part way and then recalculated, is made again from its address at each of the three", async ({ page }) => {
   test.setTimeout(300_000);
   await servingOlder(page);
-  await withoutSettling(page);
   // Part way round round 50 of the yoke, on the edition before the size's now.
   const progress = hamefarinFile().rounds[49][0] + 100;
   await page.goto("");

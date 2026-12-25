@@ -3,27 +3,27 @@
  *
  *     npm run build && npm run budgets
  *
- * Gzipped, as it goes over the wire. Four things are fetched at different
+ * Gzipped, as it goes over the wire - all but the shapes and the bodies,
+ * which are served as they are: GitHub Pages compresses no file it does not
+ * know the kind of. A few things are fetched at different
  * times, and each has its own budget:
  *
  * - the page: everything a visit fetches before anything else, which is
  *   what stands between a knitter and their chart;
  * - the 3D stage: three.js and the drawing of the sweater, fetched only when
  *   the sweater is on screen;
- * - a settled shape: one size's settled sweater, fetched with it (see
- *   scripts/shapes.mjs);
+ * - a shape: how one size is worn, fetched with it (see scripts/shapes.mjs);
+ * - a body: whoever wears it, fetched with that (see library/bodies);
  * - a frozen edition: one size's knitting, fetched when that size is shown
  *   (see library/editions);
  * - the fitting: the designs' planners and the engine, in a worker, fetched
  *   only when a knitter asks for the rest of their sweater to be worked out
- *   again for their tension (see library/fit);
- * - the settling: the physics, in a worker, fetched only to settle such a
- *   sweater into its shape (see physics/settling).
+ *   again for their tension (see library/fit).
  *
  * Each budget leaves some room over what the site costs now, so that it
  * fails on a real jump rather than on every change.
  */
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -88,23 +88,23 @@ const kb = 1024;
  * one's whiskers alike either side, and their claws - bring it to 117KB:
  * 130KB.
  */
-const budgets = { page: 260 * kb, stage: 260 * kb, settled: 300 * kb, edition: 40 * kb, fitting: 130 * kb, settling: 20 * kb };
+const budgets = { page: 260 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 130 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)],
   );
 const gzipped = (path) => gzipSync(readFileSync(path), { level: 9 }).length;
+const served = (path) => statSync(path).size;
 const kind = (path) =>
-  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : /\/settle\.worker-[^/]+\.js$/.test(path) ? "settling" : "page";
+  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : "page";
 
 const assets = files("dist/assets").filter((path) => /\.(js|css)$/.test(path));
 const page = assets.filter((path) => kind(path) === "page").reduce((total, path) => total + gzipped(path), 0);
 // Frozen editions are served as they are, beside the assets: the largest stands for them all.
-// Beside them, the settled sweater of an edition a size has moved on from, held to a settled size's budget.
-const largestOf = (dir, budget) =>
-  (existsSync(dir) ? files(dir) : []).map((path) => [path.replace("dist/", ""), gzipped(path), budget]).sort((a, b) => b[1] - a[1]).slice(0, 1);
-const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.settled)];
+const largestOf = (dir, budget, weigh = gzipped) =>
+  (existsSync(dir) ? files(dir) : []).map((path) => [path.replace("dist/", ""), weigh(path), budget]).sort((a, b) => b[1] - a[1]).slice(0, 1);
+const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served)];
 const rows = [
   ["the page", page, budgets.page],
   ...largest,

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { bodyUrl, wearerOf } from "../../library/bodies";
+import { sweaterById } from "../../library/catalogue";
 import { editionKnitting, editionOf, editionUrl } from "../../library/editions";
+import { shapeOf, shapeUrl } from "../../library/shapes";
 import { listProjects } from "../../projects/projects";
 
 export default function OfflineStatus() {
@@ -29,12 +32,16 @@ export default function OfflineStatus() {
       navigator.serviceWorker.ready.then(async (ready) => {
         // A project's pattern fetched before the worker was up is kept now: see scripts/service-worker.js.
         const keep = listProjects().flatMap((project) => {
+          // How its size is worn, and by whom: see ui/useShape.
+          const size = sweaterById(project.sweaterId)?.sizes.find((one) => one.id === project.sizeId);
+          const shape = shapeOf(project.sweaterId, project.sizeId);
+          const worn = size && shape ? [shapeUrl(shape), bodyUrl(wearerOf(size))] : [];
           const edition = editionOf(project);
           // Knitting that is the project's own is on the device already, and at no address: see library/editions/own.
-          if (!edition || project.fit) return [];
+          if (!edition || project.fit) return worn;
           // Knitted from the bottom up, it is drawn as the edition it was turned over from, where that is known yet: see SweaterModel.
           const twin = project.bottomUp ? editionKnitting(project.sweaterId, project.sizeId, edition)?.twins?.from : undefined;
-          return [edition, ...(twin ? [twin] : [])].map((one) => editionUrl(project.sweaterId, project.sizeId, one));
+          return [...worn, ...[edition, ...(twin ? [twin] : [])].map((one) => editionUrl(project.sweaterId, project.sizeId, one))];
         });
         await new Promise<void>((kept) => {
           const { port1, port2 } = new MessageChannel();

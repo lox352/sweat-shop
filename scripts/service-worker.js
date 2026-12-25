@@ -7,12 +7,16 @@ const urls = assets.map(urlFor);
 /** Where each release's cache notes when it was installed, to tell the release before from older ones. */
 const stamp = urlFor("__installed__");
 /**
- * A frozen edition of a size's knitting, and a settled shape: each a file
- * named by what it holds, which never changes, fetched only when its size is
- * shown. So neither is prepared in advance, and both are kept from the first
- * time they are fetched, through every release after.
+ * A frozen edition of a size's knitting, the shape the size is worn in, and
+ * whoever wears it: each at an address that says what it holds, which never
+ * changes, fetched only when its size is shown. So none is prepared in
+ * advance, and all are kept from the first time they are fetched, through
+ * every release after. But not a shape as they were before they were
+ * surfaces, a file of every stitch's place, which nothing reads now.
  */
-const keeps = url => url.startsWith(urlFor("editions/")) || url.startsWith(urlFor("shapes/")) || url.startsWith(urlFor("colourways/"));
+const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
+/** Where shapes settled on the device were kept, when they were. */
+const retired = "sweat-shop-shapes";
 
 /** Whether a release's page names only scripts and stylesheets that came with the release. */
 const whole = async cache => {
@@ -76,15 +80,16 @@ self.addEventListener("activate", event => {
       }
     }
     for (const { key } of installed.slice(1)) await caches.delete(key);
+    await caches.delete(retired);
     await self.clients.claim();
   })());
 });
 
 /*
- * The editions the knitter's own projects knit, named by the page once this
- * worker is up: one fetched before it was - on a first visit - was never
- * kept, and a pattern can be had no other way offline. The page is answered
- * when they are kept, or could not be.
+ * What the knitter's own projects need - the editions they knit, and how each
+ * is worn - named by the page once this worker is up: one fetched before it
+ * was - on a first visit - was never kept, and a pattern can be had no other
+ * way offline. The page is answered when they are kept, or could not be.
  */
 self.addEventListener("message", event => {
   const keep = event.data?.keep;
@@ -115,7 +120,7 @@ self.addEventListener("fetch", event => {
     (url.pathname === scope.pathname || url.pathname === `${scope.pathname}index.html`);
   const key = home ? urlFor("index.html") : url.href;
   /*
-   * A size's settled sweater is not prepared in advance - there are many, and
+   * How a size is worn is not prepared in advance - there are many, and
    * a knitter needs one - so it is kept the first time it is shown, and is
    * there offline from then on. So is a frozen edition of a size's knitting,
    * which only a project still knitting it fetches.

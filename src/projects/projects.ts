@@ -2,8 +2,7 @@ import { Overrides } from "../reading/palette";
 import type { Saved } from "../reading/places";
 import type { Measurements, Placement, Tension } from "../pattern/design";
 import { deleteLog } from "./timing/log";
-import { currentEdition, editionKey, editionOf } from "../library/editions";
-import { dropShapesBut } from "../library/settled/own";
+import { currentEdition, editionOf } from "../library/editions";
 import type { EditionFile } from "../library/editions/format";
 import { dropEditionsBut, keepEdition, twinOf } from "../library/editions/own";
 
@@ -560,7 +559,7 @@ export const keepKnitting = (file: EditionFile): boolean => {
   return false;
 };
 
-/** Drop any knitting kept on the device that no project knits now, and any shape settled for it. */
+/** Drop any knitting kept on the device that no project knits now. */
 export const dropUnknitted = () => {
   const projects = listProjects();
   // What a project knits, and for one knitted from the bottom up the same sweater from the top down, which it is drawn as (see SweaterModel).
@@ -570,8 +569,6 @@ export const dropUnknitted = () => {
   });
   // And what its fit left that it may still go back to.
   dropEditionsBut([...knitted, ...projects.flatMap((project) => (project.fit?.before ? [{ sweaterId: project.sweaterId, sizeId: project.sizeId, edition: project.fit.before.edition }] : []))]);
-  // A shape is settled for the knitting it is drawn in.
-  void dropShapesBut(knitted.flatMap((project) => (project.edition ? [editionKey(project.sweaterId, project.sizeId, project.edition)] : [])));
 };
 
 export const renameProject = (id: string, name: string) => {

@@ -10,9 +10,11 @@ import { squareStitch } from "./stitch-frame";
 interface StitchInstancesProps {
   stitches: Stitch[];
   rounds: number[][];
-  /** Where every stitch is: three numbers a stitch, by id. */
+  /** Where every stitch is, in centimetres: three numbers a stitch, by id. */
   positions: Float32Array;
-  /** How tall a round is, for a stitch with nothing to measure its height by. */
+  /** How many centimetres one of the units the knitting is in comes to: see constants' cmPerUnit. */
+  cm: number;
+  /** How tall a round is, in the knitting's units, for a stitch with nothing to measure its height by. */
   roundHeight: number;
   /** Target colours, three floats per drawn stitch, in the order drawn. */
   colours: Float32Array | null;
@@ -72,6 +74,7 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   stitches,
   rounds,
   positions,
+  cm,
   roundHeight,
   colours,
   worked,
@@ -201,8 +204,8 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
       for (let index = placedUpTo.current; index < end; index++) {
         const stitch = drawn[index];
         read(stitch.id, position);
-        const width = stitch.width ?? adjacentStitchDistance;
-        const height = stitch.rise ?? roundHeight;
+        const width = (stitch.width ?? adjacentStitchDistance) * cm;
+        const height = (stitch.rise ?? roundHeight) * cm;
         const hasAcross = between(index * 4, across);
         const hasUp = between(index * 4 + 2, up);
         // Turned over, it reaches down to the stitch below it instead: as tall as the gap to that one.

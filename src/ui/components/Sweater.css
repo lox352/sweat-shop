@@ -96,19 +96,6 @@
   font-size: var(--text-s);
 }
 
-.sweater-settling {
-  margin: 0.5rem 0 0;
-  font-size: var(--text-s);
-  color: var(--ink-faint);
-  display: grid;
-  gap: 0.35rem;
-}
-
-.sweater-settling progress {
-  width: 100%;
-  max-width: 24rem;
-}
-
 /* The tension a size is to be knitted at, under the sizes: what it is and whose, and the way to its card. See TensionSheet. */
 /* How it is made, of a family's designs; which way up it is knitted; and the tension it is knitted at: each under a rule, below the sizes. */
 .size-style,

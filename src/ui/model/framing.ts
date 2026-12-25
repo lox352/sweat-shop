@@ -1,6 +1,8 @@
+import { type Body, bodyParts } from "../../body/body";
+
 /**
- * The points that bound a sweater's silhouette, from wherever it is posed or
- * settled: for each of the twenty-six directions out from a cube's middle -
+ * The points that bound a sweater's silhouette, from wherever it is laid out or
+ * worn: for each of the twenty-six directions out from a cube's middle -
  * its faces, edges and corners - the stitch furthest that way.
  *
  * Not a bounding box's corners. A sweater with its arms out is mostly air
@@ -34,4 +36,13 @@ export const extremesOf = (positions: Float32Array, ids: Iterable<number>): [num
   }
   // A sweater with no stitches at all has no extremes, rather than twenty-six at the origin.
   return best[0] === -Infinity ? [] : found;
+};
+
+/** About where somebody's chin is, a point a sweater seen on them is framed by too: a head cut off there is a picture of a sweater, and one cut off at the collar a mistake. */
+export const chinOf = ({ vertices, parts }: Body): [number, number, number] => {
+  let top = 0;
+  parts.forEach((part, v) => {
+    if (part === bodyParts.head) top = Math.max(top, vertices[v * 3 + 1]);
+  });
+  return [0, top * 0.35, 0];
 };

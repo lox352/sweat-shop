@@ -798,7 +798,7 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
   holds.sort((p, q) => p.heldAt - q.heldAt);
   for (const id of floatCatches(out, rounds, roundKinds)) out[id].catch = true;
 
-  // Each stitch of the fabric's twin, by their places in the two settled files: see Twins.
+  // Each stitch of the fabric's twin, by their places in the two fabrics: see Twins.
   const fabricOut = new Int32Array(out.length).fill(-1);
   let at = 0;
   for (const stitch of out) if (stitch.id > 0 && isFabric(stitch)) fabricOut[stitch.id] = at++;

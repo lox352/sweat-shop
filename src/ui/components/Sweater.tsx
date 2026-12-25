@@ -2,11 +2,9 @@ import React, { startTransition, useCallback, useLayoutEffect, useMemo, useRef, 
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { choicesOf, familyOf, madeWith, sweaterById } from "../../library/catalogue";
 import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
-import type { SweaterStitches } from "../../pattern/knitted";
 import { defaultSize, yokeRounds } from "../../reading/counted";
 import { useKnitted, useKnitting } from "../useSweater";
-import { fitShare, useFit } from "../useFit";
-import { useShapes } from "../useShape";
+import { useFit } from "../useFit";
 import { useColourway } from "../useColourway";
 import { currentEdition, knitsUp } from "../../library/editions";
 import { decodeEdition } from "../../library/editions/format";
@@ -47,8 +45,8 @@ import "./Sweater.css";
  * And so is a size at another tension. The pattern's own is said under the
  * sizes; a knitter whose swatch measures otherwise changes it, in a card up
  * from the foot (see TensionSheet), and has the pattern recalculated for
- * theirs where the design can (see Design.fitting). It is worked out and then settled into its shape, under
- * one bar, and only then is the page that pattern's: the jumper on the
+ * theirs where the design can (see Design.fitting). It is worked out under a
+ * bar, and then the page is that pattern's: the jumper on the
  * stage, the size laid flat and its measurements, the colours and the wool
  * they take, and what Start knitting starts.
  *
@@ -71,10 +69,6 @@ const constructions = [
   { id: "down", up: false, label: "Top down", about: "From the neck, the yoke first" },
   { id: "up", up: true, label: "Bottom up", about: "From the cuffs and hem, the yoke last" },
 ] as const;
-
-/** No knitting to settle: the one list, so that asking for none is asked once. */
-const none: SweaterStitches[] = [];
-const noEditions: string[] = [];
 
 const Sweater: React.FC = () => {
   const { sweaterId } = useParams();
@@ -147,30 +141,24 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const answer = asked === asking ? fit : ({ at: "rest" } as const);
   // From the cast-on a design lays a sweater out one way: its ways are of the rest of one part knitted (see Refit).
   const found = answer.at === "working" || answer.at === "shown" ? answer.found[0] : undefined;
-  /*
-   * What was worked out is settled into its shape before any of it is shown,
-   * as soon as it is found: the page becomes the recalculated pattern's once,
-   * with its jumper hanging as it will, and not laid out flat first. The one
-   * bar follows both, the working out and then the settling.
-   */
-  const settling = useMemo(() => {
-    if (!found) return { knittings: none, editions: noEditions };
-    // Knitted from the bottom up, it is the sweater it was turned over from that is settled, and drawn: see SweaterModel.
-    const drawn = found.twin ?? found.file;
-    return { knittings: [decodeEdition(drawn)], editions: [drawn.edition], ...(found.twin ? { knitting: decodeEdition(found.file) } : {}) };
-  }, [found]);
-  const { fraction: settledSoFar, shapes } = useShapes(settling.knittings, settling.editions);
-  const fitted = answer.at === "shown" && shapes ? found : undefined;
-  const working = answer.at === "working" || (answer.at === "shown" && !!found && !shapes);
-  const soFar = found ? fitShare + (1 - fitShare) * settledSoFar : answer.at === "working" ? answer.fraction * fitShare : 0;
+  /* What was worked out, once it is all done: the page becomes the recalculated pattern's at once. */
+  const fitted = answer.at === "shown" ? found : undefined;
+  const working = answer.at === "working";
+  const soFar = answer.at === "working" ? answer.fraction : 0;
+  const remade = useMemo(() => {
+    if (!fitted) return undefined;
+    // Knitted from the bottom up, it is drawn as the sweater it was turned over from: see SweaterModel.
+    const knitting = decodeEdition(fitted.file);
+    return { knitting, drawn: fitted.twin ? decodeEdition(fitted.twin) : knitting };
+  }, [fitted]);
 
   // The knitting the page is of: the pattern's, or the one recalculated, the way up it is to be knitted.
   const written = useKnitting(sweater, size.id, undefined, up);
-  const recalculated = fitted ? (settling.knitting ?? settling.knittings[0]) : undefined;
+  const recalculated = remade?.knitting;
   const built = useKnitted(sweater, recalculated ?? written);
   // And as it is pictured, whichever way up it is knitted: from the top down, as it is worn, its first piece the yoke.
   const asDesigned = useKnitting(sweater, size.id);
-  const pictured = fitted ? settling.knittings[0] : asDesigned;
+  const pictured = remade?.drawn ?? asDesigned;
   const { stitches, rounds, index } = built;
   /** The size as it will be knitted: recalculated, at the knitter's tension and what that comes to. */
   const sized: SizeAbout = useMemo(() => (fitted ? { ...size, ...fitted.tension, finished: fitted.finished } : size), [size, fitted]);
@@ -578,8 +566,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         // Of a family, the family's name over the design's own.
         eyebrow={family?.name ?? "a design"}
         stage={
-          recalculated && fitted ? (
-            <OwnModel knitting={pictured} settled={shapes?.[0]} palette={onStage} progress={pictured.stitches[pictured.stitches.length - 1]?.id ?? 0} turned={!!settling.knitting} fill />
+          remade && fitted ? (
+            <OwnModel sweaterId={sweater.id} size={size} knitting={remade.drawn} tension={fitted.tension} palette={onStage} turned={!!fitted.twin} fill />
           ) : (
             <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} soFar={allWorked} fill />
           )

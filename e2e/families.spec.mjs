@@ -36,14 +36,6 @@ const holding = async (page, fetched) => {
   return { asked, letGo: () => letGo() };
 };
 
-/** The settling, answered at once, that the sweater did not come to rest: as the refit tests have it (see refit.spec), a recalculated pattern is shown once its sweater is settled. */
-const withoutSettling = (page) =>
-  page.route(/settle\.worker[^/]*\.js/, (route) =>
-    route.fulfill({
-      contentType: "text/javascript",
-      body: 'self.onmessage = () => { self.postMessage({ shape: "not-settled" }); self.postMessage({ positions: new Float32Array(0), rested: false }); };',
-    }));
-
 test("Home offers each family as one card, named for the family, which opens as its first design", async ({ page }) => {
   await page.goto("");
   const cards = page.locator(".design-card");
@@ -154,7 +146,6 @@ test("a choice made while another's knitting is on its way is made on that one, 
 
 test("a pattern recalculated for the knitter's tension is recalculated for the design another choice goes to", async ({ page }) => {
   test.setTimeout(360_000);
-  await withoutSettling(page);
   await page.goto("#/sweater/feline-raglan?size=m&tab=size");
   const section = page.getByRole("region", { name: "Tension", exact: true });
   await expect(section).toContainText("32 stitches and 38 rounds to 10cm", { timeout: 30_000 });

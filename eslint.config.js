@@ -31,10 +31,12 @@ export default tseslint.config(
    * the site is built from imports it - only the scripts, and the tests.
    */
   ...[
-    [['src/pattern/**'], ['compiler', 'physics', 'library', 'reading', 'projects', 'ui']],
-    [['src/physics/**'], ['compiler', 'library', 'reading', 'projects', 'ui']],
+    [['src/pattern/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/body/**'], ['pattern', 'compiler', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/physics/**'], ['compiler', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/worn/**'], ['compiler', 'body', 'physics', 'library', 'reading', 'projects', 'ui']],
     [['src/library/**'], ['compiler', 'physics', 'reading', 'projects', 'ui']],
-    [['src/reading/**'], ['compiler', 'physics', 'library', 'projects', 'ui']],
+    [['src/reading/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'projects', 'ui']],
     [['src/projects/**'], ['compiler', 'ui']],
     [['src/ui/**', 'src/main.tsx'], ['compiler']],
   ].map(([files, layers]) => ({
