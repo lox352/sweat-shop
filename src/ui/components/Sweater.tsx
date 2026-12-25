@@ -70,7 +70,6 @@ const constructions = [
   { id: "up", up: true, label: "Bottom up", about: "From the cuffs and hem, the yoke last" },
 ] as const;
 
-
 const Sweater: React.FC = () => {
   const { sweaterId } = useParams();
   const sweater = sweaterId ? sweaterById(sweaterId) : undefined;

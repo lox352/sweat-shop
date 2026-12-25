@@ -12,7 +12,7 @@ const design = "wool-week-strips-once-oldest";
 const editions = JSON.parse(readFileSync("src/library/editions/manifest.json", "utf8"));
 const edition = editions[design].l.current;
 const file = JSON.parse(readFileSync(`public/editions/${design}--l--${edition}.json`, "utf8"));
-/** The last stitch of a round of the published edition, the rounds counted from 1: a round is written as runs of stitches, each its first and how many. */
+
 /*
  * A tension chosen on a design's page: Change, by the tension under the
  * sizes, brings its card up from the foot, where the knitter's own is put in
@@ -28,6 +28,7 @@ const recalculateFor = async (page, stitches, rounds) => {
   await expect(card).toHaveCount(0);
 };
 
+/** The last stitch of a round of the published edition, the rounds counted from 1: a round is written as runs of stitches, each its first and how many. */
 const endOf = (round) => {
   const runs = file.rounds[round - 1];
   return runs[runs.length - 2] + runs[runs.length - 1] - 1;

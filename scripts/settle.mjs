@@ -13,7 +13,7 @@
 import { fork } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { shapesPlan } from "./plan-shapes.mjs";
+import { goneFrom, shapesPlan } from "./plan-shapes.mjs";
 import { bodyPath, pruneShapes, readShapes, shapePath, shapesDir, sizeKey, writeShapes } from "./shapes.mjs";
 import { withSite } from "./site.mjs";
 
@@ -73,10 +73,15 @@ const main = async () => {
   const targets = plan.filter(
     (target) => (!onlySize || target.size === onlySize) && (!requested.length || requested.includes(target.id)) && (!args.includes("--changed") || target.needed),
   );
-  if (!targets.length) return say("Every sweater's sizes are settled and current.");
-
   mkdirSync(shapesDir, { recursive: true });
   const shapes = readShapes();
+  const gone = goneFrom(shapes, plan);
+  for (const key of gone) {
+    delete shapes[key];
+    say(`${key}: no design has this size any longer; forgotten`);
+  }
+  if (gone.length) writeShapes(shapes);
+  if (!targets.length) say("Every sweater's sizes are settled and current.");
   const record = ({ id, size, shape }) => {
     shapes[sizeKey(id, size)] = shape;
     writeShapes(shapes);

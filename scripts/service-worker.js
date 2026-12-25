@@ -89,8 +89,7 @@ self.addEventListener("activate", event => {
  * What the knitter's own projects need - the editions they knit, and how each
  * is worn - named by the page once this worker is up: one fetched before it
  * was - on a first visit - was never kept, and a pattern can be had no other
- * way offline. The page is answered
- * when they are kept, or could not be.
+ * way offline. The page is answered when they are kept, or could not be.
  */
 self.addEventListener("message", event => {
   const keep = event.data?.keep;

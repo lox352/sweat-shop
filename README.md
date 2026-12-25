@@ -89,8 +89,9 @@ others' business:
 - **What it came to** (`src/worn/`): not where each stitch is, but the
   surfaces the pieces hang in, a grid of points down and round each
   (`worn.ts`). Wool grips, and one cuff may catch where the other slips on, so
-  it is kept as even as its wearer is (`balance.ts`). Any knitting of the size can then be laid on them, in a
-  fraction of a second, on a phone (`lay.ts`).
+  it is kept as even as its wearer is (`balance.ts`). Any knitting of the
+  size can then be laid on them, in a fraction of a second, on a phone
+  (`lay.ts`).
 
 That last is why there is one **shape** a size, in `public/shapes/`, and not
 one for every knitting of it. An edition a size has moved on from, a sweater
@@ -115,7 +116,7 @@ Recolouring it never re-settles it, and nor does a step gained or lost: see
 `scripts/shapes.mjs`. On `main`, `settle-missing.yml` does that by itself and
 commits the answer; until it has, the size's new knitting is laid on the
 shape it had. A size with no shape yet - a new design - is drawn laid out
-flat, as posed, with nobody in it, and so is any size with `?settled=0` in
+as the settling starts (`src/physics/pose.ts`), with nobody in it, and so is any size with `?settled=0` in
 the address.
 
 The physics stands on the rounds as they are worked from each piece's seam,

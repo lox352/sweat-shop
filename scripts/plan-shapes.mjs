@@ -5,7 +5,7 @@ import { withSite } from "./site.mjs";
 /**
  * Which sizes need settling: those whose shape, as shapes.mjs would name it
  * now, is not the one recorded, or is not there. An interrupted run is picked
- * up where it stopped.
+ * up where it stopped. And which shapes are of a size no design has now.
  *
  *   node scripts/plan-shapes.mjs            say which
  *   node scripts/plan-shapes.mjs --check    and fail if there are any
@@ -27,8 +27,18 @@ export const shapesPlan = async (load) => {
   );
 };
 
+/** The sizes recorded that no design has any longer. */
+export const goneFrom = (shapes, plan) => {
+  const sizes = new Set(plan.map(({ id, size }) => sizeKey(id, size)));
+  return Object.keys(shapes).filter((key) => !sizes.has(key));
+};
+
 if (process.argv[1]?.endsWith("plan-shapes.mjs")) {
-  const needed = (await withSite(shapesPlan)).filter((target) => target.needed);
-  console.log(needed.length ? needed.map((target) => `${target.id}/${target.size}`).join(" ") : "Every sweater's sizes are settled and current.");
-  if (process.argv.includes("--check") && needed.length) process.exitCode = 1;
+  const plan = await withSite(shapesPlan);
+  const needed = plan.filter((target) => target.needed);
+  const gone = goneFrom(readShapes(), plan);
+  if (needed.length) console.log(needed.map((target) => `${target.id}/${target.size}`).join(" "));
+  if (gone.length) console.log(`No longer a size: ${gone.join(" ")}`);
+  if (!needed.length && !gone.length) console.log("Every sweater's sizes are settled and current.");
+  if (process.argv.includes("--check") && (needed.length || gone.length)) process.exitCode = 1;
 }

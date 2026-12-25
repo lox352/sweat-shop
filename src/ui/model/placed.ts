@@ -18,8 +18,9 @@ const known = new WeakMap<SweaterStitches, { worn?: Worn; stitchesPer10cm: numbe
 
 /**
  * Where a knitting's stitches are drawn: on the shape its size is worn in, or
- * laid out flat (see physics/pose) where there is none. In centimetres either
- * way, by its own tension, so that any two are their true sizes side by side.
+ * laid out as the settling starts (see physics/pose) where there is none. In
+ * centimetres either way, by its own tension, so that any two are their true
+ * sizes side by side.
  *
  * Worked out once a knitting, while it is drawn in the same shape: it is a
  * good part of a second for a phone, and a colourway changed is no reason to.
