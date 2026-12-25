@@ -17,6 +17,36 @@ const over = 6;
 const shaded = 0.22;
 
 /**
+ * Which vertices are out of the sweater: those joined over the skin to the
+ * head, a hand or the legs without going under it. Skin with none over it
+ * that is joined to none of them is under it all the same - the fold of an
+ * armpit, which faces the arm and not the fabric across it.
+ */
+const bareOf = ({ vertices, parts, triangles }: Body, under: Float32Array): Uint8Array => {
+  const bare = new Uint8Array(parts.length);
+  // The lowest of the trunk and of each arm is the end of it.
+  for (const part of [bodyParts.trunk, bodyParts.left, bodyParts.right]) {
+    let lowest = -1;
+    for (let v = 0; v < parts.length; v++) if (parts[v] === part && (lowest < 0 || vertices[v * 3 + 1] < vertices[lowest * 3 + 1])) lowest = v;
+    if (lowest >= 0) bare[lowest] = 1;
+  }
+  for (let v = 0; v < parts.length; v++) if (parts[v] === bodyParts.head && !under[v]) bare[v] = 1;
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (let t = 0; t < triangles.length; t += 3) {
+      const corners = [triangles[t], triangles[t + 1], triangles[t + 2]];
+      if (!corners.some((v) => bare[v])) continue;
+      for (const v of corners) {
+        if (bare[v] || under[v]) continue;
+        bare[v] = 1;
+        grew = true;
+      }
+    }
+  }
+  return bare;
+};
+
+/**
  * Which of a body's vertices the sweater lies on, and which it is over.
  *
  * Where it lies on the skin, both are drawn as flat pieces - the skin's
@@ -24,7 +54,8 @@ const shaded = 0.22;
  * it is over it at all, the skin is in the dark: seen, between two stitches
  * that do not quite meet, it would glint.
  */
-const underneath = (vertices: Float32Array, normals: ArrayLike<number>, positions: Float32Array): { lies: Uint8Array; under: Float32Array } => {
+const underneath = (body: Body, normals: ArrayLike<number>, positions: Float32Array): { lies: Uint8Array; under: Float32Array } => {
+  const { vertices } = body;
   const cellOf = (x: number, y: number, z: number) => (Math.floor(x / near) + 512) * 1048576 + (Math.floor(y / near) + 512) * 1024 + Math.floor(z / near) + 512;
   const cells = new Set<number>();
   for (let i = 0; i < positions.length; i += 3) cells.add(cellOf(positions[i], positions[i + 1], positions[i + 2]));
@@ -41,7 +72,8 @@ const underneath = (vertices: Float32Array, normals: ArrayLike<number>, position
       if (cells.has(cellOf(x + out * normals[v * 3], y + out * normals[v * 3 + 1], z + out * normals[v * 3 + 2]))) under[v] = 1;
     }
   }
-  return { lies, under };
+  const bare = bareOf(body, under);
+  return { lies, under: under.map((_, v) => 1 - bare[v]) };
 };
 
 /** Values a vertex evened out over the mesh, a triangle further each time. */
@@ -69,7 +101,7 @@ const createGeometry = (body: Body, positions: Float32Array): THREE.BufferGeomet
   geometry.setIndex(new THREE.BufferAttribute(body.triangles, 1));
   geometry.computeVertexNormals();
   const normals = geometry.getAttribute("normal").array;
-  const { lies, under } = underneath(body.vertices, normals, positions);
+  const { lies, under } = underneath(body, normals, positions);
   lies.forEach((is, v) => {
     if (is) for (let axis = 0; axis < 3; axis++) vertices[v * 3 + axis] -= inset * normals[v * 3 + axis];
   });
