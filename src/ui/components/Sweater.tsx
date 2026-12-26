@@ -20,7 +20,7 @@ import PageLayout from "./ui/PageLayout";
 import StageLayout from "./ui/StageLayout";
 import type { PageGroup } from "./ui/Pages";
 import Button from "./ui/Button";
-import SweaterModel, { OwnModel } from "./SweaterModel";
+import SweaterModel from "./SweaterModel";
 import Customise from "./Customise";
 import { type Chosen } from "./Shades";
 import { ColourwayGrid } from "./ColourwayChoice";
@@ -582,11 +582,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         // Of a family, the family's name over the design's own.
         eyebrow={family?.name ?? "a design"}
         stage={
-          remade && pageOf ? (
-            <OwnModel sweaterId={sweater.id} size={size} knitting={remade.drawn} tension={pageOf.tension} palette={onStage} turned={!!pageOf.twin} fill />
-          ) : (
-            <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} soFar={allWorked} fill />
-          )
+          <SweaterModel
+            sweaterId={sweater.id}
+            sizeId={size.id}
+            bottomUp={up}
+            own={remade && pageOf ? { knitting: remade.drawn, tension: pageOf.tension, turned: !!pageOf.twin } : undefined}
+            palette={onStage}
+            soFar={allWorked}
+            fill
+          />
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
         badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${colourwayLabel(colourway, own)}`}

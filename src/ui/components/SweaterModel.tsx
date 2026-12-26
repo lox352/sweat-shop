@@ -36,15 +36,30 @@ export interface SweaterModelProps {
   tension?: Tension;
   /** Knitted from the bottom up: see projects' Project.bottomUp. */
   bottomUp?: boolean;
+  /** A knitting of the size that is nobody's project yet, drawn in place of the size's own: see OwnKnitting. */
+  own?: OwnKnitting;
   /** As tall as what it is put in, where that has a height of its own: a stage. */
   fill?: boolean;
 }
 
-/** The stage, once how the size is worn is to hand. */
+/** A pattern recalculated for a knitter on the design's page: pictured whole and in its wool, worn as its size is. */
+export interface OwnKnitting {
+  knitting: SweaterStitches;
+  tension: Tension;
+  /** Knitted from the bottom up, and drawn as its twin from the top down: every stitch turned over. See SweaterModel. */
+  turned?: boolean;
+}
+
+/**
+ * The stage, once how the size is worn is to hand. While that, or the
+ * knitting, is on its way, it goes on showing the sweater it had.
+ */
 const Drawn: React.FC<{
   sweaterId: string;
   size: SizeAbout;
   knitting: SweaterStitches | undefined;
+  /** The knitting is not to hand, and is on its way. */
+  coming?: boolean;
   /** What the knitting is at, where that is not the size's own tension. */
   tension?: Tension;
   palette: Palette;
@@ -54,8 +69,15 @@ const Drawn: React.FC<{
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   fill?: boolean;
-}> = ({ sweaterId, size, knitting, tension = size, palette, soFar, worked, turned, fill }) => {
+}> = ({ sweaterId, size, knitting, coming, tension = size, palette, soFar, worked, turned, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
+  const ready = useMemo(
+    () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned } : undefined),
+    [waiting, knitting, tension, shape, palette, soFar, worked, turned],
+  );
+  const [last, setLast] = useState(ready);
+  if (ready && ready !== last) setLast(ready);
+  const drawn = ready ?? (waiting || coming ? last : undefined);
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -64,18 +86,7 @@ const Drawn: React.FC<{
       <div className="sweater-canvas" role="img" aria-label="The sweater in three dimensions">
         <PreviewBoundary>
           <Suspense fallback={<p role="status">Loading 3D preview…</p>}>
-            {!waiting && knitting && (
-              <SweaterStage
-                knitting={knitting}
-                tension={tension}
-                shape={shape}
-                palette={palette}
-                soFar={soFar}
-                worked={worked}
-                reducedMotion={reducedMotion}
-                turned={turned}
-              />
-            )}
+            {drawn && <SweaterStage {...drawn} reducedMotion={reducedMotion} />}
           </Suspense>
         </PreviewBoundary>
       </div>
@@ -86,21 +97,23 @@ const Drawn: React.FC<{
 /**
  * The edition a sweater knitted from the bottom up was turned over from, once
  * it is to hand: fetched, or the project's own, kept on the device with it.
- * Nothing, where it is from the top down or can't be had.
+ * Nothing, where it is from the top down or can't be had; and whether it is
+ * still on its way.
  */
-const useTwin = (sweater: Design, sizeId: string, from: string | undefined): SweaterStitches | undefined => {
+const useTwin = (sweater: Design, sizeId: string, from: string | undefined): { twin?: SweaterStitches; coming: boolean } => {
   const toHand = from ? knittingToHand(sweater, sizeId, from) : undefined;
-  const [, fetched] = useState(0);
+  /** The one last asked for that has been answered, to hand now or not to be had. */
+  const [answered, setAnswered] = useState<string>();
   useEffect(() => {
     if (!from || toHand) return;
     let live = true;
-    const again = () => live && fetched((count) => count + 1);
-    void loadEdition(sweater.id, sizeId, from).then(again, again);
+    const answer = () => live && setAnswered(from);
+    void loadEdition(sweater.id, sizeId, from).then(answer, answer);
     return () => {
       live = false;
     };
   }, [sweater, sizeId, from, toHand]);
-  return toHand;
+  return { twin: toHand, coming: !!from && !toHand && answered !== from };
 };
 
 /**
@@ -125,33 +138,20 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   bottomUp,
   palette,
   soFar,
+  own,
   fill,
 }) => {
   const sweater = sweaterById(sweaterId)!;
   // The size's knitting as the project knits it, which the page that shows this has to hand already; until it has, nothing is drawn.
   const knitting = knittingToHand(sweater, sizeId, edition, bottomUp);
   const from = knitting?.twins?.from;
-  const twin = useTwin(sweater, sizeId, from);
+  const { twin, coming } = useTwin(sweater, sizeId, own ? undefined : from);
   const drawn = from ? twin : knitting;
   const worked = useMemo(() => (knitting && twin && from ? twinWorked(knitting, twin, soFar) : undefined), [knitting, twin, from, soFar]);
   const size = sweater.sizes.find((one) => one.id === sizeId)!;
-  return <Drawn sweaterId={sweaterId} size={size} knitting={drawn} tension={tension} palette={palette} soFar={soFar} worked={worked} turned={!!from} fill={fill} />;
+  // One stage, whichever it shows, so that going from one to the other it is still there.
+  const shown = own ? { ...own, soFar: everything } : { knitting: drawn, coming, tension, soFar, worked, turned: !!from };
+  return <Drawn sweaterId={sweaterId} size={size} palette={palette} fill={fill} {...shown} />;
 };
-
-/**
- * A knitting that is nobody's project yet - a pattern recalculated for a
- * knitter on the design's page - in three dimensions, whole and in its wool,
- * worn as its size is.
- */
-export const OwnModel: React.FC<{
-  sweaterId: string;
-  size: SizeAbout;
-  knitting: SweaterStitches;
-  tension: Tension;
-  palette: Palette;
-  /** Knitted from the bottom up, and drawn as its twin from the top down: every stitch turned over. See SweaterModel. */
-  turned?: boolean;
-  fill?: boolean;
-}> = (props) => <Drawn {...props} soFar={everything} />;
 
 export default SweaterModel;

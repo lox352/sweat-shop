@@ -129,8 +129,13 @@ its rounds from: see `src/pattern/knitting.ts`.
 The stage (`src/ui/model/`) draws in centimetres, so two sweaters side by
 side are their true sizes. Everything on it is seen by one light, fixed to
 the camera (`light.ts`), which only ever takes from the wool's own colour: a
-stitch that faces it is exactly the shade that was measured. Whoever wears
-the sweater can be put away, and the sweater seen by itself.
+stitch that faces it is exactly the shade that was measured.
+
+There is one stage for as long as a page shows a sweater, and it always has
+one on it: given another - the other way up, another yoke, another tension -
+it shows the one it has until every stitch of the other is in place, out of
+sight. The camera stays where the knitter left it, so that what changes is
+the sweater, and is placed afresh only for somebody else: another size.
 
 Hamefarin's medium is seventy-six thousand stitches and its largest a
 hundred and twenty-five thousand, which the hat site's sixty-four-triangle stitches could

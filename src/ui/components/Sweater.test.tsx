@@ -5,7 +5,7 @@ import App from "../App";
 import { currentEdition } from "../../library/editions";
 import { bareIdFor, listProjects, readProject, startProject } from "../../projects/projects";
 
-vi.mock("./SweaterModel", () => ({ default: () => null, OwnModel: () => null }));
+vi.mock("./SweaterModel", () => ({ default: () => null }));
 vi.mock("../chart/Chart", () => ({ default: () => null }));
 afterEach(() => { localStorage.clear(); window.location.hash = ""; vi.restoreAllMocks(); });
 
