@@ -165,6 +165,46 @@
   margin: 0.5rem 0 0;
 }
 
+/* A choice whose pattern is still being recalculated: not to be made yet, and a ring turning in its corner until it is. */
+.is-coming {
+  position: relative;
+  cursor: default;
+}
+
+.is-coming > * {
+  opacity: 0.5;
+}
+
+.is-coming::after {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--rule);
+  border-top-color: var(--crimson);
+  border-radius: 50%;
+  animation: coming 0.9s linear infinite;
+}
+
+@keyframes coming {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-coming::after {
+    animation-duration: 4s;
+  }
+}
+
+.size-coming {
+  margin: 0.45rem 0 0;
+  font-size: var(--text-s);
+}
+
 .size-working {
   margin-top: 0.5rem;
 }

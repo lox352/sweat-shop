@@ -533,10 +533,19 @@ measures otherwise changes it, is told in a line what the pattern would then
 come out at as written, and has it recalculated. From then on the design's
 page is that pattern's - the jumper on the stage (its badge says the tension
 it is for), the size laid flat and its measurements, the colours and
-the wool they take, and what *Start knitting* starts - until the tension or
-the size is changed, which is another question. Where the design can't be
-laid out at the tension it says why, and the pattern stays as written. The
-project then begins on knitting of its own.
+the wool they take, and what *Start knitting* starts - until the pattern's
+tension is put back. Where the design can't be laid out at the tension it
+says why, and the pattern stays as written. The project then begins on
+knitting of its own.
+
+Every other choice on the page is another pattern - another size, the other
+way up, another of the family's designs - so once the one chosen is shown,
+the rest are recalculated for that tension behind it (`src/library/fits.ts`
+and `useFits`): one worker, one at a time, those a single choice away first,
+and always the one the knitter is looking at next. A choice whose pattern is
+not worked out yet turns a ring and can't be made; once it can, making it
+goes straight from one recalculated pattern to the other. Another tension
+keeps the page's sweater until its own is ready.
 
 Every design can from the cast-on, and three can part way too (a design's
 `fitting` has a `cutAfter` only where it can; the catalogue says so as
