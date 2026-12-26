@@ -231,9 +231,13 @@ const stripes = [...ground(".", 3), ...ground("G", 4)];
  * see knit.ts. A round yoke is a circle, growing all the way round, and its
  * spirals go round in rays: as many in each row, 9 by 9 near the neck and
  * 13 by 13 below, so that they line up out from it.
+ *
+ * And each again with one row of spirals, 22 rows, for a yoke with no room
+ * for two: a child's. See knit.ts for which a size has.
  */
 const spiral = (w: number) => quarterTurned(squareSpiral(w, w));
-export const neckBands: Record<"raglan" | "yoke", NeckBand> = {
+export const neckBands: Record<"raglan" | "yoke" | "single", NeckBand> = {
   raglan: { spirals: [spiral(11), spiral(11)], gap: 2, rows: [...stripes, ...ground(".", 2), ...tier(0, 11), ...ground(".", 2), ...tier(1, 11), ...ground(".", 2)] },
   yoke: { spirals: [spiral(9), spiral(13)], gap: 2, rows: [...stripes, ...ground(".", 2), ...tier(0, 9), ...ground(".", 2), ...tier(1, 13), ...ground(".", 2)] },
+  single: { spirals: [spiral(11)], gap: 2, rows: [...stripes, ...ground(".", 2), ...tier(0, 11), ...ground(".", 2)] },
 };

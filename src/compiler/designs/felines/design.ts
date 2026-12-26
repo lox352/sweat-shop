@@ -1,5 +1,5 @@
 import type { Chart, Colourway, Fitting, Measurements, Size, SweaterPattern } from "../types";
-import { adults as measured } from "../wool-week/strips/design";
+import { measured } from "../wool-week/strips/design";
 import { type Construction, type Gauge, type Knitted, countsOf, gauge, knit, ribsAt } from "./knit";
 
 /**

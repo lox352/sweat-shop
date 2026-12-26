@@ -1,0 +1,82 @@
+Nasca Felines, raglan, size Kids 4
+32 sts and 38 rounds to 10cm on 3mm needles, ribbing on 2.5mm.
+
+Yoke (yoke)
+  Cast on 136 in B. (136 sts) [rib]
+  Join to work in the round.
+  9 rounds of k1, p1 in B. Markers: after 0, place for the start of the round; after 23, place for the right back raglan line; after 45, place for the right front raglan line; after 91, place for the left front raglan line; after 113, place for the left back raglan line. [rib]
+  Change to the main needles.
+  German short rows in B: 3 pairs, the first 22 sts past the beginning of the round, each 7 further.
+  Shaping round in B: k22, kbf, k22, kfb, k44, kbf, k22, kfb, k22, to 140 sts.
+  Shaping round in B: k24, kfb, k20, kbf, k48, kfb, k20, kbf, k24, to 144 sts.
+  Shaping round in B: k23, kbf, k24, kfb, k46, kbf, k24, kfb, k23, to 148 sts.
+  Shaping round in D: k25, kfb, k22, kbf, k50, kfb, k22, kbf, k25, to 152 sts.
+  Shaping round in D: k24, kbf, k26, kfb, k48, kbf, k26, kfb, k24, to 156 sts.
+  Shaping round in D: k26, kfb, k24, kbf, k52, kfb, k24, kbf, k26, to 160 sts.
+  Shaping round in D: k25, kbf, k28, kfb, k50, kbf, k28, kfb, k25, to 164 sts.
+  Shaping round in B: k27, kfb, k26, kbf, k54, kfb, k26, kbf, k27, to 168 sts.
+  Shaping round in B: k26, kbf, k30, kfb, k52, kbf, k30, kfb, k26, to 172 sts.
+  Chart feline-raglan-k4-yoke-1, rows 1-11, 1 repeats a round.
+  Shaping round in B: k37, kbf, kfb, k48, kbf, kfb, k74, kbf, kfb, k48, kbf, kfb, k37, to 260 sts.
+  Shaping round in B: k38, kbf, kfb, k50, kbf, kfb, k76, kbf, kfb, k50, kbf, kfb, k38, to 268 sts.
+  Chart feline-raglan-k4-yoke-2, rows 1-11, 1 repeats a round.
+  1 round of k1 in B.
+  Shaping round in B: k50, kbf, k76, kfb, k100, kbf, k76, kfb, k50, to 360 sts.
+  2 rounds of k1 in A.
+  Shaping round in A: k51, kbf, k76, kfb, k102, kbf, k76, kfb, k51, to 364 sts.
+  2 rounds of k1 in A.
+  Shaping round in A: k53, kfb, k74, kbf, k106, kfb, k74, kbf, k53, to 368 sts.
+  Shaping round in A: k52, kbf, k78, kfb, k104, kbf, k78, kfb, k52, to 372 sts.
+  1 round of k1 in A.
+  Chart feline-raglan-k4-yoke-3, rows 1-20, 1 repeats a round. (400 sts)
+
+Body (body)
+  Divide, in A: k60, remove marker for the right back raglan line, put 80 on hold for sleeve-right, remove marker for the right front raglan line, cast on 10, k120, remove marker for the left front raglan line, put 80 on hold for sleeve-left, remove marker for the left back raglan line, cast on 10, k60. (260 sts)
+  Chart feline-raglan-k4-body-1, rows 1-74, 1 repeats a round.
+  9 rounds of k1 in A.
+  2 rounds of k1 in B.
+  Chart feline-raglan-k4-body-2, rows 1-23, 1 repeats a round.
+  1 round of k1 in B.
+  4 rounds of k1 in D.
+  2 rounds of k1 in B.
+  2 rounds of k1 in D.
+  1 round of k1 in B.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (260 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Left sleeve (sleeve-left)
+  Begin sleeve-left: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (90 sts)
+  13 rounds of k1 in A. Markers: after 0, place for the start of the left sleeve's rounds.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 88 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 86 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 84 sts.
+  6 rounds of k1 in A.
+  Chart feline-raglan-k4-sleeve-left-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-raglan-k4-cuff-left, rows 1-37.
+  Shaping round in B: k1, [k2tog, [k2, k2tog] x 3, k3] x 2, k2tog, [k2, k2tog] x 4, k3, k2tog, [k2, k2tog] x 3, k3, k2tog, k1, to 58 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (58 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Right sleeve (sleeve-right)
+  Begin sleeve-right: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (90 sts)
+  13 rounds of k1 in A. Markers: after 0, place for the start of the right sleeve's rounds.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 88 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 86 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 84 sts.
+  6 rounds of k1 in A.
+  Chart feline-raglan-k4-sleeve-right-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-raglan-k4-cuff-right, rows 1-37.
+  Shaping round in B: k1, [k2tog, [k2, k2tog] x 3, k3] x 2, k2tog, [k2, k2tog] x 4, k3, k2tog, [k2, k2tog] x 3, k3, k2tog, k1, to 58 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (58 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]

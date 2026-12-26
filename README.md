@@ -163,8 +163,8 @@ without them.
   creatures' squared spiral tails and the tunic's hem band of small gold
   creatures at the waist; the same band round each cuff, and above it the
   small red felines of the tunic's sleeves.
-  Made with a raglan or a round yoke, in eight sizes from 86 to 156cm
-  finished chest.
+  Made with a raglan or a round yoke, in twelve sizes: four children's, from
+  three years to eleven, and eight from 86 to 156cm finished chest.
 - **The Wool Week Sampler**: every Shetland Wool Week hat from 2014 to 2026
   on one jumper, oldest at the neck, in twelve sizes, four of them children's
   from three years to eleven. Made four ways: its

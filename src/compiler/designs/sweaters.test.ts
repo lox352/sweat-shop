@@ -117,7 +117,7 @@ describe.each(sweaters.map((sweater) => [sweater.id, sweater] as const))("%s", (
       expect(Math.max(...Object.values(estimated))).toBe(estimated[sweater.slots[0]]);
       sweater.colourways.forEach((colourway) => {
         if (!colourway.ballMetres) return;
-        expect(ballsFor(estimated[sweater.slots[0]], colourway.ballMetres)).toBeGreaterThan(4);
+        expect(ballsFor(estimated[sweater.slots[0]], colourway.ballMetres)).toBeGreaterThan(size.toFitChestCm < 76 ? 2 : 4);
       });
     });
   });
