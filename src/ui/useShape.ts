@@ -23,6 +23,19 @@ const settledWanted = () =>
 /** Shapes and bodies had already this visit, so that moving between pages fetches none again. What could not be had is asked for afresh. */
 const known = new Map<string, Shape>();
 
+/** And each body fetched once, and the one body whatever it is wearing, which is how the camera knows them: see model/FrameModel. */
+const bodies = new Map<number, Promise<Body | undefined>>();
+const bodyOf = (chest: number): Promise<Body | undefined> => {
+  const asked = bodies.get(chest);
+  if (asked) return asked;
+  const loading = loadBody(chest).then((body) => {
+    if (!body) bodies.delete(chest);
+    return body;
+  });
+  bodies.set(chest, loading);
+  return loading;
+};
+
 const none: Shape = {};
 
 /**
@@ -38,7 +51,7 @@ export const useShape = (sweaterId: string, size: SizeAbout): { waiting: boolean
   useEffect(() => {
     if (!name || known.has(name)) return;
     let live = true;
-    void Promise.all([loadShape(name), loadBody(chest)]).then(([worn, body]) => {
+    void Promise.all([loadShape(name), bodyOf(chest)]).then(([worn, body]) => {
       // Laid out, a sweater fits nobody.
       const shape = worn ? { worn, body } : none;
       if (worn && body) known.set(name, shape);

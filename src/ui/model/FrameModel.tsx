@@ -9,7 +9,7 @@ export interface OrbitLike {
 }
 
 interface FrameModelProps {
-  /** What is being looked at: the camera is placed once for it, however its positions change after. */
+  /** Who, or what, is being looked at: the camera is placed once for it, whatever they are seen in after. */
   subject: unknown;
   /** The stitches at the edges of the silhouette: see framing.ts. */
   extremes: [number, number, number][];
@@ -34,8 +34,10 @@ const fillFraction = 0.96;
  * Places the camera once for what it is looking at, from where the sweater's
  * extremes are, and then leaves it alone - the hat site learned that a camera
  * that reframes itself fights whoever is turning the model. Nothing moves it
- * afterwards except the person using it. Only another thing to look at -
- * another sweater - or another size of frame places it again.
+ * afterwards except the person using it: another sweater on the same person
+ * is seen from where the last one was, so that what differs is the sweater.
+ * Only somebody else to look at places it again. Another size of frame fits
+ * them to that, seen from the side they were and as much closer in.
  *
  * The fit is iterated rather than calculated: the camera looks down at the
  * sweater a little, and in perspective the nearer parts are larger, so
@@ -47,15 +49,18 @@ const fillFraction = 0.96;
 const FrameModel: React.FC<FrameModelProps> = ({ subject, extremes, controls }) => {
   const camera = useThree((state) => state.camera);
   const viewport = useThree((state) => state.size);
-  const framed = useRef<{ subject: unknown; width: number; height: number }>();
+  /** What it was last placed for, and where: what was aimed at, and from how far. */
+  const framed = useRef<{ subject: unknown; width: number; height: number; aim: THREE.Vector3; distance: number }>();
 
   useEffect(() => {
     if (extremes.length === 0) return;
     const was = framed.current;
     if (was && was.subject === subject && was.width === viewport.width && was.height === viewport.height) return;
-    framed.current = { subject, width: viewport.width, height: viewport.height };
 
     const perspective = camera as THREE.PerspectiveCamera;
+    const orbit = controls.current;
+    // The same person in another frame: where whoever is turning them had got to.
+    const kept = was && was.subject === subject && orbit ? { was, target: orbit.target.clone(), offset: perspective.position.clone().sub(orbit.target) } : undefined;
     const points = extremes.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     const box = new THREE.Box3().setFromPoints(points);
     const aim = box.getCenter(new THREE.Vector3());
@@ -101,12 +106,16 @@ const FrameModel: React.FC<FrameModelProps> = ({ subject, extremes, controls }) 
       distance *= reach / fillFraction;
     }
     placeAt(distance);
+    framed.current = { subject, width: viewport.width, height: viewport.height, aim: centre.clone(), distance };
 
-    const orbit = controls.current;
-    if (orbit) {
-      orbit.target.copy(centre);
-      orbit.update();
+    if (!orbit) return;
+    orbit.target.copy(centre);
+    if (kept) {
+      const scale = distance / kept.was.distance;
+      orbit.target.addScaledVector(kept.target.sub(kept.was.aim), scale);
+      perspective.position.copy(orbit.target).addScaledVector(kept.offset, scale);
     }
+    orbit.update();
   }, [subject, extremes, camera, controls, viewport.width, viewport.height]);
 
   return null;

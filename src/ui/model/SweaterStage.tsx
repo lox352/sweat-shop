@@ -1,7 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { cmPerUnit } from "../../constants";
+import type { Body } from "../../body/body";
 import type { Tension } from "../../pattern/design";
 import { isFabric } from "../../pattern/Stitch";
 import type { SweaterStitches } from "../../pattern/knitted";
@@ -39,11 +40,30 @@ export interface SweaterStageProps {
   turned?: boolean;
 }
 
-export default function SweaterStage({ knitting: built, tension, shape: { worn, body }, palette, soFar, worked: given, reducedMotion, frame, surface, turned }: SweaterStageProps) {
-  const controls = useRef<OrbitLike | null>(null);
-  const { positions, extremes } = useMemo(() => place(built, tension, worn), [built, tension, worn]);
-  // With whoever wears it, a little of their neck too.
-  const seen = useMemo(() => (body ? [...extremes, neckOf(body)] : extremes), [extremes, body]);
+/** A sweater as it is drawn: what it is, where its stitches are, and who is in it. */
+interface Scene extends Pick<SweaterStageProps, "knitting" | "palette" | "soFar" | "worked" | "tension" | "turned"> {
+  /** Which sweater it is, and which way up its stitches are: its wools and what is worked of it may change, and it is still that one. */
+  key: string;
+  positions: Float32Array;
+  /** What the camera is placed for. */
+  seen: [number, number, number][];
+  body?: Body;
+}
+
+const keys = new WeakMap<Float32Array, number>();
+let lastKey = 0;
+const keyOf = (positions: Float32Array, turned: boolean | undefined): string => {
+  if (!keys.has(positions)) keys.set(positions, ++lastKey);
+  return `${keys.get(positions)}${turned ? " turned" : ""}`;
+};
+
+/** A sweater, and whoever is wearing it. */
+const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; reducedMotion: boolean }> = ({
+  scene: { knitting: built, palette, soFar, worked: given, tension, turned, positions, body },
+  hidden,
+  onPlaced,
+  reducedMotion,
+}) => {
   // In the order StitchInstances draws them, which the colours have to match.
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
   const colours = useMemo(() => {
@@ -61,6 +81,48 @@ export default function SweaterStage({ knitting: built, tension, shape: { worn, 
   );
 
   return (
+    <group visible={!hidden}>
+      <StitchInstances
+        stitches={built.stitches}
+        rounds={built.knitting.rounds}
+        positions={positions}
+        cm={cmPerUnit(tension)}
+        roundHeight={built.roundHeight}
+        colours={colours}
+        worked={worked}
+        reducedMotion={reducedMotion}
+        turned={turned}
+        onPlaced={onPlaced}
+      />
+      {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} />}
+    </group>
+  );
+};
+
+/**
+ * A sweater in three dimensions, on whoever wears its size.
+ *
+ * Given another sweater, it goes on showing the one it has until every stitch
+ * of the other is in its place, out of sight, and then shows that instead: so
+ * going from one to another there is always a sweater to see. And it is seen
+ * from the same place, unless somebody else is wearing it: see FrameModel.
+ */
+export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, frame, surface, turned }: SweaterStageProps) {
+  const controls = useRef<OrbitLike | null>(null);
+  const { positions, extremes } = useMemo(() => place(knitting, tension, worn), [knitting, tension, worn]);
+  // With whoever wears it, a little of their neck too.
+  const seen = useMemo(() => (body ? [...extremes, neckOf(body)] : extremes), [extremes, body]);
+  const scene: Scene = useMemo(
+    () => ({ key: keyOf(positions, turned), knitting, tension, palette, soFar, worked, turned, positions, seen, body }),
+    [knitting, tension, palette, soFar, worked, turned, positions, seen, body],
+  );
+  const [shown, setShown] = useState(scene);
+  /** The sweater to come that has every stitch in its place. */
+  const [placed, setPlaced] = useState<string>();
+  if (scene !== shown && (scene.key === shown.key || scene.key === placed)) setShown(scene);
+  if (placed !== undefined && placed !== scene.key) setPlaced(undefined);
+
+  return (
     /*
      * Drawn on demand rather than sixty times a second: nothing here moves on
      * its own, so a frame is only worth drawing when someone turns it, when
@@ -72,7 +134,8 @@ export default function SweaterStage({ knitting: built, tension, shape: { worn, 
       gl={{ alpha: true, antialias: true }}
       dpr={[1, 2]}
     >
-      <FrameModel subject={positions} extremes={frame ?? seen} controls={controls} />
+      {/* Several to one scale are each placed for them all, whoever is in them. */}
+      <FrameModel subject={frame ? shown.positions : (shown.body ?? shown.positions)} extremes={frame ?? shown.seen} controls={controls} />
       <OrbitControls
         ref={controls as never}
         enableDamping={!reducedMotion}
@@ -82,18 +145,9 @@ export default function SweaterStage({ knitting: built, tension, shape: { worn, 
         domElement={surface}
         makeDefault
       />
-      <StitchInstances
-        stitches={built.stitches}
-        rounds={built.knitting.rounds}
-        positions={positions}
-        cm={cmPerUnit(tension)}
-        roundHeight={built.roundHeight}
-        colours={colours}
-        worked={worked}
-        reducedMotion={reducedMotion}
-        turned={turned}
-      />
-      {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} />}
+      {(scene.key === shown.key ? [scene] : [shown, scene]).map((one) => (
+        <Dressed key={one.key} scene={one} hidden={one.key !== shown.key} onPlaced={() => setPlaced(one.key)} reducedMotion={reducedMotion} />
+      ))}
     </Canvas>
   );
 }

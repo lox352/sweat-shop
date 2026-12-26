@@ -29,6 +29,8 @@ interface StitchInstancesProps {
    * up, so that its point reaches into that one's V.
    */
   turned?: boolean;
+  /** Every stitch has been put where it belongs: see placedUpTo. */
+  onPlaced?: () => void;
 }
 
 /** Wool not yet knitted: the pale ghost of the pattern ahead of you. */
@@ -80,6 +82,7 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   worked,
   reducedMotion,
   turned = false,
+  onPlaced,
 }) => {
   const invalidate = useThree((state) => state.invalidate);
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -93,7 +96,8 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
    * arithmetic, which as one frame is a visible lock-up, so it is done some
    * thousands at a time and the mesh only draws as many as are ready. The
    * sweater arrives over a few frames, from the neck down, instead of the
-   * page stopping dead for one.
+   * page stopping dead for one. One that takes another's place is not seen
+   * until it is whole: see SweaterStage.
    */
   const placedUpTo = useRef(0);
   /** Every stitch has reached its colour, so there is nothing left to ease. */
@@ -240,6 +244,7 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
       // origin while they wait their turn.
       mesh.count = end;
       if (end < drawn.length) invalidate();
+      else onPlaced?.();
     } else {
       for (let index = 0; index < drawn.length; index++) paint(index);
     }
