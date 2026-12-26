@@ -28,12 +28,22 @@ const shadeLabel = (slot: string): string => {
  * colourways.json).
  */
 
+/** A size: who it is for and what it is to measure. `fits` is a child's, by age, said in place of the chest. */
+export interface SizeMeasured {
+  id: string;
+  label: string;
+  fits?: string;
+  toFitChestCm: number;
+  finished: Measured;
+}
+
 /*
- * The sizes: Hamefarin's finished measurements, the yoke a centimetre and a
- * half deeper and the body three and a half longer - which leaves room for
- * thirteen strips, and makes a sleeve about one strip longer than the body.
+ * Grown-ups' sizes: Hamefarin's finished measurements, the yoke a centimetre
+ * and a half deeper and the body three and a half longer - which leaves room
+ * for thirteen strips, and makes a sleeve about one strip longer than the
+ * body.
  */
-export const measured: { id: string; label: string; toFitChestCm: number; finished: Measured }[] = [
+export const adults: SizeMeasured[] = [
   { id: "xs", label: "XS", toFitChestCm: 76, finished: { chestCm: 86, neckCm: 44, yokeDepthCm: 20.5, bodyLengthCm: 38.5, upperArmCm: 29, sleeveLengthCm: 43, cuffCm: 19 } },
   { id: "s", label: "S", toFitChestCm: 86, finished: { chestCm: 96, neckCm: 45, yokeDepthCm: 21.5, bodyLengthCm: 39.5, upperArmCm: 31, sleeveLengthCm: 44, cuffCm: 19.5 } },
   { id: "m", label: "M", toFitChestCm: 96, finished: { chestCm: 106, neckCm: 46, yokeDepthCm: 22.5, bodyLengthCm: 40.5, upperArmCm: 33, sleeveLengthCm: 45, cuffCm: 20 } },
@@ -43,6 +53,24 @@ export const measured: { id: string; label: string; toFitChestCm: number; finish
   { id: "3xl", label: "3XL", toFitChestCm: 136, finished: { chestCm: 146, neckCm: 50, yokeDepthCm: 26.5, bodyLengthCm: 44.5, upperArmCm: 44, sleeveLengthCm: 48, cuffCm: 24 } },
   { id: "4xl", label: "4XL", toFitChestCm: 146, finished: { chestCm: 156, neckCm: 51, yokeDepthCm: 27.5, bodyLengthCm: 45.5, upperArmCm: 47, sleeveLengthCm: 48, cuffCm: 25 } },
 ];
+
+/*
+ * Children's: standard body measurements by age, with the same ten
+ * centimetres of ease at the chest and five at the upper arm, and a neck wide
+ * enough to go over a child's head, which is not much smaller than a
+ * grown-up's. The smallest is as small as thirteen strips will go: a year can
+ * be cut down its ladder only so far, and all of them at their shortest are
+ * 128 rounds from the neck's rib to the hem's.
+ */
+export const children: SizeMeasured[] = [
+  { id: "k1", label: "Kids 1", fits: "3–4 years", toFitChestCm: 56, finished: { chestCm: 66, neckCm: 39, yokeDepthCm: 16, bodyLengthCm: 25, upperArmCm: 24, sleeveLengthCm: 27, cuffCm: 15.5 } },
+  { id: "k2", label: "Kids 2", fits: "5–6 years", toFitChestCm: 61, finished: { chestCm: 71, neckCm: 39, yokeDepthCm: 17, bodyLengthCm: 28, upperArmCm: 25.5, sleeveLengthCm: 31, cuffCm: 16 } },
+  { id: "k3", label: "Kids 3", fits: "7–8 years", toFitChestCm: 66, finished: { chestCm: 76, neckCm: 40, yokeDepthCm: 18, bodyLengthCm: 31.5, upperArmCm: 26.5, sleeveLengthCm: 35, cuffCm: 17 } },
+  { id: "k4", label: "Kids 4", fits: "9–11 years", toFitChestCm: 71, finished: { chestCm: 81, neckCm: 42, yokeDepthCm: 19, bodyLengthCm: 35, upperArmCm: 28, sleeveLengthCm: 39, cuffCm: 18 } },
+];
+
+/** Every size, smallest first. */
+export const measured: SizeMeasured[] = [...children, ...adults];
 
 export interface StripSampler {
   id: string;

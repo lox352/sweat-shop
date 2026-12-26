@@ -21,8 +21,14 @@ export interface Way {
 
 export const wayKey = ({ design, sizeId, bottomUp }: Way): string => `${design} ${sizeId} ${bottomUp ? "up" : "down"}`;
 
-/** What working one out came to: the pattern, or why there is none. */
-export type Settled = { at: "shown"; fitted: Fitted } | { at: "failed"; why: string };
+/**
+ * What working one out came to: the pattern; or why there is none. `failed`
+ * is a way that can't be laid out at this tension, whoever asks - a child's
+ * size of too few rounds for a picture the design won't go without - and is
+ * no other way's trouble: the tension stands, for every way that can. `lost`
+ * is one that could not be worked out at all, and might be if asked again.
+ */
+export type Settled = { at: "shown"; fitted: Fitted } | { at: "failed" | "lost"; why: string };
 
 /**
  * Work out every way there is, one after another. `next` says which, each
@@ -50,8 +56,9 @@ export const workThrough = async (
       on.settled(way, fitted ? { at: "shown", fitted } : { at: "failed", why: unfitted.map((not) => not.why).join(" ") });
     } catch (error) {
       const why = error instanceof Error ? error.message : String(error);
-      if (error instanceof FitterLost && !answered) return on.lost(why);
-      on.settled(way, { at: "failed", why });
+      const lost = error instanceof FitterLost;
+      if (lost && !answered) return on.lost(why);
+      on.settled(way, { at: lost ? "lost" : "failed", why });
     }
     answered = true;
   }

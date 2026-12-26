@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { lettersOf } from "./cuts";
 import { plainBetween } from "./quanta";
-import { measured } from "./design";
+import { children, measured } from "./design";
 import { type Row, budgets, gauge, planOf, ribsAt } from "./plan";
 
 const years = Array.from({ length: 13 }, (_, i) => 2014 + i);
 const lettersOfRow = (r: Row) => ("plain" in r ? [r.plain] : lettersOf(r.year, r.chart)[r.row - 1]);
 
 describe("the lined-up plan, oldest at the neck", () => {
-  it.each(measured)("puts every year in once, each strip about the same height, in $label", ({ finished }) => {
+  it.each(measured)("puts every year in once, each strip about the same height, in $label", ({ id, finished }) => {
     const plan = planOf(finished, { kind: "lined" });
     const { yoke, body } = plan.strips;
     const thirteen = [...yoke, ...body];
     expect(thirteen.map((s) => s.year)).toEqual(years);
-    // Each strip within five per cent of its piece's average, give or take the round it is rounded to.
+    // Each strip within five per cent of its piece's average, give or take the round it is rounded to. A child's has too few rounds for that - some years have no cut under fifteen - and is within three fifths of the average of them all, the furthest the planner will go.
+    const child = children.some((one) => one.id === id);
     for (const strips of [yoke, body]) {
-      const average = strips.reduce((total, s) => total + s.height, 0) / strips.length;
-      for (const s of strips) expect(Math.abs(s.height - average)).toBeLessThanOrEqual(0.05 * average + 0.5);
+      const of = child ? thirteen : strips;
+      const average = of.reduce((total, s) => total + s.height, 0) / of.length;
+      for (const s of strips) expect(Math.abs(s.height - average)).toBeLessThanOrEqual((child ? 0.6 : 0.05) * average + 0.5);
     }
     for (const piece of ["yoke", "body", "sleeve"] as const) {
       expect(plan.rows[piece]).toHaveLength(plan.depth[piece]);

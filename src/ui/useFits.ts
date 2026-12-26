@@ -67,7 +67,7 @@ export const useFits = (ways: Way[], tension: Tension | undefined) => {
     (way: Way): WayFit => {
       const key = wayKey(way);
       const { settled, working, lost } = now;
-      return settled.get(key) ?? (lost ? { at: "failed", why: lost } : working?.key === key ? { at: "working", fraction: working.fraction } : waiting);
+      return settled.get(key) ?? (lost ? { at: "lost", why: lost } : working?.key === key ? { at: "working", fraction: working.fraction } : waiting);
     },
     [now],
   );

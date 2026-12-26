@@ -54,7 +54,9 @@ import "./Sweater.css";
  * is on the page - the sizes, the ways up, the family's other designs - is
  * worked out for that tension behind it, and can be made once it is: so a
  * choice goes from one recalculated pattern to another, and never by way of
- * the pattern as written (see useFits).
+ * the pattern as written (see useFits). A choice the design can't be laid out
+ * for at that tension - a child's size, at a tension of few stitches - is
+ * ruled out by itself, its card saying so; the tension stands for the rest.
  *
  * And every size can be knitted either way up: from the top down, as it is
  * designed, or from the bottom up, the same sweater turned over (see
@@ -164,6 +166,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const toCome = ways.filter((one) => ["waiting", "working"].includes(fitOf(one).at));
   const coming = (to: Way) => toCome.some((one) => isWay(one, to));
   const left = toCome.length;
+  /** Why a choice can't be made, where it is the knitter's tension that rules it out: that choice and no other. */
+  const cannot = (to: Way) => (tension && fitOf(to).at === "failed" ? "Not at your tension" : undefined);
   const answer = tension && sweater.fitting ? fitOf(way) : undefined;
   const working = answer?.at === "waiting" || answer?.at === "working";
   const soFar = answer?.at === "working" ? answer.fraction : 0;
@@ -361,6 +365,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             about={option.fits ?? `to fit ${option.toFitChestCm}cm`}
             chosen={option.id === size.id}
             coming={coming(wayTo(aim, option.id, up))}
+            cannot={cannot(wayTo(aim, option.id, up))}
             onChoose={() => startTransition(() => setSizeId(option.id))}
           />
         ))}
@@ -381,6 +386,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
                   about={choice.about}
                   chosen={chosen}
                   coming={!!to && coming(wayTo(to, size.id, up))}
+                  cannot={to && cannot(wayTo(to, size.id, up))}
                   disabled={!to}
                   onChoose={() => to && makeAs(to)}
                 />
@@ -402,6 +408,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
                 about={one.about}
                 chosen={one.up === up}
                 coming={coming(wayTo(aim, size.id, one.up))}
+                cannot={cannot(wayTo(aim, size.id, one.up))}
                 onChoose={() => knitUp(one.up)}
               />
             ))}
@@ -439,9 +446,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             <progress value={soFar} max={1} aria-label="How far the recalculating has got" />
           </div>
         )}
-        {answer?.at === "failed" && (
+        {answer?.at === "lost" && (
           <p role="alert">
             <strong>The pattern can't be recalculated for that tension.</strong> {answer.why}
+          </p>
+        )}
+        {answer?.at === "failed" && (
+          <p role="alert">
+            <strong>{size.label} can't be made at that tension.</strong> {answer.why} Any size not marked above can be; until you
+            choose one, the jumper shown is the pattern as written.
           </p>
         )}
       </section>

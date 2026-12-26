@@ -13,6 +13,34 @@ import { chosen, laidOut, reachAt } from "./refit";
  * before it shows as an edition's name.
  */
 const published: Record<string, { split: string; rounds: [number, number, number]; yoke: string[]; body: string[]; sleeve: string[] }> = {
+  k1: {
+    split: "3/5/5",
+    rounds: [48, 83, 88],
+    yoke: ["2014 Chart C, the whole star (13)", "2015 Sheep, 7 sky and 4 field rows off (14)", "2016 Two strips (19)"],
+    body: ["2017 Two bands (14)", "2018 Dancers between two plus rows (17)", "2019 Sheep (12)", "2020 First stars with their peeries (17)", "2021 Cropped to 13 (13)"],
+    sleeve: ["2022 Anchors (13)", "2023 Flowers (25)", "2024 Rams (15)", "2025 Three strips (13)", "2026 Four bands (16)"],
+  },
+  k2: {
+    split: "3/5/5",
+    rounds: [53, 94, 103],
+    yoke: ["2014 Chart C, the whole star (13)", "2015 Sheep, 5 sky and 2 field rows off (18)", "2016 Two strips (19)"],
+    body: ["2017 Three bands (21)", "2018 Dancers between two plus rows (17)", "2019 Sheep (12)", "2020 First stars with their peeries (17)", "2021 Centre (17)"],
+    sleeve: ["2022 Anchors and waves (27)", "2023 Flowers (25)", "2024 Rams (15)", "2025 Three strips (13)", "2026 Four bands (16)"],
+  },
+  k3: {
+    split: "3/5/5",
+    rounds: [53, 111, 118],
+    yoke: ["2014 Chart C, the whole star (13)", "2015 Sheep, 5 sky and 2 field rows off (18)", "2016 Two strips (19)"],
+    body: ["2017 Two bands (14)", "2018 Dancers between two plus rows (17)", "2019 Sheep and boat, a round between (24)", "2020 Both star bands (30)", "2021 Centre (17)"],
+    sleeve: ["2022 Anchors and waves (27)", "2023 Flowers (25)", "2024 Rams between zigzags (29)", "2025 Three strips (13)", "2026 Four bands (16)"],
+  },
+  k4: {
+    split: "3/5/5",
+    rounds: [68, 112, 133],
+    yoke: ["2014 Chart C between peeries (21)", "2015 Sheep, 7 sky and 4 field rows off (14)", "2016 Three strips (29)"],
+    body: ["2017 Two bands (14)", "2018 Dancers between two plus rows (17)", "2019 Sheep and boat, a round between (24)", "2020 Both star bands (30)", "2021 Centre (17)"],
+    sleeve: ["2022 Anchors and waves (27)", "2023 Flowers (25)", "2024 Rams between zigzags (29)", "2025 Between dotted strips (19)", "2026 Cropped to 24 (24)"],
+  },
   xs: {
     split: "3/5/5",
     rounds: [72, 127, 148],
@@ -71,11 +99,15 @@ const published: Record<string, { split: string; rounds: [number, number, number
   },
 };
 
+/** The one size a tension here rules out: the smallest child's has not the rounds for thirteen years at 23 to 10cm. */
+const tooFew = (id: string, rounds: number) => id === "k1" && rounds <= 23;
+
 describe("what Each Year Once's layout chooses", () => {
   for (const size of measured) {
     it(`for ${size.id}`, () => {
       expect(chosen(size.finished)).toEqual(published[size.id]);
-    });
+      // The first of them reads every hat's cuts, some seconds' work on a busy machine.
+    }, 30000);
   }
 });
 
@@ -119,6 +151,10 @@ describe("a pattern kept whole while it can be", () => {
       for (let rounds = 23; rounds <= 41; rounds += 3) {
         const g = { stitches: 3.2, rounds: rounds / 10 };
         const laid = laidOut(years, budgets(size.finished, g), reachAt(g));
+        if (tooFew(size.id, rounds)) {
+          expect(laid, `${size.id} at ${rounds} rounds`).toBeUndefined();
+          continue;
+        }
         expect(laid, `${size.id} at ${rounds} rounds`).toBeDefined();
         for (const piece of [laid!.yoke, laid!.body, laid!.sleeve]) {
           for (const p of piece.placed) {
@@ -203,6 +239,7 @@ describe("as few plain rounds as can be", () => {
     for (const size of measured) {
       for (let rounds = 23; rounds <= 41; rounds += 3) {
         const g = { stitches: 3.2, rounds: rounds / 10 };
+        if (tooFew(size.id, rounds)) continue;
         const laid = laidOut(years, budgets(size.finished, g), reachAt(g))!;
         for (const piece of [laid.yoke, laid.body, laid.sleeve]) {
           for (const frame of piece.frames) {
@@ -221,6 +258,7 @@ describe("as few plain rounds as can be", () => {
     for (const size of measured) {
       for (let rounds = 23; rounds <= 29; rounds += 3) {
         const g = { stitches: 3.2, rounds: rounds / 10 };
+        if (tooFew(size.id, rounds)) continue;
         const laid = laidOut(years, budgets(size.finished, g), reachAt(g))!;
         const found = [laid.yoke, laid.body, laid.sleeve].flatMap(cuts).find((cut) => cut.startsWith("2019"));
         expect(found, `${size.id} at ${rounds} rounds`).toMatch(/^2019 Sheep/);
@@ -232,11 +270,13 @@ describe("as few plain rounds as can be", () => {
     for (const size of measured) {
       for (let rounds = 23; rounds <= 41; rounds += 3) {
         const g = { stitches: 3.2, rounds: rounds / 10 };
+        if (tooFew(size.id, rounds)) continue;
         const laid = laidOut(years, budgets(size.finished, g), reachAt(g))!;
         const all = [laid.yoke, laid.body, laid.sleeve].flatMap(cuts);
         const [flowers, lattice, strips] = [2023, 2026, 2025].map((year) => all.find((cut) => cut.startsWith(String(year)))!);
         if (/cropped/i.test(flowers)) expect(lattice, `${size.id} at ${rounds} rounds: ${flowers}`).toMatch(/Two bands|Cropped to [2468] /);
-        expect(strips, `${size.id} at ${rounds} rounds`).not.toBe("2025 With the dotted strip (16)");
+        // While anything else whole will do: in the smallest child's, at some tensions, nothing else fills its sleeve.
+        if (size.id !== "k1") expect(strips, `${size.id} at ${rounds} rounds`).not.toBe("2025 With the dotted strip (16)");
       }
     }
   }, 120000);

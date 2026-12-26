@@ -3,7 +3,7 @@ import { buildSweater } from "../../engine/engine";
 import { kinds } from "../../../pattern/kinds";
 import raglan from "../feline-raglan";
 import yoke from "../feline-yoke";
-import { measured } from "../wool-week/strips/design";
+import { adults as measured } from "../wool-week/strips/design";
 import { type Knitted, countsOf, cuffBandOf, felineOn, gauge, hemRow, knit } from "./knit";
 import { cuffBand, cuffCreature, hemBand, hemCreature, hemGap, mirrored, neckBands, sleeveFeline } from "./motifs";
 import { CREAM, GROUND, RED, type FelineId, drawFeline, rasterFeline } from "./raster";

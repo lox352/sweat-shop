@@ -200,6 +200,15 @@
   }
 }
 
+/* A choice that can't be made at the knitter's tension, which its card says in place of what it is. */
+.is-out:not(.is-chosen) {
+  cursor: default;
+}
+
+.is-out:not(.is-chosen) > strong {
+  opacity: 0.5;
+}
+
 .size-coming {
   margin: 0.45rem 0 0;
   font-size: var(--text-s);
