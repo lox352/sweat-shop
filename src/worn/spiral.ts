@@ -26,6 +26,10 @@ const closing = 6;
  *
  * But the edges, at the neck, the cuffs and the hem, are level, as a knitter
  * closes them with the end of the yarn.
+ *
+ * It stands on the shape being even. One whose sleeves are not the same
+ * knitting is kept as it settled, and has some of its spiral in it still:
+ * no design has such sleeves, and shapes.test.ts would find its joins off.
  */
 export const spiralled = ({ stitches, rounds, roundPieces }: Knitting, { down, round, rounds: whole, pieceOf }: Places, positions: Float32Array): void => {
   const [yoke] = roundPieces;

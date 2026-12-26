@@ -107,7 +107,7 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
   const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
   expect(Math.abs(side(1) - side(-1))).toBeLessThan(0.5);
-  // It is knitted in a spiral: a round of any piece ends level with the beginning of the next, not of its own.
+  // It is knitted in a spiral: a round of any piece ends level with the beginning of the next, not of its own. Off, and its shape may not be an even one: see worn/spiral.
   const worked = built.knitting.rounds.map((round, index) => ({ ids: fabric(round), piece: built.knitting.roundPieces[index], kind: built.knitting.roundKinds[index] ?? "round" }));
   for (const name of ["yoke", "body", "sleeve-left", "sleeve-right"]) {
     const rounds = worked.filter(({ piece, kind }) => piece === name && kind === "round").map(({ ids }) => ids);
