@@ -51,7 +51,7 @@ test("Home offers each family as one card, named for the family, which opens as 
   await cards.filter({ hasText: "Nasca Felines" }).click();
   await expect(title(page)).toHaveText("Nasca Felines, raglan", landing);
   await expect(eyebrow(page)).toHaveText("Sweat Shop · Nasca Felines");
-  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
+  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true }).click();
   await expect(chosen(page, "Yoke")).toContainText("Raglan");
   // A choice goes to another design in place of this one, as another size is chosen: back is back to Home.
   await choose(page, "Yoke", "Round");
@@ -69,13 +69,13 @@ test("a choice of a family's option goes to the design made that way, keeping th
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
   await page.locator(".pages-page[data-current] .colourway-option", { hasText: "Night" }).click();
   await expect(page.locator(".pages-page[data-current] .colourway-option.is-chosen")).toHaveText("Night");
-  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
+  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true }).click();
 
   await choose(page, "Yoke", "Round");
   await expect(page).toHaveURL(/#\/sweater\/feline-yoke\?(.+&)?tab=size(&|$)/);
   await expect(title(page)).toHaveText("Nasca Felines, round yoke", landing);
   await expect(eyebrow(page)).toHaveText("Sweat Shop · Nasca Felines");
-  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { selected: true })).toHaveText("Size");
+  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { selected: true })).toHaveText("Construction");
   await expect(chosen(page, "Yoke")).toContainText("Round");
   await expect(page.locator(".size-option.is-chosen strong")).toHaveText("L");
   await expect(page.getByRole("button", { name: /^Bottom up/ })).toHaveAttribute("aria-pressed", "true");
