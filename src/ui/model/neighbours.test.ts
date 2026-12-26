@@ -12,6 +12,17 @@ it("finds something to measure every stitch of the test sweater against, both wa
   expect(neighboursOf(built.stitches, built.rounds).pairs.every((id) => id >= 0)).toBe(true);
 });
 
+it("measures the first of a round against the next, and not the last of the round before, which may be a round away", () => {
+  const { stitches, knitting } = buildSweater(testSweater, "one");
+  const { drawn, pairs } = neighboursOf(stitches, knitting.rounds);
+  const place = new Map(drawn.map((stitch, index) => [stitch.id, index]));
+  const firsts = knitting.rounds.filter((round) => round.length > 1 && place.has(round[0]) && place.has(round[1]));
+  expect(firsts.length).toBeGreaterThan(5);
+  for (const [first, next] of firsts) {
+    expect([...pairs.slice(place.get(first)! * 4, place.get(first)! * 4 + 2)].sort((a, b) => a - b)).toEqual([first, next]);
+  }
+});
+
 /*
  * Facing is a question of the pose too, and the test sweater's is no shape
  * to ask it of: see physics/pose.test.ts. The design's smallest and largest
