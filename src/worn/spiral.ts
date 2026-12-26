@@ -27,7 +27,9 @@ const closing = 6;
  * take it into the wearer. There it goes by the step the other way.
  *
  * But the edges, at the neck, the cuffs and the hem, are level, as a knitter
- * closes them with the end of the yarn.
+ * closes them with the end of the yarn. That is where the yarn ends: a piece
+ * whose rounds were moved to begin somewhere else ends on part of a round,
+ * and its edge is level either side of there, not of its join.
  *
  * It stands on the shape being even. One whose sleeves are not the same
  * knitting is kept as it settled, and has some of its spiral in it still:
@@ -58,12 +60,20 @@ export const spiralled = ({ stitches, rounds, roundPieces }: Knitting, { down, r
     }
   }
 
+  /** How far round from its join each piece ends: nowhere, but where its last is part of a round. */
+  const ends = Object.fromEntries(Object.keys(whole).map((piece) => [piece, 0]));
+  pieceOf.forEach((piece, id) => {
+    if (piece !== undefined && down[id] > whole[piece].length - 1) ends[piece] += 1 / whole[piece][whole[piece].length - 1].length;
+  });
+
   for (const stitch of stitches) {
     const { id } = stitch;
     const piece = pieceOf[id];
     if (piece === undefined) continue;
     const fromEdge = piece === yoke ? down[id] : whole[piece].length - 1 - down[id];
-    const by = (round[id] - 0.5) * Math.min(Math.max(fromEdge / closing, 0), 1);
+    const closed = 1 - Math.min(Math.max(fromEdge / closing, 0), 1);
+    const atEdge = ends[piece] - (round[id] < ends[piece] ? 1 : 0);
+    const by = (round[id] - 0.5) * (1 - closed) + atEdge * closed;
     if (by === 0) continue;
     const worked = worksInto(stitch).filter((above) => pieceOf[above] === piece);
     const above = worked[worked.length >> 1];
