@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sweaterById } from "../compiler/designs";
 import { buildSweater } from "../compiler/engine/engine";
-import { isFabric, worksInto } from "../pattern/Stitch";
+import { isFabric } from "../pattern/Stitch";
 import { placesOf } from "./places";
 import { spiralled } from "./spiral";
 
@@ -70,15 +70,10 @@ describe("level rounds moved to the spiral they are knitted in", () => {
     }
   });
 
-  it("moves each stitch half a round at most, and hardly along it", () => {
-    // But where one piece is worked out of another, which these tubes are not laid side by side for.
-    const joining = new Set<number>();
-    for (const stitch of knitting.stitches) {
-      for (const below of worksInto(stitch)) if (places.pieceOf[below] !== places.pieceOf[stitch.id]) joining.add(below).add(stitch.id);
-    }
+  it("moves each stitch half a round at most, and hardly along it, at the armholes too", () => {
     for (const { id } of knitting.stitches) {
       const piece = places.pieceOf[id];
-      if (piece === undefined || joining.has(id)) continue;
+      if (piece === undefined) continue;
       const wide = (2 * Math.PI * radius) / places.rounds[piece][Math.floor(places.down[id])].length;
       expect(Math.hypot(laid[id * 3] - level[id * 3], laid[id * 3 + 2] - level[id * 3 + 2]) / wide).toBeLessThan(0.05);
       expect(Math.abs(laid[id * 3 + 1] - level[id * 3 + 1])).toBeLessThan(0.55);

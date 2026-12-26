@@ -20,9 +20,11 @@ const closing = 6;
  * So a stitch before the middle of its round goes back up its column towards
  * the one it was worked into, and one after the middle on down towards the
  * one worked into it: half way, right at the join, where the two meet. It is
- * its own column's step it goes by, whatever piece the next stitch is in, so
- * the spiral runs on from the yoke down the body and down each sleeve from
- * under the arm, and closes up where the rounds do.
+ * its own column's step it goes by, so the spiral closes up where the rounds
+ * do, and runs on from the yoke down the body, and down each sleeve from
+ * under the arm. But a step within its piece: at the corners of an armhole
+ * the stitch the other side is several rounds away, and a share of that would
+ * take it into the wearer. There it goes by the step the other way.
  *
  * But the edges, at the neck, the cuffs and the hem, are level, as a knitter
  * closes them with the end of the yarn.
@@ -36,13 +38,13 @@ export const spiralled = ({ stitches, rounds, roundPieces }: Knitting, { down, r
   const level = positions.slice();
   const isPlaced = (id: number) => pieceOf[id] !== undefined;
 
-  /** The first stitch worked into each, or -1. */
+  /** The first stitch of its piece worked into each, or -1. */
   const child = new Int32Array(stitches.length).fill(-1);
   /** Those before and after it in its round, or itself: on its own side of the join, which a short row runs straight across, and where the level rounds are a row apart. */
   const before = Int32Array.from(child, (_, id) => id);
   const after = before.slice();
   for (const stitch of stitches) {
-    if (isPlaced(stitch.id)) for (const below of worksInto(stitch)) if (child[below] === -1) child[below] = stitch.id;
+    if (isPlaced(stitch.id)) for (const below of worksInto(stitch)) if (child[below] === -1 && pieceOf[below] === pieceOf[stitch.id]) child[below] = stitch.id;
   }
   for (const ids of rounds) {
     let previous = -1;
@@ -63,10 +65,10 @@ export const spiralled = ({ stitches, rounds, roundPieces }: Knitting, { down, r
     const fromEdge = piece === yoke ? down[id] : whole[piece].length - 1 - down[id];
     const by = (round[id] - 0.5) * Math.min(Math.max(fromEdge / closing, 0), 1);
     if (by === 0) continue;
-    const worked = worksInto(stitch).filter(isPlaced);
+    const worked = worksInto(stitch).filter((above) => pieceOf[above] === piece);
     const above = worked[worked.length >> 1];
     const below = child[id];
-    // A new stitch was worked into nothing, and a bound off one has nothing worked into it: then the step the other way does.
+    // Nor has a new stitch one it was worked into, or a bound off one any worked into it.
     const [to, from] = below !== -1 && (by > 0 || above === undefined) ? [below, id] : [id, above];
     if (from === undefined) continue;
     const [x, y, z] = [level[to * 3] - level[from * 3], level[to * 3 + 1] - level[from * 3 + 1], level[to * 3 + 2] - level[from * 3 + 2]];
