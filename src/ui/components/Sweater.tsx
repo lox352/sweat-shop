@@ -4,11 +4,12 @@ import { choicesOf, familyOf, madeWith, sweaterById } from "../../library/catalo
 import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
 import { defaultSize, yokeRounds } from "../../reading/counted";
 import { useKnitted, useKnitting } from "../useSweater";
-import { useFit } from "../useFit";
+import { useFits } from "../useFits";
 import { useColourway } from "../useColourway";
 import { currentEdition, knitsUp } from "../../library/editions";
 import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
+import { type Way, nearestFirst } from "../../library/fits";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals } from "../../reading/progress";
@@ -26,6 +27,7 @@ import { ColourwayGrid } from "./ColourwayChoice";
 import { ColoursAdjust, TrimSheet } from "./ColoursAdjust";
 import { useColourwayChoice } from "../useColourwayChoice";
 import { useTabAddress } from "../useTabAddress";
+import OptionCard from "./OptionCard";
 import TensionSheet from "./TensionSheet";
 import { Schematic } from "./Schematic";
 import { Measurements } from "./Measurements";
@@ -48,7 +50,11 @@ import "./Sweater.css";
  * theirs where the design can (see Design.fitting). It is worked out under a
  * bar, and then the page is that pattern's: the jumper on the
  * stage, the size laid flat and its measurements, the colours and the wool
- * they take, and what Start knitting starts.
+ * they take, and what Start knitting starts. Then every other choice there
+ * is on the page - the sizes, the ways up, the family's other designs - is
+ * worked out for that tension behind it, and can be made once it is: so a
+ * choice goes from one recalculated pattern to another, and never by way of
+ * the pattern as written (see useFits).
  *
  * And every size can be knitted either way up: from the top down, as it is
  * designed, or from the bottom up, the same sweater turned over (see
@@ -130,27 +136,54 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const [given, setGiven] = useState<Tension>();
   const tension = given && !sameTension(size, given) ? given : undefined;
   /*
-   * The pattern recalculated for that tension, once it is asked for: worked
-   * out on the device (see useFit). Another size, or another tension, is
-   * another question, and what was worked out for the last is not its answer.
+   * The pattern recalculated for that tension, worked out on the device as
+   * soon as it is given, and after it every other way the page offers of
+   * making the sweater, those nearest what is chosen first: see useFits. A
+   * design that can't be recalculated is not, and nor is a size whose own
+   * tension it is: they are as written.
    */
-  const { state: fit, ask, reset } = useFit();
-  const askingFor = (design: string, sizeOf: string, at: Tension | undefined, bottomUp: boolean) => `${design} ${sizeOf} ${at?.stitchesPer10cm} ${at?.roundsPer10cm} ${bottomUp ? "up" : "down"}`;
-  const asking = askingFor(sweater.id, size.id, tension, up);
-  const [asked, setAsked] = useState<string>();
-  const answer = asked === asking ? fit : ({ at: "rest" } as const);
-  // From the cast-on a design lays a sweater out one way: its ways are of the rest of one part knitted (see Refit).
-  const found = answer.at === "working" || answer.at === "shown" ? answer.found[0] : undefined;
-  /* What was worked out, once it is all done: the page becomes the recalculated pattern's at once. */
-  const fitted = answer.at === "shown" ? found : undefined;
-  const working = answer.at === "working";
-  const soFar = answer.at === "working" ? answer.fraction : 0;
+  const wayTo = (design: string, sizeOf: string, bottomUp: boolean): Way => ({ design, sizeId: sizeOf, bottomUp: bottomUp && knitsUp(design, sizeOf) });
+  const way = wayTo(sweater.id, size.id, up);
+  const aim = switching ? goingTo : sweater.id;
+  const ways = useMemo(() => {
+    if (!given) return [];
+    const all = (family?.designs ?? [{ id: sweaterId }]).flatMap(({ id }) => {
+      const design = sweaterById(id);
+      if (!design?.fitting) return [];
+      return design.sizes
+        .filter((one) => !sameTension(one, given))
+        .flatMap((one) => [false, true].filter((bottomUp) => !bottomUp || knitsUp(id, one.id)).map((bottomUp) => ({ design: id, sizeId: one.id, bottomUp })));
+    });
+    const chosen = family ? choicesOf(family, aim) : {};
+    const apart = (id: string) => (family ? family.options.filter((option) => choicesOf(family, id)[option.id] !== chosen[option.id]).length : 0);
+    return nearestFirst(all, { design: aim, sizeId: size.id, bottomUp: up }, sweater.sizes.map((one) => one.id), apart);
+  }, [given, family, sweaterId, sweater, aim, size.id, up]);
+  const fitOf = useFits(ways, sweater.fitting ? given : undefined);
+  const isWay = (a: Way, b: Way) => a.design === b.design && a.sizeId === b.sizeId && a.bottomUp === b.bottomUp;
+  /** The choices still to be worked out: until one is, there is nothing of it to show. */
+  const toCome = ways.filter((one) => ["waiting", "working"].includes(fitOf(one).at));
+  const coming = (to: Way) => toCome.some((one) => isWay(one, to));
+  const left = toCome.length;
+  const answer = tension && sweater.fitting ? fitOf(way) : undefined;
+  const working = answer?.at === "waiting" || answer?.at === "working";
+  const soFar = answer?.at === "working" ? answer.fraction : 0;
+  /** The pattern recalculated, once it is: what is started, and what the card says the changes of. */
+  const fitted = answer?.at === "shown" ? answer.fitted : undefined;
+  /*
+   * And what the page is of: that, or while it is being worked out for
+   * another tension, the one it was of: it goes from the one to the other,
+   * and not back to the pattern as written between. Where it was of the
+   * pattern as written, it is still.
+   */
+  const [lastShown, setLastShown] = useState<{ way: Way; fitted: Fitted }>();
+  if (!working && lastShown?.fitted !== fitted) setLastShown(fitted && { way, fitted });
+  const pageOf = fitted ?? (working && lastShown && isWay(lastShown.way, way) ? lastShown.fitted : undefined);
   const remade = useMemo(() => {
-    if (!fitted) return undefined;
+    if (!pageOf) return undefined;
     // Knitted from the bottom up, it is drawn as the sweater it was turned over from: see SweaterModel.
-    const knitting = decodeEdition(fitted.file);
-    return { knitting, drawn: fitted.twin ? decodeEdition(fitted.twin) : knitting };
-  }, [fitted]);
+    const knitting = decodeEdition(pageOf.file);
+    return { knitting, drawn: pageOf.twin ? decodeEdition(pageOf.twin) : knitting };
+  }, [pageOf]);
 
   // The knitting the page is of: the pattern's, or the one recalculated, the way up it is to be knitted.
   const written = useKnitting(sweater, size.id, undefined, up);
@@ -161,7 +194,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const pictured = remade?.drawn ?? asDesigned;
   const { stitches, rounds, index } = built;
   /** The size as it will be knitted: recalculated, at the knitter's tension and what that comes to. */
-  const sized: SizeAbout = useMemo(() => (fitted ? { ...size, ...fitted.tension, finished: fitted.finished } : size), [size, fitted]);
+  const sized: SizeAbout = useMemo(() => (pageOf ? { ...size, ...pageOf.tension, finished: pageOf.finished } : size), [size, pageOf]);
   /** What is up from the foot over the pages, if anything: the trim, or the colourway's wools to change. See Sheet. */
   const [sheet, setSheet] = useState<"trim" | "customise" | "tension">();
   const closeSheet = useCallback(() => setSheet(undefined), []);
@@ -170,7 +203,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
 
   const published = useMemo(() => sweater.colourways.find((c) => c.id === colourwayId) ?? sweater.colourways[0], [sweater, colourwayId]);
   // A colourway that steps down the garment follows where a sweater recalculated puts its bands.
-  const { colourway: laid } = useColourway(published, fitted?.placement);
+  const { colourway: laid } = useColourway(published, pageOf?.placement);
   const colourway = useMemo(() => trimmed(laid, trim), [laid, trim]);
   const palette = useMemo(() => paletteOf(colourway, own), [colourway, own]);
   const onStage = showing ?? palette;
@@ -178,8 +211,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const added = useMemo(() => woolsAdded(trimmed(published, trim), colourway), [published, trim, colourway]);
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
   const metres = useMemo(
-    () => (fitted ? metresFor({}, stitches, rounds, yarnPerStitch(size, fitted.tension)) : metresFor(size, stitches, rounds)),
-    [size, fitted, stitches, rounds],
+    () => (pageOf ? metresFor({}, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor(size, stitches, rounds)),
+    [size, pageOf, stitches, rounds],
   );
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
   // Pictured whole, every stitch in its wool.
@@ -249,23 +282,18 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
 
   // The pattern as written again: whatever was being worked out, or was, is let go.
   const usePatterns = () => {
-    reset();
     setGiven(undefined);
     setSheet(undefined);
   };
   // A tension taken from its card: the knitter's from now, and the pattern recalculated for it where the design can be.
   const take = (taken: Tension) => {
     setSheet(undefined);
-    setGiven(taken);
-    reset();
-    if (!sweater.fitting) return;
-    setAsked(askingFor(sweater.id, size.id, taken, up));
-    ask({ design: sweater.id, sizeId: size.id, tension: taken, ...(up ? { bottomUp: true } : {}) });
+    // As its own object, so that the same one taken again, where it could not be worked out, is asked for again: see useFits.
+    setGiven({ ...taken });
   };
   /*
    * The other way up: the same sweater, and the same tension, once its
-   * knitting is to hand - until then the page is wholly as it was. See
-   * below for what is asked for again.
+   * knitting is to hand - until then the page is wholly as it was.
    */
   const knitUp = (bottomUp: boolean) => {
     if (bottomUp === up) return;
@@ -289,30 +317,18 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     navigate({ pathname: `/sweater/${designId}`, search: keepingTab(search) }, { replace: true });
   };
   /*
-   * Come to be of other knitting - another of the family's designs, or the
-   * other way up - once it is to hand, and before it is first shown: the
-   * knitter's own wools go with it a ball at a time, by the wools they were
-   * shown it in (see ownCarried), and a pattern recalculated for their
-   * tension, or being, is recalculated for it: it was asked for, and nothing
-   * else has changed. Another size is another question: what was worked out
-   * for the last was let go when it was chosen.
+   * Come to be another of the family's designs, once its knitting is to hand
+   * and before it is first shown: the knitter's own wools go with it a ball
+   * at a time, by the wools they were shown it in (see ownCarried).
    */
-  const knitting = `${sweater.id} ${up ? "up" : "down"}`;
-  const knittingWas = useRef({ knitting, design: sweater.id, colourway });
+  const designWas = useRef({ design: sweater.id, colourway });
   useLayoutEffect(() => {
-    const was = knittingWas.current;
-    knittingWas.current = { knitting, design: sweater.id, colourway };
-    if (was.knitting === knitting) return;
-    if (was.design !== sweater.id) {
-      setGoingTo((going) => (going === sweater.id ? undefined : going));
-      setOwn((current) => ownCarried(was.colourway, current, colourway));
-    }
-    if (asked === undefined || asked === asking || fit.at === "rest") return;
-    reset();
-    if (!tension || !sweater.fitting) return;
-    setAsked(asking);
-    ask({ design: sweater.id, sizeId: size.id, tension, ...(up ? { bottomUp: true } : {}) });
-  }, [knitting, sweater, colourway, up, asked, asking, fit.at, reset, ask, tension, size.id]);
+    const was = designWas.current;
+    designWas.current = { design: sweater.id, colourway };
+    if (was.design === sweater.id) return;
+    setGoingTo((going) => (going === sweater.id ? undefined : going));
+    setOwn((current) => ownCarried(was.colourway, current, colourway));
+  }, [sweater, colourway]);
   const openTension = () => setSheet("tension");
   /** The tension the page is of: the pattern's, or the knitter's. */
   const shown = tension ?? size;
@@ -338,20 +354,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     <>
       <div className="size-chooser">
         {sweater.sizes.map((option) => (
-          <button
+          <OptionCard
             key={option.id}
-            type="button"
-            className={`size-option${option.id === size.id ? " is-chosen" : ""}`}
-            aria-pressed={option.id === size.id}
-            onClick={() => {
-              // Another size is another pattern: what was being worked out for the last is let go.
-              reset();
-              startTransition(() => setSizeId(option.id));
-            }}
-          >
-            <strong>{option.label}</strong>
-            <span className="quiet">{option.fits ?? `to fit ${option.toFitChestCm}cm`}</span>
-          </button>
+            className="size-option"
+            label={option.label}
+            about={option.fits ?? `to fit ${option.toFitChestCm}cm`}
+            chosen={option.id === size.id}
+            coming={coming(wayTo(aim, option.id, up))}
+            onChoose={() => startTransition(() => setSizeId(option.id))}
+          />
         ))}
       </div>
       {family?.options.map((option) => (
@@ -363,17 +374,16 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
               const to = madeWith(family, { ...choices, [option.id]: choice.id });
               const chosen = choices[option.id] === choice.id;
               return (
-                <button
+                <OptionCard
                   key={choice.id}
-                  type="button"
-                  className={`style-option${chosen ? " is-chosen" : ""}`}
-                  aria-pressed={chosen}
+                  className="style-option"
+                  label={choice.label}
+                  about={choice.about}
+                  chosen={chosen}
+                  coming={!!to && coming(wayTo(to, size.id, up))}
                   disabled={!to}
-                  onClick={() => to && makeAs(to)}
-                >
-                  <strong>{choice.label}</strong>
-                  <span className="quiet">{choice.about}</span>
-                </button>
+                  onChoose={() => to && makeAs(to)}
+                />
               );
             })}
           </div>
@@ -384,17 +394,16 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           <h3 id="size-construction-heading">Construction</h3>
           {/* The same sweater either way up: which end it is begun from. */}
           <div className="construction-chooser">
-            {constructions.map((way) => (
-              <button
-                key={way.id}
-                type="button"
-                className={`construction-option${way.up === up ? " is-chosen" : ""}`}
-                aria-pressed={way.up === up}
-                onClick={() => knitUp(way.up)}
-              >
-                <strong>{way.label}</strong>
-                <span className="quiet">{way.about}</span>
-              </button>
+            {constructions.map((one) => (
+              <OptionCard
+                key={one.id}
+                className="construction-option"
+                label={one.label}
+                about={one.about}
+                chosen={one.up === up}
+                coming={coming(wayTo(aim, size.id, one.up))}
+                onChoose={() => knitUp(one.up)}
+              />
             ))}
           </div>
         </section>
@@ -406,7 +415,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           <p>
             {shown.stitchesPer10cm} stitches and {shown.roundsPer10cm} rounds to 10cm
             <span className="quiet">
-              {working ? "Recalculating the pattern. This can take a few minutes." : fitted ? "Recalculated for yours" : tension ? (sweater.fitting ? "Yours: the pattern is not recalculated for it" : "Yours: the pattern is as written") : "The pattern's own"}
+              {working ? "Recalculating the pattern. This can take up to a minute." : fitted ? "Recalculated for yours" : tension ? (sweater.fitting ? "Yours: the pattern is not recalculated for it" : "Yours: the pattern is as written") : "The pattern's own"}
             </span>
           </p>
           {working ? (
@@ -419,14 +428,20 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             </Button>
           )}
         </div>
+        {/* The choices still to come, which turn a ring until they are here. */}
+        {!working && left > 0 && (
+          <p className="quiet size-coming">
+            Recalculating the other choices: {ways.length - left} of {ways.length} ready.
+          </p>
+        )}
         {working && (
           <div role="status" className="size-working">
             <progress value={soFar} max={1} aria-label="How far the recalculating has got" />
           </div>
         )}
-        {(answer.at === "failed" || (answer.at === "shown" && !found)) && (
+        {answer?.at === "failed" && (
           <p role="alert">
-            <strong>The pattern can't be recalculated for that tension.</strong> {answer.at === "failed" ? answer.why : answer.unfitted.map((not) => not.why).join(" ")}
+            <strong>The pattern can't be recalculated for that tension.</strong> {answer.why}
           </p>
         )}
       </section>
@@ -542,8 +557,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
       pages: [
         // The size, and the tension it is to be knitted at: what the pages after are of.
         { id: "choose", label: "Size", content: choosing },
-        { id: "flat", label: `Size ${size.label}${fitted ? " at your tension" : ""}, laid flat, to scale`, content: <Schematic size={sized} /> },
-        { id: "measurements", label: `Size ${size.label}${fitted ? " at your tension" : ""}, finished`, content: <Measurements size={sized} /> },
+        { id: "flat", label: `Size ${size.label}${pageOf ? " at your tension" : ""}, laid flat, to scale`, content: <Schematic size={sized} /> },
+        { id: "measurements", label: `Size ${size.label}${pageOf ? " at your tension" : ""}, finished`, content: <Measurements size={sized} /> },
       ],
     },
     {
@@ -566,14 +581,14 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         // Of a family, the family's name over the design's own.
         eyebrow={family?.name ?? "a design"}
         stage={
-          remade && fitted ? (
-            <OwnModel sweaterId={sweater.id} size={size} knitting={remade.drawn} tension={fitted.tension} palette={onStage} turned={!!fitted.twin} fill />
+          remade && pageOf ? (
+            <OwnModel sweaterId={sweater.id} size={size} knitting={remade.drawn} tension={pageOf.tension} palette={onStage} turned={!!pageOf.twin} fill />
           ) : (
             <SweaterModel sweaterId={sweater.id} sizeId={size.id} bottomUp={up} palette={onStage} soFar={allWorked} fill />
           )
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
-        badge={`${size.label} · ${up ? "bottom up · " : ""}${fitted ? `${fitted.tension.stitchesPer10cm} sts & ${fitted.tension.roundsPer10cm} rounds · ` : ""}${colourwayLabel(colourway, own)}`}
+        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${colourwayLabel(colourway, own)}`}
         tabsLabel="This design"
         groups={groups}
         first={first}

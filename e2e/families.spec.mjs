@@ -182,3 +182,86 @@ test("a pattern recalculated for the knitter's tension is recalculated for the d
   expect(project.edition).not.toBe(editions["feline-yoke"].m.current);
   expect(await page.evaluate((key) => localStorage.getItem(key) !== null, `edition-feline-yoke--m--${project.edition}`)).toBe(true);
 });
+
+test("with a tension given, every other choice is recalculated behind the page, can't be made until it is, and then goes straight to its own", async ({ page }) => {
+  test.setTimeout(360_000);
+  const tension = "26 sts & 26 rounds";
+  await page.goto("#/sweater/wool-week-strips-once-oldest?size=l&tab=size");
+  const section = page.getByRole("region", { name: "Tension", exact: true });
+  const recalculate = async (stitches, rounds) => {
+    await section.getByRole("button", { name: "Change", exact: true }).click();
+    const card = page.getByRole("dialog", { name: "Your tension" });
+    await card.getByLabel("Stitches to 10cm").fill(String(stitches));
+    await card.getByLabel("Rounds to 10cm").fill(String(rounds));
+    await card.getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
+  };
+  const option = (name) => page.locator(".pages-page[data-current]").getByRole("button", { name });
+  await expect(section).toContainText("32 stitches and 38 rounds to 10cm", landing);
+  await expect(page.locator(".is-coming")).toHaveCount(0);
+  await recalculate(26, 26);
+  // The one chosen first: every other waits, turning its ring, and the one chosen never does.
+  await expect(option(/^Fitted/)).toBeDisabled();
+  await expect(option(/^Fitted/)).toHaveAttribute("aria-busy", "true");
+  await expect(option(/^4XL/)).toBeDisabled();
+  await expect(option(/^Round/)).toBeEnabled();
+  await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
+  await expect(section).toContainText(/Recalculating the other choices: \d+ of 64 ready\./);
+
+  // From here on the page is never of a pattern at any other tension: what its badge says is watched, whatever is chosen.
+  await expect(page.locator(".stage-badge")).toContainText(tension);
+  await page.evaluate(() => {
+    window.badges = [];
+    const read = () => window.badges.push(document.querySelector(".stage-badge")?.textContent ?? "");
+    new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  const goesTo = async (name, badge, heading) => {
+    await expect(option(name)).toBeEnabled({ timeout: 150_000 });
+    await option(name).click();
+    await expect(page.locator(".stage-badge")).toContainText(badge, landing);
+    if (heading) await expect(title(page)).toHaveText(heading, landing);
+    await expect(section.locator(".size-recalculated")).toBeVisible();
+  };
+  await goesTo(/^Bottom up/, `L · bottom up · ${tension}`);
+  await goesTo(/^Fitted/, `L · bottom up · ${tension}`, "Each Year Once, shaped");
+  await goesTo(/^The body's/, `L · bottom up · ${tension}`, "Thirteen Strips, shaped");
+  await goesTo(/^XL/, `XL · bottom up · ${tension}`);
+  await goesTo(/^Top down/, `XL · ${tension}`);
+  const badges = await page.evaluate(() => window.badges);
+  expect(badges.length).toBeGreaterThan(0);
+  expect(badges.filter((badge) => !badge.includes(tension))).toEqual([]);
+
+  // Another tension: the page keeps the sweater it has until that one's is ready, and nothing is started meanwhile.
+  await recalculate(28, 30);
+  await expect(section.getByRole("status")).toBeVisible();
+  await expect(page.locator(".stage-badge")).toContainText(tension);
+  await expect(page.locator(".ready-start")).toBeDisabled();
+  await expect(page.locator(".stage-badge")).toContainText("28 sts & 30 rounds", { timeout: 150_000 });
+  await expect(page.locator(".ready-start")).toBeEnabled();
+  // Put back, the pattern is as written, and every choice there to be made.
+  await section.getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByRole("dialog", { name: "Your tension" }).getByRole("button", { name: "Back to the pattern as written", exact: true }).click();
+  await expect(page.locator(".is-coming")).toHaveCount(0);
+  await expect(page.locator(".stage-badge")).not.toContainText("rounds");
+});
+
+test("where the recalculating can't be fetched the page says so, and no choice is left waiting for it", async ({ page }) => {
+  await page.route(/fit\.worker/, (route) => route.abort());
+  await page.goto("#/sweater/wool-week-strips-once-oldest?size=l&tab=size");
+  const section = page.getByRole("region", { name: "Tension", exact: true });
+  await expect(section).toContainText("32 stitches and 38 rounds to 10cm", landing);
+  const recalculate = async () => {
+    await section.getByRole("button", { name: "Change", exact: true }).click();
+    const card = page.getByRole("dialog", { name: "Your tension" });
+    await card.getByLabel("Stitches to 10cm").fill("26");
+    await card.getByLabel("Rounds to 10cm").fill("26");
+    await card.getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
+  };
+  await recalculate();
+  await expect(section.getByRole("alert")).toContainText("Check your connection and try again", landing);
+  await expect(page.locator(".is-coming")).toHaveCount(0);
+  // Asked again with a connection, it is worked out.
+  await page.unroute(/fit\.worker/);
+  await recalculate();
+  await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
+  await expect(section.getByRole("alert")).toHaveCount(0);
+});

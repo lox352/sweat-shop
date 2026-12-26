@@ -1,7 +1,8 @@
 import { asEdition } from "../library/editions/own";
+import type { EditionFile } from "../library/editions/format";
 import type { FitAnswer, FitQuestion } from "../library/fit";
 import { bottomUp as turnedOver } from "./engine/bottom-up";
-import { fit, fitOptions, startAfter } from "./fit";
+import { type Fit, fit, fitOptions, startAfter } from "./fit";
 
 /**
  * The fitting, in a worker: the one way a page reaches the compiler, and
@@ -9,6 +10,9 @@ import { fit, fitOptions, startAfter } from "./fit";
  * again (see library/fit). The page waits on it without stopping.
  */
 const scope = self as unknown as { postMessage(answer: FitAnswer): void; onmessage: ((event: MessageEvent<FitQuestion>) => void) | null };
+
+/** The last whole sweater planned: asked for the other way up next, it is that plan turned over, and need not be planned again. */
+let last: { of: string; fitted: Fit; planned: EditionFile } | undefined;
 
 scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tension, round: known, option: only, earlier, bottomUp } }) => {
   // From the bottom up, the yoke the design plans first is knitted last: there is no rest to plan from part way. See mayFit.
@@ -40,12 +44,15 @@ scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tensio
   for (const [nth, option] of ways.entries()) {
     try {
       let told = 0;
-      const fitted = fit({ design, sizeId, knitted, round, tension, option, ...(earlier ? { earlier } : {}) }, (fraction) => {
+      const of = knitted ? undefined : JSON.stringify([design, sizeId, tension.stitchesPer10cm, tension.roundsPer10cm, option]);
+      const again = of !== undefined && last?.of === of ? last : undefined;
+      const fitted = again?.fitted ?? fit({ design, sizeId, knitted, round, tension, option, ...(earlier ? { earlier } : {}) }, (fraction) => {
         // A hundred steps is all a progress bar shows.
         const overall = (nth + fraction) / ways.length;
         if (overall - told >= 0.01) scope.postMessage({ progress: (told = overall) });
       });
-      const planned = await asEdition(fitted.knitted, design, sizeId);
+      const planned = again?.planned ?? (await asEdition(fitted.knitted, design, sizeId));
+      if (of !== undefined) last = { of, fitted, planned };
       // To be knitted from the bottom up: the same sweater turned over, an edition of its own, with the one it was turned from, which it is drawn as.
       let file = planned;
       if (bottomUp) {

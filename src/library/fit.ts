@@ -87,33 +87,59 @@ export interface Unfitted {
   why: string;
 }
 
-/**
- * Ask for the rest of a sweater at a knitter's tension, every way its design
- * can lay it out. `progress` is told how far the working out has got, from 0
- * to 1, and `fitted` each way as it is done. Resolves, when all are, with
- * those that could not be; rejects, with something to say to the knitter,
- * where none could be asked for at all.
- */
-export const askForFit = (
-  question: FitQuestion,
-  on: { progress?: (fraction: number) => void; fitted: (fitted: Fitted) => void },
-): { done: Promise<Unfitted[]>; cancel: () => void } => {
-  const worker = new Worker(new URL("../compiler/fit.worker.ts", import.meta.url), { type: "module" });
-  const unfitted: Unfitted[] = [];
-  const done = new Promise<Unfitted[]>((resolve, reject) => {
-    worker.onmessage = ({ data }: MessageEvent<FitAnswer>) => {
-      if ("progress" in data) return on.progress?.(data.progress);
-      if ("fitted" in data) return on.fitted(data.fitted);
-      if ("cannot" in data && data.option !== undefined) return void unfitted.push({ option: data.option, why: data.cannot });
-      worker.terminate();
-      if ("done" in data) resolve(unfitted);
-      else reject(new Error(data.cannot));
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      reject(new Error("The rest could not be worked out: the part of the site that does it could not be fetched. Check your connection and try again."));
-    };
-  });
-  worker.postMessage(question);
-  return { done, cancel: () => worker.terminate() };
+/** The part of the site that works a fit out could not be fetched, or stopped: nothing is known of the fit. */
+export class FitterLost extends Error {
+  constructor() {
+    super("The pattern could not be worked out: the part of the site that does it could not be fetched, or stopped. Check your connection and try again.");
+  }
+}
+
+/** Somewhere that fits are worked out, one asked after another is done. */
+export interface Fitter {
+  /**
+   * Ask for the rest of a sweater at a knitter's tension, every way its
+   * design can lay it out. `progress` is told how far the working out has
+   * got, from 0 to 1, and `fitted` each way as it is done. Resolves, when
+   * all are, with those that could not be; rejects, with something to say to
+   * the knitter, where none could be: FitterLost, where it was not the
+   * asking that was at fault.
+   */
+  ask: (question: FitQuestion, on: { progress?: (fraction: number) => void; fitted: (fitted: Fitted) => void }) => Promise<Unfitted[]>;
+  /** Stop, whatever is being worked out: it is never answered. */
+  stop: () => void;
+}
+
+/** A worker, fetched when it is first asked, and kept for whatever is asked next. */
+export const fitter = (): Fitter => {
+  let worker: Worker | undefined;
+  const stop = () => {
+    worker?.terminate();
+    worker = undefined;
+  };
+  return {
+    stop,
+    ask: (question, on) =>
+      new Promise((resolve, reject) => {
+        const unfitted: Unfitted[] = [];
+        const at = (worker ??= new Worker(new URL("../compiler/fit.worker.ts", import.meta.url), { type: "module" }));
+        at.onmessage = ({ data }: MessageEvent<FitAnswer>) => {
+          if ("progress" in data) on.progress?.(data.progress);
+          else if ("fitted" in data) on.fitted(data.fitted);
+          else if ("done" in data) resolve(unfitted);
+          else if (data.option !== undefined) unfitted.push({ option: data.option, why: data.cannot });
+          else reject(new Error(data.cannot));
+        };
+        at.onerror = () => {
+          stop();
+          reject(new FitterLost());
+        };
+        at.postMessage(question);
+      }),
+  };
+};
+
+/** Ask for one fit, and be done with where it is worked out: see Fitter. */
+export const askForFit = (question: FitQuestion, on: Parameters<Fitter["ask"]>[1]): { done: Promise<Unfitted[]>; cancel: () => void } => {
+  const one = fitter();
+  return { done: one.ask(question, on).finally(one.stop), cancel: one.stop };
 };
