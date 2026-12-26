@@ -4,11 +4,18 @@
  */
 .page.stage-layout {
   --foot: 0rem;
+  /* What of the screen is kept from the stage, for the title, the tabs and a page's worth to choose from: see .stage. */
+  --kept: 25rem;
   height: 100vh;
   height: 100dvh;
   padding-bottom: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* A page whose way forward is at the foot of its first page, which is to be seen without looking for it. */
+.stage-layout.keeps-way-on {
+  --kept: 29rem;
 }
 
 .stage-layout .title-block {
@@ -20,9 +27,13 @@
 .stage {
   position: relative;
   flex: none;
-  /* One size, whatever is under it: a jumper that changed size as a panel was read was a jumper drawn again each time. */
-  height: min(30vh, 19rem);
-  height: min(30dvh, 19rem);
+  /*
+   * One size, whatever is under it: a jumper that changed size as a panel was read was a jumper drawn again each time.
+   * As much of the screen as leaves what is kept from it, to a little under half; and on a screen too short for that,
+   * something under a third.
+   */
+  height: max(30vh, min(44vh, 100vh - var(--kept), 32rem));
+  height: max(30dvh, min(44dvh, 100dvh - var(--kept), 32rem));
   margin: 0 calc(-1 * var(--gutter));
   background: var(--paper-raised);
   border-bottom: 1px solid var(--rule);
@@ -162,7 +173,7 @@
 @media (min-width: 60rem), (orientation: landscape) and (max-height: 32rem) {
   .page.stage-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 2rem;
   }

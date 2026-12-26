@@ -1186,6 +1186,7 @@ const ProjectView: React.FC<{
   return (
     <>
       <StageLayout
+      keepsWayOn
         title={title}
         eyebrow={eyebrow}
         stage={
