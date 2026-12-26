@@ -712,7 +712,7 @@ const ProjectView: React.FC<{
    * The pieces, each as the knitter is offered it (see reading/pieces), and
    * over the lower part of the screen as the key is, to knit another. The
    * way to them is the piece's name in the panel, where another can be
-   * knitted now: a knitter who keeps to the pattern's order needn't see more.
+   * knitted now; and the jumper's page lists them (see listed).
    */
   const offered = useMemo(() => piecesOffered(built, places, index, sweater.pieces), [built, places, index, sweater.pieces]);
   const another = offered.some((piece) => piece.index !== places.hand && piece.ready);
@@ -823,8 +823,12 @@ const ProjectView: React.FC<{
   const title = project.name ?? sweater.name;
   // A jumper with a name of its own says which design it is in the small line; one without is that design, yours.
   const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}${project.bottomUp ? " · bottom up" : ""}`;
-  // The pieces are listed on the jumper's page once they are knitted out of the pattern's order: each where it is.
-  const listed = !ordered && !position.finished;
+  /*
+   * The pieces listed on the jumper's page, where there is another to choose:
+   * from the bottom up from the start, and from the top down once a sleeve is
+   * on hold. Each that is begun or can be: one only to come is no choice yet.
+   */
+  const listed = !position.finished && (another || !ordered) ? offered.filter((piece) => piece.begun || piece.ready || piece.index === places.hand) : [];
 
   if (exploring && detail && time) {
     return (
@@ -992,10 +996,11 @@ const ProjectView: React.FC<{
         </span>
       </p>
       {/* Each piece where it is, with the way forward - to carry on with the one in hand - and the way to knit another: see PiecesList. */}
-      {listed && (
+      {listed.length > 0 && (
         <section className="jumper-pieces" aria-label="The pieces">
           <PiecesList
             pieces={offered}
+            listed={listed}
             hand={places.hand}
             onKnit={(index) => {
               switchTo(index);
@@ -1038,7 +1043,7 @@ const ProjectView: React.FC<{
         </span>
       </Link>
       {/* The way forward, where the piece in hand's is not above. */}
-      {!listed && (
+      {!listed.length && (
         <Link to={chartPath(project.id, !position.finished)} className="btn btn-primary btn-lg jumper-knit">
           {position.finished ? "Open the chart" : counts.worked === 0 ? "Start knitting" : "Keep knitting"}
         </Link>

@@ -977,10 +977,12 @@ progress alone, and nothing about it changes. Knitted otherwise it keeps
 every piece's place, and whatever shows the knitting - the chart, the
 sweater in three dimensions, the counts and the time left - reads them all.
 
-Most knitters keep to the pattern's order, so the way to another piece is
-out of the way until it is wanted: the piece's name in the panel, which
-opens the pieces, once another can be knitted; a tab of the chart, looked
-at; and, once a knitter has gone out of order, the jumper's page. A note
+The way to another piece is wherever a knitter would look for it, once
+another can be knitted: the jumper's page, which lists the pieces, each with
+the way to knit it; the piece's name in the panel, which opens them over the
+chart; and a tab of the chart, looked at. The jumper's page listed them only
+for a knitter already out of the pattern's order at first, and so kept it
+from everyone who didn't know that they could be. A note
 says so at the moments it matters, to a knitter who may not know: at the
 start, and as other pieces open up, while they keep to the pattern's order;
 and as a piece is finished, which comes next. A piece that can't go on says

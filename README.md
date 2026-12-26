@@ -356,9 +356,10 @@ pattern, and waits only for the stitches it is knitted from.
   in the panel opens the pieces (`PiecesSheet`): each with how far it has
   got, and the way to knit it, or what it waits for. Looking about the
   chart, the tab of another piece says how it stands in the bar under the
-  chart, and offers to knit it there; and once the pieces are knitted out
-  of order, the jumper's page lists them, each where it is. Finishing a
-  piece goes on to the first the pattern has that isn't.
+  chart, and offers to knit it there. And the jumper's page lists the pieces
+  begun and those that can be, each where it is, for as long as there is
+  another to choose. Finishing a piece goes on to the first the pattern has
+  that isn't.
 - **Waiting.** A piece that can't go on until another is knitted further -
   from the bottom up, the round that joins a sleeve before the sleeve is
   finished - says which, and how far that has to go, and takes the knitter
