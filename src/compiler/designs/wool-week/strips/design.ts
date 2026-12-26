@@ -109,9 +109,9 @@ export const stripSampler = ({ id, name, story, layout, shaped = false }: StripS
     },
   }));
   const designers = [...new Set(years.map((y) => y.designer))];
-  // The trims every size knits, which only the years at the neck, waist and wrists decide: the layout's, the same in every size.
+  // The trims every size knits, which only the years at the neck, waist and wrists decide: the layout's, the same in every size. Read off a grown-up's, as a child's takes longest to plan.
   let trims: ReturnType<typeof trimsOf> | undefined;
-  const trimsNow = () => (trims ??= trimsOf(planOf(measured[0].finished, layout).rows));
+  const trimsNow = () => (trims ??= trimsOf(planOf(adults[0].finished, layout).rows));
   // Each colourway with the trims this layout knits, of all those the colourways give.
   let own: Colourway[] | undefined;
   const colourwaysNow = () => {
