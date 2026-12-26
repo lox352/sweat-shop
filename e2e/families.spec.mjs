@@ -243,3 +243,25 @@ test("with a tension given, every other choice is recalculated behind the page, 
   await expect(page.locator(".is-coming")).toHaveCount(0);
   await expect(page.locator(".stage-badge")).not.toContainText("rounds");
 });
+
+test("where the recalculating can't be fetched the page says so, and no choice is left waiting for it", async ({ page }) => {
+  await page.route(/fit\.worker/, (route) => route.abort());
+  await page.goto("#/sweater/wool-week-strips-once-oldest?size=l&tab=size");
+  const section = page.getByRole("region", { name: "Tension", exact: true });
+  await expect(section).toContainText("32 stitches and 38 rounds to 10cm", landing);
+  const recalculate = async () => {
+    await section.getByRole("button", { name: "Change", exact: true }).click();
+    const card = page.getByRole("dialog", { name: "Your tension" });
+    await card.getByLabel("Stitches to 10cm").fill("26");
+    await card.getByLabel("Rounds to 10cm").fill("26");
+    await card.getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
+  };
+  await recalculate();
+  await expect(section.getByRole("alert")).toContainText("Check your connection and try again", landing);
+  await expect(page.locator(".is-coming")).toHaveCount(0);
+  // Asked again with a connection, it is worked out.
+  await page.unroute(/fit\.worker/);
+  await recalculate();
+  await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
+  await expect(section.getByRole("alert")).toHaveCount(0);
+});

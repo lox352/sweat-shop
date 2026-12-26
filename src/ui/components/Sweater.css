@@ -165,7 +165,7 @@
   margin: 0.5rem 0 0;
 }
 
-/* A choice whose pattern is still being recalculated: not to be made yet, and a ring turning in its corner until it is. */
+/* A choice whose pattern is still being recalculated: not to be made yet, and a ring in its corner until it is, turning unless motion is unwelcome. */
 .is-coming {
   position: relative;
   cursor: default;
@@ -196,7 +196,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .is-coming::after {
-    animation-duration: 4s;
+    animation: none;
   }
 }
 

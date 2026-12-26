@@ -160,9 +160,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   }, [given, family, sweaterId, sweater, aim, size.id, up]);
   const fitOf = useFits(ways, sweater.fitting ? given : undefined);
   const isWay = (a: Way, b: Way) => a.design === b.design && a.sizeId === b.sizeId && a.bottomUp === b.bottomUp;
-  /** Whether a choice is still to be worked out: until it is, there is nothing of it to show. */
-  const coming = (to: Way) => ways.some((one) => isWay(one, to)) && ["waiting", "working"].includes(fitOf(to).at);
-  const left = ways.filter(coming).length;
+  /** The choices still to be worked out: until one is, there is nothing of it to show. */
+  const toCome = ways.filter((one) => ["waiting", "working"].includes(fitOf(one).at));
+  const coming = (to: Way) => toCome.some((one) => isWay(one, to));
+  const left = toCome.length;
   const answer = tension && sweater.fitting ? fitOf(way) : undefined;
   const working = answer?.at === "waiting" || answer?.at === "working";
   const soFar = answer?.at === "working" ? answer.fraction : 0;
@@ -287,7 +288,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   // A tension taken from its card: the knitter's from now, and the pattern recalculated for it where the design can be.
   const take = (taken: Tension) => {
     setSheet(undefined);
-    setGiven(taken);
+    // As its own object, so that the same one taken again, where it could not be worked out, is asked for again: see useFits.
+    setGiven({ ...taken });
   };
   /*
    * The other way up: the same sweater, and the same tension, once its

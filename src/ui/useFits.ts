@@ -40,15 +40,16 @@ export const useFits = (ways: Way[], tension: Tension | undefined) => {
     let live = true;
     const show = (now: Omit<Found, "tension" | "settled">) => live && setFound({ tension, settled, ...now });
     let key = "";
+    /** How far the one in hand has got, told of the one looked at and no other: the page is not drawn again for the rest until each is done. */
+    const reached = (fraction: number) => {
+      if (wanted.current[0] && key === wayKey(wanted.current[0])) show({ working: { key, fraction } });
+    };
     void workThrough(at, tension, () => (live ? wanted.current.find((way) => !settled.has(wayKey(way))) : undefined), {
       begun: (way) => {
         key = wayKey(way);
-        show({ working: { key, fraction: 0 } });
+        reached(0);
       },
-      progress: (fraction) => {
-        // How far one has got is shown of the one looked at, and no other: the page is not drawn again for the rest.
-        if (wanted.current[0] && key === wayKey(wanted.current[0])) show({ working: { key, fraction } });
-      },
+      progress: reached,
       settled: (way, came) => {
         settled = new Map(settled).set(wayKey(way), came);
         show({});
