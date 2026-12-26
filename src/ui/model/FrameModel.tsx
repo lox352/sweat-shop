@@ -31,7 +31,7 @@ const directionOf = ({ turn }: View) =>
  * How much of the frame the silhouette should fill, measured from its middle,
  * where 1 reaches the edge.
  */
-const fillFraction = 0.9;
+const fillFraction = 0.96;
 
 /**
  * Places the camera once for what it is looking at, from where the sweater's

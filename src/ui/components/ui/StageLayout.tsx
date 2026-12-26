@@ -29,16 +29,18 @@ const StageLayout: React.FC<{
   badge?: React.ReactNode;
   /** A card up from the foot, over what is under the stage, while there is one: see Sheet. */
   sheet?: React.ReactNode;
+  /** Whether the way forward is at the foot of the first page, and the stage is to leave room for it. */
+  keepsWayOn?: boolean;
   groups: PageGroup[];
   /** The tab it opens on, the page of it where that is not its first, and being told the tab shown as it changes. */
   first?: string;
   firstPage?: string;
   onShown?: (group: string) => void;
   pages?: React.Ref<PagesHandle>;
-}> = ({ title, eyebrow, stage, tabsLabel, badge, sheet, groups, first, firstPage, onShown, pages }) => {
+}> = ({ title, eyebrow, stage, tabsLabel, badge, sheet, keepsWayOn = false, groups, first, firstPage, onShown, pages }) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
-    <div className="page stage-layout">
+    <div className={`page stage-layout${keepsWayOn ? " keeps-way-on" : ""}`}>
       <TitleBlock title={title} eyebrow={eyebrow} />
       <StorageNotice />
       <div className="stage">

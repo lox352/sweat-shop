@@ -38,11 +38,11 @@ export const extremesOf = (positions: Float32Array, ids: Iterable<number>): [num
   return best[0] === -Infinity ? [] : found;
 };
 
-/** About where somebody's chin is, a point a sweater seen on them is framed by too: a head cut off there is a picture of a sweater, and one cut off at the collar a mistake. */
-export const chinOf = ({ vertices, parts }: Body): [number, number, number] => {
+/** Half way up somebody's neck, a point a sweater seen on them is framed by too: a wearer cut off there is a picture of a sweater, and one cut off at the collar a mistake. Any more of them is a smaller sweater. */
+export const neckOf = ({ vertices, parts }: Body): [number, number, number] => {
   let top = 0;
   parts.forEach((part, v) => {
     if (part === bodyParts.head) top = Math.max(top, vertices[v * 3 + 1]);
   });
-  return [0, top * 0.35, 0];
+  return [0, top * 0.2, 0];
 };

@@ -9,7 +9,7 @@ import { Palette, rgbOf, yarnFor } from "../../reading/palette";
 import { type SoFar, isWorked } from "../../reading/places";
 import type { Shape } from "../useShape";
 import BodyMesh from "./BodyMesh";
-import { chinOf } from "./framing";
+import { neckOf } from "./framing";
 import { place } from "./placed";
 import { type View, front } from "./views";
 import FrameModel, { OrbitLike } from "./FrameModel";
@@ -48,7 +48,7 @@ export default function SweaterStage({ knitting: built, tension, shape: { worn, 
   const controls = useRef<OrbitLike | null>(null);
   const { positions, extremes } = useMemo(() => place(built, tension, worn), [built, tension, worn]);
   // With whoever wears it, a little of their neck too.
-  const seen = useMemo(() => (body ? [...extremes, chinOf(body)] : extremes), [extremes, body]);
+  const seen = useMemo(() => (body ? [...extremes, neckOf(body)] : extremes), [extremes, body]);
   // In the order StitchInstances draws them, which the colours have to match.
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
   const colours = useMemo(() => {
