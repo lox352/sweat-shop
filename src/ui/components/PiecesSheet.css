@@ -80,16 +80,9 @@
   background: var(--crimson);
 }
 
-.pieces-in-hand,
 .pieces-knit {
   flex: 0 0 7.5rem;
   text-align: center;
-}
-
-.pieces-in-hand {
-  font-size: var(--text-s);
-  font-weight: 600;
-  color: var(--crimson);
 }
 
 .pieces-foot {

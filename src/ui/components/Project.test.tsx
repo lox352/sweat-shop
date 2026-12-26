@@ -323,7 +323,11 @@ it("opens the pieces from the piece's name, takes another in hand where it is, a
     // The piece's name opens the pieces: the body on the needles, each sleeve to knit.
     await click("Body");
     expect([...sheet()!.querySelectorAll(".pieces-piece strong")].map(name => name.textContent)).toEqual(["Body", "Left sleeve", "Right sleeve"]);
-    expect(sheet()!.querySelector(".is-in-hand")?.textContent).toContain("On your needles");
+    // The one in hand to carry on with, which puts the pieces away and moves nothing.
+    await act(async () => sheet()!.querySelector<HTMLButtonElement>('.is-in-hand button[aria-label="Carry on with the body"]')!.click());
+    expect(sheet()).toBeNull();
+    expect(kept().progress).toBe(bodyRound);
+    await click("Body");
     expect(sheet()!.querySelector('button[aria-label="Begin the right sleeve"]')).not.toBeNull();
     // Keys pressed with the pieces open are theirs: nothing is knitted behind them.
     expect(document.activeElement).toBe(sheet());
@@ -685,7 +689,7 @@ it("windows the chart on the jumper's page as it opens, every round numbered as 
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it("lists the pieces on the jumper's page once they are knitted out of order, and goes to knit another", async () => {
+it("lists the pieces on the jumper's page once they are knitted out of order, and goes to knit on, or another", async () => {
   const project = startProject("hamefarin", "xs", "simmer-dim");
   const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
   const [body, sleeve, other] = segmentsOf(knitting).segments;
@@ -699,8 +703,15 @@ it("lists the pieces on the jumper's page once they are knitted out of order, an
     await act(async () => root.render(<App />));
     const list = host.querySelector(".jumper-pieces");
     expect([...list!.querySelectorAll(".pieces-piece strong")].map(name => name.textContent)).toEqual(["Body", "Left sleeve", "Right sleeve"]);
-    expect(host.querySelector(".jumper-knit")?.textContent).toBe("Keep knitting the body");
-    await act(async () => list!.querySelector<HTMLButtonElement>('button[aria-label="Begin the right sleeve"]')!.click());
+    // One way forward: the piece in hand's.
+    expect([...host.querySelectorAll(".jumper-now .btn-primary")].map(button => button.textContent)).toEqual(["Carry on"]);
+    const page = window.location.hash;
+    await act(async () => list!.querySelector<HTMLButtonElement>('button[aria-label="Carry on with the body"]')!.click());
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(readProject(project.id)!.progress).toBe(bodyAt);
+    expect(host.querySelector(".knitting-panel")).not.toBeNull();
+    await act(async () => { window.location.hash = page; await new Promise(resolve => setTimeout(resolve, 0)); });
+    await act(async () => host.querySelector<HTMLButtonElement>('.jumper-pieces button[aria-label="Begin the right sleeve"]')!.click());
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
     const now = readProject(project.id)!;
     expect({ progress: now.progress, pieces: now.pieces }).toEqual({ progress: other.first - 1, pieces: [bodyAt, sleeveAt, other.first - 1] });
