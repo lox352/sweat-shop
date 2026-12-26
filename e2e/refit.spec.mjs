@@ -236,8 +236,8 @@ test("a tension chosen with the size: the pattern is recalculated for it from th
   test.setTimeout(180_000);
   // The tension is chosen with the size; an address from when it had a tab, or a page, of its own comes there.
   await page.goto("#/sweater/hamefarin?size=m&tab=tension");
-  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tablist", { name: "Size: its pages" }).getByRole("tab", { name: "Size", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tablist", { name: "Construction: its pages" }).getByRole("tab", { name: "Size", exact: true })).toHaveAttribute("aria-selected", "true");
   const section = page.getByRole("region", { name: "Tension", exact: true });
   // The pattern's own tension is said, and needs nothing worked out.
   await expect(section).toContainText("28 stitches and 32 rounds to 10cm", { timeout: 20_000 });
@@ -261,7 +261,7 @@ test("a tension chosen with the size: the pattern is recalculated for it from th
   await tensionCard(page).getByLabel("Stitches to 10cm").fill("24");
   await tensionCard(page).getByLabel("Rounds to 10cm").fill("28");
   await tensionCard(page).getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
-  await page.getByRole("tab", { name: "Size", exact: true }).first().click();
+  await page.getByRole("tab", { name: "Construction", exact: true }).click();
   const shown = section.locator(".size-recalculated");
   await expect(shown).toBeVisible({ timeout: 90_000 });
   await expect(shown).toContainText("24 stitches and 28 rounds to 10cm");
@@ -283,7 +283,7 @@ test("a tension chosen with the size: the pattern is recalculated for it from th
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("project-")))).toEqual([]);
 
   // The pattern's tension put back, the page is the pattern's again; and another tension is another question.
-  await page.getByRole("tablist", { name: "Size: its pages" }).getByRole("tab", { name: "Size", exact: true }).click();
+  await page.getByRole("tablist", { name: "Construction: its pages" }).getByRole("tab", { name: "Size", exact: true }).click();
   await shown.getByRole("button", { name: "Change", exact: true }).click();
   await card.getByRole("button", { name: "Back to the pattern as written", exact: true }).click();
   await expect(card).toHaveCount(0);

@@ -532,14 +532,14 @@ test("a bought design comes in every size it is written for, by its own wool, ev
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paul Klee Sweater");
   const panel = (name) => page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name, exact: true });
   const shownPage = page.locator(".pages-page[data-current]");
-  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab")).toHaveText(["About", "Size", "Colours", "Start"]);
+  await expect(page.getByRole("tablist", { name: "This design" }).getByRole("tab")).toHaveText(["About", "Construction", "Colours", "Start"]);
   await expect(panel("About")).toHaveAttribute("aria-selected", "true");
   await expect(shownPage.getByText("© Midori Hirose 2022", { exact: false })).toBeVisible();
   // Starting is a page of its own, with nothing after it.
   await panel("Start").click();
   await expect(page.getByRole("tablist", { name: "Start: its pages" }).getByRole("tab")).toHaveCount(1);
   // The jumper stays on screen, and under it a page at a time. Four sizes for children, by age, and twelve for adults, by the bust they fit.
-  await panel("Size").click();
+  await panel("Construction").click();
   const sizes = page.locator(".size-option");
   await expect(sizes).toHaveCount(16);
   await expect(sizes.first()).toContainText("Kids 1");
@@ -598,7 +598,7 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Each Year Once, oldest at the neck");
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "About", exact: true }).click();
   await expect(page.locator(".pages-page[data-current]").getByText("Hazel Tindall", { exact: false }).first()).toBeVisible();
-  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
+  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true }).click();
   await expect(page.locator(".size-option")).toHaveCount(8);
   // Its colourways a group a page, the pages named over them, the one in use marked.
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
@@ -644,7 +644,7 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await expect(foot).toBeVisible();
   expect(await footAt()).toEqual([0, 0]);
   expect(await page.locator(".pages-foot").count()).toBe(1);
-  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Size", exact: true }).click();
+  await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true }).click();
   await expect(foot).toBeHidden();
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
   await expect(foot).toBeVisible();

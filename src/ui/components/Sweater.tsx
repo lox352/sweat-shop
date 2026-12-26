@@ -552,8 +552,9 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     // What the design is, before anything is chosen of it.
     { id: "about", label: "About", pages: [{ id: "about", label: "About this design", content: about }] },
     {
+      // Its address says "size", as it did when that was its name.
       id: "size",
-      label: "Size",
+      label: "Construction",
       pages: [
         // The size, and the tension it is to be knitted at: what the pages after are of.
         { id: "choose", label: "Size", content: choosing },
