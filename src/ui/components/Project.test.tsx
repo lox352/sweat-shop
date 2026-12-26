@@ -720,18 +720,31 @@ it("lists the pieces on the jumper's page once they are knitted out of order, an
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
 
-it("lists no pieces on the page of a jumper knitted in the pattern's order", async () => {
-  const project = startProject("hamefarin", "xs", "simmer-dim");
-  const knitting = sweaterStitches(sweaterById("hamefarin")!, "xs");
-  const [body] = segmentsOf(knitting).segments;
-  localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress: body.last - 400 }));
-  window.location.hash = `#/project/${bareIdFor(project.id)}`;
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  try {
-    await act(async () => root.render(<App />));
-    expect(host.querySelector(".jumper-knit")?.textContent).toBe("Keep knitting");
-    expect(host.querySelector(".jumper-pieces")).toBeNull();
-  } finally { await act(async () => root.unmount()); host.remove(); }
+it("lists the pieces on the jumper's page as soon as there is another to choose, kept to the pattern's order or not", async () => {
+  const listedAt = async (options: { bottomUp?: true }, progress: number) => {
+    const project = startProject("hamefarin", "xs", "simmer-dim", {}, undefined, options);
+    localStorage.setItem(project.id, JSON.stringify({ ...readProject(project.id), progress }));
+    window.location.hash = `#/project/${bareIdFor(project.id)}`;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(<App />));
+      return {
+        pieces: [...host.querySelectorAll(".jumper-pieces .pieces-piece")].map(row => `${row.querySelector("strong")!.textContent}: ${row.querySelector("button")?.textContent}`),
+        forward: [...host.querySelectorAll(".jumper-now .btn-primary")].map(button => button.textContent),
+      };
+    } finally { await act(async () => root.unmount()); host.remove(); }
+  };
+  // From the top down, the yoke is all there is until a sleeve's last stitch is on hold: then that sleeve, whichever the dividing round comes to first, and then the other.
+  const [body, sleeve, other] = segmentsOf(sweaterStitches(sweaterById("hamefarin")!, "xs")).segments;
+  const [held, otherHeld] = [sleeve, other].map(({ waits }) => waits[0].through).sort((a, b) => a - b);
+  expect(await listedAt({}, held - 1)).toEqual({ pieces: [], forward: ["Keep knitting"] });
+  expect((await listedAt({}, held)).pieces.map(piece => piece.split(": ")[1])).toEqual(["Carry on", "Begin it"]);
+  expect((await listedAt({}, otherHeld)).pieces).toHaveLength(3);
+  expect(await listedAt({}, body.last - 400)).toEqual({ pieces: ["Body: Carry on", "Left sleeve: Begin it", "Right sleeve: Begin it"], forward: ["Carry on"] });
+  // The last piece, with nothing else to choose.
+  expect(await listedAt({}, other.first + 100)).toEqual({ pieces: [], forward: ["Keep knitting"] });
+  // From the bottom up, any of them from the start; the underarms' grafts are to come, and not listed until they can be made.
+  expect(await listedAt({ bottomUp: true }, 0)).toEqual({ pieces: ["Left sleeve: Begin it", "Right sleeve: Begin it", "Body: Begin it"], forward: ["Begin it"] });
 });

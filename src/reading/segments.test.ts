@@ -173,6 +173,13 @@ describe("every edition frozen", () => {
           if (wait.on >= index || wait.through >= wait.at || segmentOf[wait.through] !== wait.on) wrong.push(`segment ${index} waits ${JSON.stringify(wait)}`);
         }
       });
+      // And each can be begun as soon as a knitter could: from the bottom up a sleeve or the body at once, and from the top down a sleeve once the last of its stitches is on hold.
+      const opens = segments.map((segment) => segment.waits.filter((wait) => wait.at === segment.first).map((wait) => wait.through));
+      const lastHeld = (holder: string) => {
+        const { parts, heldAt } = knitted.holds.find((held) => held.holder === holder)!;
+        return Math.max(...(parts.length ? parts.map((part) => part.at) : [heldAt]));
+      };
+      expect(opens.slice(0, 3), name).toEqual(knitted.bottomUp ? [[], [], []] : [[], [lastHeld(segments[1].pieces[0])], [lastHeld(segments[2].pieces[0])]]);
       expect(wrong, name).toEqual([]);
     }
   }, 300000);

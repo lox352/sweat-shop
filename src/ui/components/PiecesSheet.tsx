@@ -14,14 +14,17 @@ const share = (piece: PieceOffered): number =>
  * the pieces' sheet, and on the jumper's page.
  */
 export const PiecesList: React.FC<{
+  /** Every piece, in the pattern's order. */
   pieces: readonly PieceOffered[];
+  /** Those of them to list, where that is not all. */
+  listed?: readonly PieceOffered[];
   /** The piece in hand, by its place among them. */
   hand: number;
   /** Take a piece in hand, by its place among them, where it is: or knit on, where it is the one in hand. */
   onKnit: (index: number) => void;
-}> = ({ pieces, hand, onKnit }) => (
+}> = ({ pieces, listed = pieces, hand, onKnit }) => (
   <ul className="pieces-list">
-    {pieces.map((piece) => (
+    {listed.map((piece) => (
       <li key={piece.index} className={piece.index === hand ? "pieces-piece is-in-hand" : "pieces-piece"}>
         <div className="pieces-piece-text">
           <strong>{piece.name}</strong>
