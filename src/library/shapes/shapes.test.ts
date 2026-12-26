@@ -49,7 +49,7 @@ describe("the shapes the sweaters are worn in", () => {
 
   it("are named by everything the settling runs on", () => {
     // Not the bench's tape, nor how a fabric is told apart, nor how a knitting is laid on a shape there is.
-    const beside = ["src/physics/gauge.ts", "src/physics/topology.ts", "src/physics/test-body.ts", "src/worn/lay.ts", "src/worn/worn.ts"];
+    const beside = ["src/physics/gauge.ts", "src/physics/topology.ts", "src/physics/test-body.ts", "src/worn/lay.ts", "src/worn/spiral.ts", "src/worn/worn.ts"];
     const all = ["src/body", "src/physics", "src/worn"].flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`));
     for (const path of all.filter((path) => !path.includes(".test.") && !beside.includes(path))) expect(physicsFiles, `scripts/shapes.mjs does not name ${path}`).toContain(path);
     for (const path of physicsFiles as string[]) expect(existsSync(path), path).toBe(true);
@@ -107,6 +107,19 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(size.toFitChestCm * 0.06);
   const side = (way: number) => mean(hem.filter((id) => positions[id * 3] * way > 0), 1);
   expect(Math.abs(side(1) - side(-1))).toBeLessThan(0.5);
+  // It is knitted in a spiral: a round of any piece ends level with the beginning of the next, not of its own.
+  const worked = built.knitting.rounds.map((round, index) => ({ ids: fabric(round), piece: built.knitting.roundPieces[index], kind: built.knitting.roundKinds[index] ?? "round" }));
+  for (const name of ["yoke", "body", "sleeve-left", "sleeve-right"]) {
+    const rounds = worked.filter(({ piece, kind }) => piece === name && kind === "round").map(({ ids }) => ids);
+    // Away from the edges, which are closed up level.
+    const off = rounds.slice(8, -8).map((ids, index) => {
+      const next = rounds[index + 9][0];
+      const [down, end] = [ids[0], ids[ids.length - 1]].map((id) => [0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[next * 3 + axis]));
+      return Math.abs(down.reduce((sum, value, axis) => sum + value * end[axis], 0) / down.reduce((sum, value) => sum + value * value, 0));
+    });
+    // In rounds. A sleeve's join is in the folds under the arm, where some are pressed together, so as a rule and not in every one.
+    expect(off.sort((a, b) => a - b)[off.length >> 1], `${name}'s join`).toBeLessThan(0.15);
+  }
   // The yoke is on the outside of whoever wears it: no skin shows through the yoke.
   const { whole } = skinOf(wearerOf(size));
   const clear = yoke.flat().map((id) => distanceAt(whole, positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]));

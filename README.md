@@ -92,7 +92,9 @@ others' business:
   (`worn.ts`). Wool grips, and one cuff may catch where the other slips on, so
   it is kept as even as its wearer is (`balance.ts`). Any knitting of the
   size can then be laid on them, in a fraction of a second, on a phone
-  (`lay.ts`).
+  (`lay.ts`). The surfaces' rounds are level; the knitting's are turns of a
+  spiral, each ending level with the next one's beginning, and are laid as one
+  (`spiral.ts`), so a picture that a pattern has meet across the join meets.
 
 That last is why there is one **shape** a size, in `public/shapes/`, and not
 one for every knitting of it. An edition a size has moved on from, a sweater

@@ -3,6 +3,7 @@ import type { Tension } from "../pattern/design";
 import type { Knitting } from "../pattern/knitting";
 import { worksInto } from "../pattern/Stitch";
 import { measure, placesOf, shortRowsOf } from "./places";
+import { spiralled } from "./spiral";
 import { type Surface, type Worn, numbers } from "./worn";
 
 /** How far from where the pieces join it takes one to stand as far out, or come as far in, as it would by itself: see lay. */
@@ -134,6 +135,9 @@ const throughShortRows = (share: number, mine: [number, number] | undefined, its
  * - What stands out does not go through what hangs beside it. The body
  *   widens as far as the arms, and what is left of it hangs in front and
  *   behind; and a sleeve grows away from the body.
+ *
+ * All of that is of level rounds, as the shape is. Last, they are moved to
+ * the spiral they are knitted in: see spiral.
  */
 export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm">, worn: Worn): Float32Array => {
   const { stitches, roundPieces } = knitting;
@@ -258,6 +262,8 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
       for (let axis = 0; axis < 3; axis++) out[stitch.id * 3 + axis] += share * share * (pull[low][axis] * (1 - t) + pull[(low + 1) % steps][axis] * t);
     }
   }
+
+  spiralled(knitting, places, out);
 
   for (const stitch of stitches) if (stitch.id > 0 && places.pieceOf[stitch.id] === undefined) out.copyWithin(stitch.id * 3, stitch.id * 3 - 3, stitch.id * 3);
   out.copyWithin(0, 3, 6);

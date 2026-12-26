@@ -12,7 +12,10 @@ import { kinds } from "../../pattern/kinds";
  * the bend under an arm, where no one axis would do for all of them.
  *
  * Not every stitch has both. The first stitch cast on and the first of a
- * piece begun with new yarn have nothing before them, and a cast-on stitch
+ * piece begun with new yarn have nothing before them, and the stitch before
+ * any other round's first is the last of the round before, which is beside
+ * it only where the rounds run on in their spiral: at an edge, where they
+ * are closed up, it is a round away (see worn/spiral). A cast-on stitch
  * or a make-one was worked into nothing; each is measured against the
  * stitch on its other side instead - the next in its round, or the first
  * worked into it - the other way round. A picked-up stitch's "below" is the
@@ -37,11 +40,12 @@ export const neighboursOf = (stitches: Stitch[], rounds: number[][]): Neighbours
   const fabric = (id: number | undefined): id is number =>
     id !== undefined && stitches[id] !== undefined && isFabric(stitches[id]);
 
-  // The stitch after each in its round, and the first stitch worked into each.
+  // The stitch after each in its round, the first of each round, and the first stitch worked into each.
   const after = new Int32Array(stitches.length).fill(-1);
   for (const round of rounds) {
     for (let index = 0; index + 1 < round.length; index++) after[round[index]] = round[index + 1];
   }
+  const first = new Set(rounds.map(([id]) => id));
   const child = new Int32Array(stitches.length).fill(-1);
   for (const stitch of stitches) {
     if (!isFabric(stitch)) continue;
@@ -54,7 +58,7 @@ export const neighboursOf = (stitches: Stitch[], rounds: number[][]): Neighbours
   drawn.forEach((stitch, index) => {
     const at = index * 4;
     const previous = before(stitch, kinds[stitch.type].takes);
-    if (fabric(previous)) {
+    if (fabric(previous) && !(first.has(stitch.id) && after[stitch.id] !== -1)) {
       pairs[at] = previous;
       pairs[at + 1] = stitch.id;
     } else if (after[stitch.id] !== -1) {
