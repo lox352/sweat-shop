@@ -9,14 +9,15 @@ const share = (piece: PieceOffered): number =>
 
 /**
  * The pieces, each a row: its name, how far it has got, and the way to knit
- * it - the one in hand is on your needles. A piece that can't be knitted yet
- * says what it waits for. In the pieces' sheet, and on the jumper's page.
+ * it - to carry on with the one in hand, which is the way forward, or to take
+ * up another. A piece that can't be knitted yet says what it waits for. In
+ * the pieces' sheet, and on the jumper's page.
  */
 export const PiecesList: React.FC<{
   pieces: readonly PieceOffered[];
   /** The piece in hand, by its place among them. */
   hand: number;
-  /** Take a piece in hand, by its place among them, where it is. */
+  /** Take a piece in hand, by its place among them, where it is: or knit on, where it is the one in hand. */
   onKnit: (index: number) => void;
 }> = ({ pieces, hand, onKnit }) => (
   <ul className="pieces-list">
@@ -29,8 +30,11 @@ export const PiecesList: React.FC<{
             <span style={{ width: `${Math.round(share(piece) * 100)}%` }} />
           </span>
         </div>
-        {piece.index === hand ? (
-          <span className="pieces-in-hand">On your needles</span>
+        {/* The one in hand can always be gone on with: where it waits for another, the panel says so, and takes the knitter to it. */}
+        {piece.index === hand && !piece.finished ? (
+          <button type="button" className="btn btn-primary pieces-knit" onClick={() => onKnit(piece.index)} aria-label={`${piece.begun ? "Carry on with" : "Begin"} the ${piece.name.toLowerCase()}`}>
+            {piece.begun ? "Carry on" : "Begin it"}
+          </button>
         ) : piece.ready ? (
           <button type="button" className="btn btn-secondary pieces-knit" onClick={() => onKnit(piece.index)} aria-label={`${piece.begun ? "Knit" : "Begin"} the ${piece.name.toLowerCase()}`}>
             {piece.begun ? "Knit this" : "Begin it"}

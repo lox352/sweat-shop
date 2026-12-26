@@ -823,9 +823,8 @@ const ProjectView: React.FC<{
   const title = project.name ?? sweater.name;
   // A jumper with a name of its own says which design it is in the small line; one without is that design, yours.
   const eyebrow = `${project.name ? sweater.name : "your jumper"} · ${size.label}${project.bottomUp ? " · bottom up" : ""}`;
-  // Out of the pattern's order, which piece: the others are knitted too.
-  const inHand = !ordered ? offered[places.hand] : undefined;
-  const knitLabel = counts.worked === 0 ? "Start knitting" : inHand ? `Keep knitting the ${inHand.name.toLowerCase()}` : "Keep knitting";
+  // The pieces are listed on the jumper's page once they are knitted out of the pattern's order: each where it is.
+  const listed = !ordered && !position.finished;
 
   if (exploring && detail && time) {
     return (
@@ -992,8 +991,8 @@ const ProjectView: React.FC<{
           <span style={{ width: `${counts.percent}%` }} />
         </span>
       </p>
-      {/* Knitted out of the pattern's order, each piece where it is, and the way to knit another: see PiecesList. */}
-      {!ordered && !position.finished && (
+      {/* Each piece where it is, with the way forward - to carry on with the one in hand - and the way to knit another: see PiecesList. */}
+      {listed && (
         <section className="jumper-pieces" aria-label="The pieces">
           <PiecesList
             pieces={offered}
@@ -1038,9 +1037,12 @@ const ProjectView: React.FC<{
           <span className="quiet">View chart</span>
         </span>
       </Link>
-      <Link to={chartPath(project.id, !position.finished)} className="btn btn-primary btn-lg jumper-knit">
-        {position.finished ? "Open the chart" : knitLabel}
-      </Link>
+      {/* The way forward, where the piece in hand's is not above. */}
+      {!listed && (
+        <Link to={chartPath(project.id, !position.finished)} className="btn btn-primary btn-lg jumper-knit">
+          {position.finished ? "Open the chart" : counts.worked === 0 ? "Start knitting" : "Keep knitting"}
+        </Link>
+      )}
     </div>
   );
 
