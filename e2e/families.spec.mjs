@@ -205,7 +205,7 @@ test("with a tension given, every other choice is recalculated behind the page, 
   await expect(option(/^4XL/)).toBeDisabled();
   await expect(option(/^Round/)).toBeEnabled();
   await expect(section.locator(".size-recalculated")).toBeVisible({ timeout: 150_000 });
-  await expect(section).toContainText(/Recalculating the other choices: \d+ of 64 ready\./);
+  await expect(section).toContainText(/Recalculating the other choices: \d+ of 96 ready\./);
 
   // From here on the page is never of a pattern at any other tension: what its badge says is watched, whatever is chosen.
   await expect(page.locator(".stage-badge")).toContainText(tension);
@@ -242,6 +242,37 @@ test("with a tension given, every other choice is recalculated behind the page, 
   await page.getByRole("dialog", { name: "Your tension" }).getByRole("button", { name: "Back to the pattern as written", exact: true }).click();
   await expect(page.locator(".is-coming")).toHaveCount(0);
   await expect(page.locator(".stage-badge")).not.toContainText("rounds");
+});
+
+test("a tension too few rounds for the smallest sizes rules out those sizes, and no other choice", async ({ page }) => {
+  test.setTimeout(360_000);
+  await page.goto("#/sweater/wool-week-strips-lined-oldest?size=k2&tab=size");
+  const section = page.getByRole("region", { name: "Tension", exact: true });
+  const option = (name) => page.locator(".pages-page[data-current]").getByRole("button", { name });
+  await expect(section).toContainText("32 stitches and 38 rounds to 10cm", landing);
+  await expect(option(/^Kids 1/)).toContainText("3–4 years");
+  await section.getByRole("button", { name: "Change", exact: true }).click();
+  const card = page.getByRole("dialog", { name: "Your tension" });
+  await card.getByLabel("Stitches to 10cm").fill("22");
+  await card.getByLabel("Rounds to 10cm").fill("30");
+  await card.getByRole("button", { name: "Recalculate the pattern", exact: true }).click();
+  // The size chosen is one of them: it says so, and why, and the tension stands.
+  await expect(section.getByRole("alert")).toContainText("Kids 2 can't be made at that tension.", { timeout: 150_000 });
+  await expect(section).toContainText("22 stitches and 30 rounds to 10cm");
+  await expect(option(/^Kids 2/)).toContainText("Not at your tension");
+  // The other goes the same way; every size with the rounds for it can be chosen.
+  await expect(option(/^Kids 1/)).toContainText("Not at your tension", { timeout: 150_000 });
+  await expect(option(/^Kids 1/)).toBeDisabled();
+  await expect(option(/^Kids 3/)).toBeEnabled({ timeout: 150_000 });
+  await option(/^Kids 3/).click();
+  await expect(page.locator(".stage-badge")).toContainText("Kids 3 · 22 sts & 30 rounds", landing);
+  await expect(section.getByRole("alert")).toHaveCount(0);
+  await expect(section.locator(".size-recalculated")).toBeVisible();
+  // And the pattern as written has every size again.
+  await section.getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByRole("dialog", { name: "Your tension" }).getByRole("button", { name: "Back to the pattern as written", exact: true }).click();
+  await expect(option(/^Kids 1/)).toBeEnabled();
+  await expect(option(/^Kids 1/)).toContainText("3–4 years");
 });
 
 test("where the recalculating can't be fetched the page says so, and no choice is left waiting for it", async ({ page }) => {

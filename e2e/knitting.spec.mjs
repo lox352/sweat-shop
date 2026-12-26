@@ -599,7 +599,9 @@ test("Each Year Once knits every hat from 2014 to 2026 once, the yoke's first, t
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "About", exact: true }).click();
   await expect(page.locator(".pages-page[data-current]").getByText("Hazel Tindall", { exact: false }).first()).toBeVisible();
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Construction", exact: true }).click();
-  await expect(page.locator(".size-option")).toHaveCount(8);
+  // Four sizes for children, by age, and eight for grown-ups.
+  await expect(page.locator(".size-option")).toHaveCount(12);
+  await expect(page.locator(".size-option").first()).toContainText("3–4 years");
   // Its colourways a group a page, the pages named over them, the one in use marked.
   await page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name: "Colours", exact: true }).click();
   const groups = page.getByRole("tablist", { name: "Colours: its pages" });

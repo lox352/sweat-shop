@@ -319,8 +319,8 @@ from).
   What is its own:
   - Every strip within five per cent of its piece's average, give or take
     the round it is rounded to; where the years will not go so - at a
-    looser tension a year has no cut that short - within the least more
-    that they will.
+    looser tension, or in a child's size, a year has no cut that short -
+    within the least more that they will.
   - The divide falls between two strips, as near the yoke's depth as the
     strips' heights let it. A pattern framed alike fits only some heights,
     so the heights are found together, a small search for the cheapest; the
@@ -585,6 +585,22 @@ from).
 - **Measurements.** Hamefarin's, but the yoke a centimetre and a half deeper
   and the body three and a half longer: thirteen hats make a long jumper.
   Knitted at 32 stitches and 38 rounds to 10cm.
+- **Children's sizes** (`children` in `strips/design.ts`). Four, from three
+  to eleven years: measurements by age, with a grown-up's ease, and a neck to
+  go over a head nearly as big as a grown-up's. A child has fewer rounds, not
+  smaller stitches, so the same planners cut every year further down its
+  ladder: a year of Each Year Once keeps its star, its sheep and its flowers
+  whole and loses their borders. Thirteen Strips decides how small a size can
+  be: at their shortest the thirteen years are 128 rounds, and Kids 1 has 131.
+  There its strips are as uneven as they come, from four rounds of 2026 to
+  fifteen of 2014, which has no cut shorter. The shaped yokes' bodies are the
+  XS's made smaller all over; no child's was measured.
+- **A tension can rule out a size.** Fewer rounds to 10cm is fewer rounds in
+  a sweater as long, and the smallest sizes run out first: at 30 rounds
+  Thirteen Strips can't be made in Kids 1 or 2, and can in every other. The
+  planner says so size by size, and the page rules out those choices alone
+  (`cannot` in `Sweater.tsx`); a tension is never refused for a size that
+  can't be made at it.
 - **What it asks of a knitter.** The charts are knitted as their designers
   drew them, so some floats are long, and are caught behind the work; one
   round of the Shwook Hat is in three colours.

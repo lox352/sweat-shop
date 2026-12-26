@@ -59,10 +59,17 @@ const bodies = Object.values(data.sizes as Record<string, { chestCm: number; roo
   return { chestCm, room: rows };
 });
 
-/** The bodies of the size whose chest is nearest. */
-export const bodyFor = (toFitChestCm: number): Body => {
-  const nearest = bodies.reduce((best, b) => (Math.abs(b.chestCm - toFitChestCm) < Math.abs(best.chestCm - toFitChestCm) ? b : best));
-  return { stepCm: data.stepCm, room: nearest.room };
+/**
+ * The bodies of the size whose finished chest is nearest. A child's sweater,
+ * smaller than any of them, has the smallest's made as much smaller all over
+ * as its chest is: a child's shoulders come as much sooner below the neck. No
+ * child was measured for the table, and the shares of the round are what
+ * matter, which change far less than the size does.
+ */
+export const bodyFor = (chestCm: number): Body => {
+  const nearest = bodies.reduce((best, b) => (Math.abs(b.chestCm - chestCm) < Math.abs(best.chestCm - chestCm) ? b : best));
+  const smallest = Math.min(...bodies.map((b) => b.chestCm));
+  return { stepCm: data.stepCm * Math.min(1, chestCm / smallest), room: nearest.room };
 };
 
 /** The back neck's short rows: how far each pair reaches either side of the beginning of the round, in stitches of the neck. */

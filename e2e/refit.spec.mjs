@@ -463,7 +463,7 @@ test("a tension the design can't be laid out at says why, and the pattern stays 
   await expect(section).toContainText("32 stitches and 38 rounds to 10cm", { timeout: 30_000 });
   await recalculateFor(page, 22, 24);
   const alert = section.getByRole("alert");
-  await expect(alert).toContainText("The pattern can't be recalculated for that tension.", { timeout: 60_000 });
+  await expect(alert).toContainText("XS can't be made at that tension.", { timeout: 60_000 });
   await expect(alert).toContainText("2014 to 2026 will not go in");
   await expect(section.locator(".size-recalculated")).toHaveCount(0);
   await page.getByRole("tab", { name: "Start", exact: true }).click();

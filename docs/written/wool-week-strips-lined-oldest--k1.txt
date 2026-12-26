@@ -1,0 +1,133 @@
+Thirteen Strips, oldest at the neck, size Kids 1
+32 sts and 38 rounds to 10cm on 3mm needles, ribbing on 2.5mm.
+
+Yoke (yoke)
+  Cast on 124 in trim/14. (124 sts) [rib]
+  Join to work in the round.
+  9 rounds of k1, p1 in trim/14. Markers: after 0, place for the start of the round. [rib]
+  Change to the main needles.
+  German short rows in 14A: 3 pairs, the first 20 sts past the beginning of the round, each 6 further.
+  Shaping round in 14A: [m1, k2] x 2, [m1, k3, m1, k2] x 3, [m1, k2, m1, k3] x 3, [m1, k2] x 2, [m1, k3, m1, k2] x 3, [m1, k2, m1, k3] x 3, [m1, k2] x 2, [m1, k3, m1, k2] x 3, [m1, k2, m1, k3] x 3, [m1, k2] x 2, [m1, k3, m1, k2] x 3, m1, k3, to 175 sts.
+  Chart wool-week-strips-lined-oldest-14C13t175-192w24b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-14C12-4w24b012233c322, rows 1-9.
+  Chart wool-week-strips-lined-oldest-14C3w24d0-6.18b1, rows 1-1.
+  Chart wool-week-strips-lined-oldest-14C2-1w26x6.18b10, rows 1-2.
+  Shaping round in 14A: k4, m1, k10, m1, k11, [m1, k10] x 2, [m1, k11, m1, k10] x 2, [m1, k10, m1, k11] x 2, [m1, k10] x 2, [m1, k11, m1, k10] x 2, m1, k10, m1, k7, to 228 sts.
+  1 round of k1 in 15D/g0.
+  Chart wool-week-strips-lined-oldest-15A17-17w2b0, rows 1-1.
+  Shaping round in 15D/g0: k2, [m1, k19] x 11, m1, k17, to 240 sts.
+  Chart wool-week-strips-lined-oldest-15A15-11w30b01123, rows 1-5.
+  Chart wool-week-strips-lined-oldest-15A10w30d0-0b3c, rows 1-1.
+  Chart wool-week-strips-lined-oldest-15A9-8w31x0b21, rows 1-2.
+  Chart wool-week-strips-lined-oldest-15A7w31d0-0.22b1, rows 1-1.
+  Chart wool-week-strips-lined-oldest-15A6-6w32x0.22b0, rows 1-1.
+  Shaping round in 15A/g0: k8, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k9, m1, k7, [m1, k8] x 2, m1, k1, to 288 sts.
+  1 round of k1 in 16D/g0.
+  Chart wool-week-strips-lined-oldest-16A28-24w12b0123c2, rows 1-5.
+  Chart wool-week-strips-lined-oldest-16A23w12d0-1b1, rows 1-1.
+  Chart wool-week-strips-lined-oldest-16A22-22w13x1b0, rows 1-1.
+  1 round of k1 in 16D/g0.
+  1 round of k1 in 17A.
+  Chart wool-week-strips-lined-oldest-17A7t312-328w4b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-17A6-1w4b123c210, rows 1-6.
+  Shaping round in 17A: k1, m1, k81, m1, k83, m1, k81, m1, k82, to 332 sts.
+
+Body (body)
+  Divide, in 18A/g0: k49, put 68 on hold for sleeve-right, cast on 8, k98, put 68 on hold for sleeve-left, cast on 8, k49. (212 sts)
+  Chart wool-week-strips-lined-oldest-18B13t212-216b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-18B12-4w12b1223c22100, rows 1-9.
+  Shaping round in 19G: k14, m1, [k27, m1] x 7, k13, to 224 sts.
+  Chart wool-week-strips-lined-oldest-19C14-3w28b0112233c22110, rows 1-12.
+  Shaping round in 19C: k13, k2tog, [k26, k2tog] x 7, k13, to 216 sts.
+  Chart wool-week-strips-lined-oldest-20B16-6w12b001223c22100, rows 1-11.
+  1 round of k1 in 21E.
+  Chart wool-week-strips-lined-oldest-21B19-17w24b030, rows 1-3.
+  Shaping round in 21E: k13, k2tog, [k25, k2tog] x 7, k12, to 208 sts.
+  Chart wool-week-strips-lined-oldest-22C13-1w13b0011223c221100, rows 1-13.
+  Shaping round in 23A: k25, k2tog, [k50, k2tog] x 3, k25, to 204 sts.
+  Chart wool-week-strips-lined-oldest-23C14-12w34b030, rows 1-3.
+  Shaping round in 23A: k6, [m1, [k13, m1] x 3, k12] x 3, m1, [k13, m1] x 3, k6, to 220 sts.
+  Chart wool-week-strips-lined-oldest-24C15-1w20b00012233c3221100, rows 1-15.
+  Shaping round in 25F: k27, k2tog, [k53, k2tog] x 3, k26, to 216 sts.
+  Chart wool-week-strips-lined-oldest-25A8-6w18b030, rows 1-3.
+  Shaping round in 25F: k14, m1, [k27, m1] x 7, k13, to 224 sts.
+  1 round of k1 in 26BA.
+  Chart wool-week-strips-lined-oldest-26Body21-20w32b00, rows 1-2.
+  Shaping round in 26BA: k8, [k2tog, [k17, k2tog] x 2, k16] x 3, k2tog, [k17, k2tog] x 2, k8, to 212 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, k1, p1, p1 in trim/26. (212 sts) [rib]
+  Bind off in pattern, (k1, k1, p1, p1), in trim/26. [rib]
+
+Left sleeve (sleeve-left)
+  Begin sleeve-left: pick up and knit 4, knit the held stitches, pick up and knit 4, in 18A/g0. (76 sts)
+  Chart wool-week-strips-lined-oldest-s-18B13t76-72w12b0, rows 1-1, 1 repeats a round. Markers: after 0, place for the start of the left sleeve's rounds.
+  Chart wool-week-strips-lined-oldest-s-18B12-5w12b1223c2210, rows 1-8.
+  1 round of k1 in 18A/g0.
+  1 round of k1 in 19G.
+  Chart wool-week-strips-lined-oldest-s-19C14-7s72o14b0112233c2, rows 1-8, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-19C6s72-70o14b2, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-19C5-3s70o14b110, rows 1-3, 1 repeats a round.
+  1 round of k1 in 19C.
+  1 round of k1 in 20A/g0.
+  Chart wool-week-strips-lined-oldest-s-20B15-7w14x0.10b01223c2210, rows 1-9.
+  Shaping round in 20A/g0: k5, k2tog, k10, k2tog, k9, [k2tog, k10] x 2, k2tog, k9, k2tog, k5, to 64 sts.
+  1 round of k1 in 21E.
+  Chart wool-week-strips-lined-oldest-s-21B19-17s64o12b030, rows 1-3, 1 repeats a round.
+  1 round of k1 in 21E.
+  1 round of k1 in 22A/g0.
+  Chart wool-week-strips-lined-oldest-s-22C12t64-60w15x1.10b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-22C11-2w15p2b11223c22110, rows 1-10.
+  1 round of k1 in 22A/g0.
+  Shaping round in 23A: k7, [k2tog, k13] x 3, k2tog, k6, to 56 sts.
+  Chart wool-week-strips-lined-oldest-s-23C14-12s56o17b030, rows 1-3, 1 repeats a round.
+  1 round of k1 in 23A.
+  1 round of k1 in 24A/g0.
+  Chart wool-week-strips-lined-oldest-s-24C14t56-54w18b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-24C13-2w18n2b012233c322110, rows 1-12.
+  Shaping round in 24A/g0: k4, [k2tog, k7] x 5, k2tog, k3, to 48 sts.
+  1 round of k1 in 25F.
+  Chart wool-week-strips-lined-oldest-s-25A8-6w16n2b030, rows 1-3.
+  1 round of k1 in 25F.
+  1 round of k1 in 26BA.
+  Chart wool-week-strips-lined-oldest-s-26Body23-18s48o16b012210, rows 1-6, 1 repeats a round.
+  1 round of k1 in 26BA.
+  Change to the ribbing needles.
+  14 rounds of k1, k1, p1, p1 in trim/26. (48 sts) [rib]
+  Bind off in pattern, (k1, k1, p1, p1), in trim/26. [rib]
+
+Right sleeve (sleeve-right)
+  Begin sleeve-right: pick up and knit 4, knit the held stitches, pick up and knit 4, in 18A/g0. (76 sts)
+  Chart wool-week-strips-lined-oldest-s-18B13t76-72w12b0, rows 1-1, 1 repeats a round. Markers: after 0, place for the start of the right sleeve's rounds.
+  Chart wool-week-strips-lined-oldest-s-18B12-5w12b1223c2210, rows 1-8.
+  1 round of k1 in 18A/g0.
+  1 round of k1 in 19G.
+  Chart wool-week-strips-lined-oldest-s-19C14-7s72o14b0112233c2, rows 1-8, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-19C6s72-70o14b2, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-19C5-3s70o14b110, rows 1-3, 1 repeats a round.
+  1 round of k1 in 19C.
+  1 round of k1 in 20A/g0.
+  Chart wool-week-strips-lined-oldest-s-20B15-7w14x0.10b01223c2210, rows 1-9.
+  Shaping round in 20A/g0: k5, k2tog, k10, k2tog, k9, [k2tog, k10] x 2, k2tog, k9, k2tog, k5, to 64 sts.
+  1 round of k1 in 21E.
+  Chart wool-week-strips-lined-oldest-s-21B19-17s64o12b030, rows 1-3, 1 repeats a round.
+  1 round of k1 in 21E.
+  1 round of k1 in 22A/g0.
+  Chart wool-week-strips-lined-oldest-s-22C12t64-60w15x1.10b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-22C11-2w15p2b11223c22110, rows 1-10.
+  1 round of k1 in 22A/g0.
+  Shaping round in 23A: k7, [k2tog, k13] x 3, k2tog, k6, to 56 sts.
+  Chart wool-week-strips-lined-oldest-s-23C14-12s56o17b030, rows 1-3, 1 repeats a round.
+  1 round of k1 in 23A.
+  1 round of k1 in 24A/g0.
+  Chart wool-week-strips-lined-oldest-s-24C14t56-54w18b0, rows 1-1, 1 repeats a round.
+  Chart wool-week-strips-lined-oldest-s-24C13-2w18n2b012233c322110, rows 1-12.
+  Shaping round in 24A/g0: k4, [k2tog, k7] x 5, k2tog, k3, to 48 sts.
+  1 round of k1 in 25F.
+  Chart wool-week-strips-lined-oldest-s-25A8-6w16n2b030, rows 1-3.
+  1 round of k1 in 25F.
+  1 round of k1 in 26BA.
+  Chart wool-week-strips-lined-oldest-s-26Body23-18s48o16b012210, rows 1-6, 1 repeats a round.
+  1 round of k1 in 26BA.
+  Change to the ribbing needles.
+  14 rounds of k1, k1, p1, p1 in trim/26. (48 sts) [rib]
+  Bind off in pattern, (k1, k1, p1, p1), in trim/26. [rib]

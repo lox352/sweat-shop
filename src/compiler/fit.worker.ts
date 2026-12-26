@@ -76,7 +76,9 @@ scope.onmessage = async ({ data: { design, sizeId, knitted, progress = 0, tensio
       });
       found++;
     } catch (error) {
-      const why = `The rest could not be worked out: ${error instanceof Error ? error.message : String(error)}.`;
+      const said = error instanceof Error ? error.message : String(error);
+      // Part knitted, what could not be worked out is the rest; from the cast-on it is the whole, and the reason is enough.
+      const why = knitted ? `The rest could not be worked out: ${said}.` : `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
       if (option === undefined || (found === 0 && nth === ways.length - 1)) return scope.postMessage({ cannot: why });
       scope.postMessage({ cannot: why, option });
     }

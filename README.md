@@ -166,7 +166,8 @@ without them.
   Made with a raglan or a round yoke, in eight sizes from 86 to 156cm
   finished chest.
 - **The Wool Week Sampler**: every Shetland Wool Week hat from 2014 to 2026
-  on one jumper, oldest at the neck, in eight sizes. Made four ways: its
+  on one jumper, oldest at the neck, in twelve sizes, four of them children's
+  from three years to eleven. Made four ways: its
   yoke round, or fitted - shaped to the body, fewer new stitches down the
   middle of the back and more over the shoulders; and its sleeves their
   own, each hat once and the last five down the sleeves (*Each Year Once*),
@@ -542,9 +543,13 @@ come out at as written, and has it recalculated. From then on the design's
 page is that pattern's - the jumper on the stage (its badge says the tension
 it is for), the size laid flat and its measurements, the colours and
 the wool they take, and what *Start knitting* starts - until the pattern's
-tension is put back. Where the design can't be laid out at the tension it
-says why, and the pattern stays as written. The project then begins on
-knitting of its own.
+tension is put back. The project then begins on knitting of its own.
+
+A tension that some sizes can't be made at is not refused for the rest. Where
+the size chosen can't be laid out at it - a child's at a tension of few
+rounds, with a picture that wants more - the page says why and shows the
+pattern as written; and that size, or that yoke or layout of it, is marked
+*Not at your tension* and can't be chosen, while every other can.
 
 Every other choice on the page is another pattern - another size, the other
 way up, another of the family's designs - so once the one chosen is shown,

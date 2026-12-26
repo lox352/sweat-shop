@@ -65,7 +65,7 @@ describe("every way of making a sweater, worked out", () => {
     const one = answering((design) => (design === "b" ? new FitterLost() : fitted(design)));
     const after = await run(one.fitter, () => [way("a"), way("b"), way("c")]);
     expect(after.lost).toBeUndefined();
-    expect([...after.settled.values()].map(({ at }) => at)).toEqual(["shown", "failed", "shown"]);
+    expect([...after.settled.values()].map(({ at }) => at)).toEqual(["shown", "lost", "shown"]);
   });
 });
 
