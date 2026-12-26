@@ -1,6 +1,6 @@
 import { adjacentStitchDistance } from "../constants";
 import type { Knitting } from "../pattern/knitting";
-import { isFabric, worksInto } from "../pattern/Stitch";
+import { before, isFabric, isMakeOne, worksInto } from "../pattern/Stitch";
 
 /**
  * Where each stitch is on its piece of the sweater, whatever the tension: how
@@ -11,7 +11,8 @@ import { isFabric, worksInto } from "../pattern/Stitch";
  * across the back would push the front's rounds after them as far down as
  * the back's, and leave a gap there. And short rows share the way between
  * their two rounds column by column, so that where only a few of them pass,
- * near their turns, those few are spread over all of it.
+ * near their turns, those few are spread over all of it. A stitch made on one
+ * was worked into nothing, and is as far down as the one it was made beside.
  *
  * Round it is from 0 to 1 from where the piece's rounds begin, by the stitch
  * each was worked into, eased towards its own share of its round. Straight
@@ -73,7 +74,9 @@ export const placesOf = (knitting: Knitting): Places => {
       for (const id of fabric[end]) {
         const column: number[] = [];
         for (let at: number | undefined = id; at !== undefined; ) {
-          at = worksInto(stitches[at]).find((below) => roundOf[below] >= index && roundOf[below] < end);
+          // One made is in the column of the one it was made beside.
+          const beside: number | undefined = isMakeOne(stitches[at]) ? before(stitches[at], 0) : at;
+          at = beside === undefined ? undefined : worksInto(stitches[beside]).find((below) => roundOf[below] >= index && roundOf[below] < end);
           if (at !== undefined) column.push(at);
         }
         column.forEach((below, k) => (down[below] = from + (column.length - k) / (column.length + 1)));
@@ -96,7 +99,13 @@ export const placesOf = (knitting: Knitting): Places => {
     const count = ids.length;
     const over = ids.map(overParents);
     if (!whole[index]) {
-      ids.forEach((id, k) => (round[id] = Number.isNaN(over[k]) ? (k > 0 ? round[ids[k - 1]] : 0) : over[k]));
+      ids.forEach((id, k) => {
+        round[id] = over[k];
+        if (!Number.isNaN(over[k])) return;
+        const previous = k > 0 ? round[ids[k - 1]] : 0;
+        const next = over.findIndex((place, at) => at > k && !Number.isNaN(place));
+        round[id] = next === -1 ? previous : wrapped(previous + nearest(over[next] - previous) / (next - k + 1));
+      });
       return;
     }
     const known = [...over.keys()].filter((k) => !Number.isNaN(over[k]));

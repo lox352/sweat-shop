@@ -120,12 +120,23 @@ const sweaterShaped = (built: SweaterStitches, size: SizeAbout, positions: Float
     // In rounds. A sleeve's join is in the folds under the arm, where some are pressed together, so as a rule and not in every one.
     expect(off.sort((a, b) => a - b)[off.length >> 1], `${name}'s join`).toBeLessThan(0.15);
   }
+  // And its edges are level where they close, wherever that is: a piece that ends on part of a round closes there. Down its columns: a cuff hangs at an angle.
+  const above = columnsOf(built.stitches);
+  const between = (from: number, to: number) => [0, 1, 2].map((axis) => positions[to * 3 + axis] - positions[from * 3 + axis]);
+  for (const name of ["yoke", "body", "sleeve-left", "sleeve-right"]) {
+    const rounds = worked.filter(({ piece }) => piece === name);
+    const count = (name === "yoke" ? rounds : [...rounds].reverse()).find(({ kind }) => kind === "round")!.ids.length;
+    const ids = rounds.flatMap((round) => round.ids);
+    const edge = name === "yoke" ? ids.slice(0, count) : ids.slice(-count);
+    const down = above[edge[0]] >= 0 ? between(above[edge[0]], edge[0]) : [0, -1, 0];
+    const step = between(edge[count - 1], edge[0]).reduce((sum, value, axis) => sum + value * down[axis], 0) / Math.hypot(...down);
+    expect(Math.abs(step) / (built.roundHeight * cmPerUnit(size)), `${name}'s edge, in rounds`).toBeLessThan(0.5);
+  }
   // The yoke is on the outside of whoever wears it: no skin shows through the yoke.
   const { whole } = skinOf(wearerOf(size));
   const clear = yoke.flat().map((id) => distanceAt(whole, positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]));
   expect(clear.reduce((least, value) => Math.min(least, value))).toBeGreaterThan(-0.5);
   // The wool lies over the shoulders, and is not pulled over them: each stitch of the yoke is about as tall as it was knitted, all but where it comes over the point of one.
-  const above = columnsOf(built.stitches);
   const tall = yoke.flat().filter((id) => above[id] >= 0).map((id) => Math.hypot(...[0, 1, 2].map((axis) => positions[id * 3 + axis] - positions[above[id] * 3 + axis])) / ((built.stitches[id].rise ?? built.roundHeight) * cmPerUnit(size)));
   expect(tall.reduce((sum, value) => sum + value, 0) / tall.length).toBeLessThan(1.1);
   // And stitches are the size they are knitted: along the body's rounds, in the middle of it, as wide as their tension.
