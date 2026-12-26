@@ -1,0 +1,79 @@
+Nasca Felines, round yoke, size Kids 4
+32 sts and 38 rounds to 10cm on 3mm needles, ribbing on 2.5mm.
+
+Yoke (yoke)
+  Cast on 134 in B. (134 sts) [rib]
+  Join to work in the round.
+  9 rounds of k1, p1 in B. Markers: after 0, place for the start of the round. [rib]
+  Change to the main needles.
+  German short rows in B: 3 pairs, the first 21 sts past the beginning of the round, each 7 further.
+  Shaping round in B: k6, [m1, k11] x 5, m1, k12, [m1, k11] x 5, m1, k6, to 146 sts.
+  1 round of k1 in B.
+  Shaping round in B: k7, [m1, k12] x 11, m1, k7, to 158 sts.
+  Shaping round in D: k6, [m1, k11] x 2, m1, k12, [m1, k11] x 3, m1, k12, [m1, k11] x 3, m1, k12, [m1, k11] x 2, m1, k6, to 172 sts.
+  1 round of k1 in D.
+  Shaping round in D: k7, [m1, k12] x 6, m1, k14, [m1, k12] x 6, m1, k7, to 186 sts.
+  Shaping round in D: k6, [m1, k12, m1, k11] x 3, [m1, k12] x 3, [m1, k11, m1, k12] x 3, m1, k6, to 202 sts.
+  1 round of k1 in B.
+  Shaping round in B: k6, [m1, k11] x 3, m1, k12, [m1, k11] x 4, m1, k12, [m1, k11] x 4, m1, k12, [m1, k11] x 3, m1, k6, to 220 sts.
+  Chart feline-yoke-k4-yoke-1, rows 1-9, 1 repeats a round.
+  Shaping round in B: k4, [m1, k6] x 17, m1, k8, [m1, k6] x 17, m1, k4, to 256 sts.
+  Shaping round in B: k3, [m1, k6] x 3, m1, k5, [m1, k6] x 4, m1, k5, [m1, k6] x 3, m1, k5, [m1, k6] x 4, m1, k5, [m1, k6] x 7, m1, k5, [m1, k6] x 4, m1, k5, [m1, k6] x 3, m1, k5, [m1, k6] x 4, m1, k5, [m1, k6] x 3, m1, k3, to 300 sts.
+  Chart feline-yoke-k4-yoke-2, rows 1-13, 1 repeats a round.
+  Shaping round in B: k7, [m1, k14, m1, k13] x 2, [m1, k14] x 2, [m1, k13, m1, k14] x 2, [m1, k14] x 2, [m1, k13, m1, k14] x 2, [m1, k14, m1, k13] x 2, m1, k14, m1, k7, to 322 sts.
+  Shaping round in B: k7, m1, k14, [m1, k13] x 2, m1, k14, [m1, k13] x 2, m1, k14, [m1, k13] x 2, [m1, k14, m1, k13] x 3, m1, k13, m1, k14, [m1, k13] x 2, m1, k14, [m1, k13] x 2, m1, k14, m1, k7, to 346 sts.
+  Shaping round in A: k7, m1, k13, m1, k14, [m1, k13] x 3, m1, k14, [m1, k13] x 4, [m1, k14, m1, k13] x 3, [m1, k13] x 3, m1, k14, [m1, k13] x 3, m1, k14, m1, k13, m1, k7, to 372 sts.
+  Shaping round in A: k7, m1, k13, m1, k14, [m1, k13] x 4, m1, k14, [m1, k13] x 4, [m1, k14, m1, k13] x 3, [m1, k13] x 3, m1, k14, [m1, k13] x 4, m1, k14, m1, k13, m1, k7, to 400 sts.
+  6 rounds of k1 in A.
+  Chart feline-yoke-k4-yoke-3, rows 1-20, 1 repeats a round. (400 sts)
+
+Body (body)
+  Divide, in A: k60, put 80 on hold for sleeve-right, cast on 10, k120, put 80 on hold for sleeve-left, cast on 10, k60. (260 sts)
+  Chart feline-yoke-k4-body-1, rows 1-74, 1 repeats a round.
+  9 rounds of k1 in A.
+  2 rounds of k1 in B.
+  Chart feline-yoke-k4-body-2, rows 1-23, 1 repeats a round.
+  1 round of k1 in B.
+  4 rounds of k1 in D.
+  2 rounds of k1 in B.
+  2 rounds of k1 in D.
+  1 round of k1 in B.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (260 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Left sleeve (sleeve-left)
+  Begin sleeve-left: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (90 sts)
+  13 rounds of k1 in A. Markers: after 0, place for the start of the left sleeve's rounds.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 88 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 86 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 84 sts.
+  6 rounds of k1 in A.
+  Chart feline-yoke-k4-sleeve-left-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-yoke-k4-cuff-left, rows 1-37.
+  Shaping round in B: k1, [k2tog, [k2, k2tog] x 3, k3] x 2, k2tog, [k2, k2tog] x 4, k3, k2tog, [k2, k2tog] x 3, k3, k2tog, k1, to 58 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (58 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Right sleeve (sleeve-right)
+  Begin sleeve-right: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (90 sts)
+  13 rounds of k1 in A. Markers: after 0, place for the start of the right sleeve's rounds.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 88 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 86 sts.
+  13 rounds of k1 in A.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 84 sts.
+  6 rounds of k1 in A.
+  Chart feline-yoke-k4-sleeve-right-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-yoke-k4-cuff-right, rows 1-37.
+  Shaping round in B: k1, [k2tog, [k2, k2tog] x 3, k3] x 2, k2tog, [k2, k2tog] x 4, k3, k2tog, [k2, k2tog] x 3, k3, k2tog, k1, to 58 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (58 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]

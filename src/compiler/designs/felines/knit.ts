@@ -73,6 +73,8 @@ const MOTIF_SLOT: Record<string, string> = { o: "A", ".": "B", c: "C", G: "D" };
 const HEM_ROWS = hemBand.length;
 /** Plain rounds between a sleeve's felines and its cuff band: on the tunic the tail's spiral all but touches the band. */
 const ROUNDS_TO_CUFF_BAND = 3;
+/** Plain rounds at least between the underarm and a sleeve's felines. */
+const LEAST_ABOVE_FELINES = 2;
 /** The stitches a sleeve's decrease round works at each end of it, beside the underarm: k1, k2tog there, and ssk, k1 here. A feline keeps clear of them. */
 const DECREASE_ENDS = 2;
 const GAP_ABOVE_RIB = 6;
@@ -224,10 +226,9 @@ export const raglanDepth = (c: Counts): number => Math.max(c.yokeRounds, Math.ce
  * lines carry on, the front and back as often as they still need to reach
  * the chest and the sleeves the upper arm.
  */
-const raglanYoke = (c: Counts): Yoke => {
+const raglanYoke = (c: Counts, band: NeckBand): Yoke => {
   const { sleeve0, front0, neck } = raglanNeck(c);
   const n = c.yokeRounds;
-  const band = neckBands.raglan;
   const top = band.rows.findIndex((row) => row.spirals);
   // The frame's corners are as deep as its rows of spirals and the red between them.
   const depth = band.rows.length - [...band.rows].reverse().findIndex((row) => row.spirals) - top;
@@ -277,10 +278,9 @@ const raglanYoke = (c: Counts): Yoke => {
  * the way down, each growing the yoke by the same factor, at most STEP where
  * there are rounds enough.
  */
-const circularYoke = (c: Counts): Yoke => {
+const circularYoke = (c: Counts, band: NeckBand): Yoke => {
   const total = 2 * c.half + 2 * c.held;
   const n = c.yokeRounds;
-  const band = neckBands.yoke;
   const T = band.rows.length;
   const last = Math.max(T + 2, Math.round(n * FULL_AT));
   // What the yoke would have by row i, growing by the same factor each round to the full count by `last`.
@@ -399,6 +399,24 @@ const place = (c: Counts, yoke: Yoke, construction: Construction, g: Gauge): Pla
   if (!without) throw new Error("the front has no room for a feline between the neck's band and the rib");
   const withBand = fit(true);
   return withBand && withBand.width >= BAND_KEEPS * without.width ? withBand : without;
+};
+
+/**
+ * The yoke with its neck band, and the felines under it: two rows of spirals
+ * where the yoke has room for them, and one where it has not, as a child's
+ * raglan has not.
+ */
+const laidOut = (c: Counts, construction: Construction, g: Gauge): { yoke: Yoke; placed: Placed } => {
+  const under = (band: NeckBand) => {
+    const yoke = construction === "raglan" ? raglanYoke(c, band) : circularYoke(c, band);
+    return { yoke, placed: place(c, yoke, construction, g) };
+  };
+  try {
+    return under(neckBands[construction]);
+  } catch {
+    // Where there is no room for one either, what that wants is told.
+    return under(neckBands.single);
+  }
 };
 
 /* ------------------------------------------------------------ the rows */
@@ -686,8 +704,7 @@ export const knit = (size: Measured, construction: Construction, prefix: string,
   const graded = countsOf(size, g);
   const deeper = construction === "raglan" ? raglanDepth(graded) - graded.yokeRounds : 0;
   const c = { ...graded, yokeRounds: graded.yokeRounds + deeper, bodyRounds: graded.bodyRounds - deeper };
-  const yoke = construction === "raglan" ? raglanYoke(c) : circularYoke(c);
-  const placed = place(c, yoke, construction, g);
+  const { yoke, placed } = laidOut(c, construction, g);
 
   /* ---------------------------------------------------------------- yoke */
   const yw = new Writer(`${prefix}yoke`, "Yoke");
@@ -784,8 +801,9 @@ export const knit = (size: Measured, construction: Construction, prefix: string,
   const roomAt = 2 * (felineStitches + apart + DECREASE_ENDS);
   const after = Math.min(decreases, Math.max(0, (roomAt - band.count) / 2));
   if (after > ROUNDS_TO_CUFF_BAND - 1) throw new Error(`a sleeve whose band of ${band.count} wants ${after} decreases between its felines and it`);
-  const taperFrom = Math.min(6, Math.floor(taper / 6));
-  if (felinesFrom < taperFrom) throw new Error(`a sleeve of ${c.sleeveRounds} rounds has no room for its felines`);
+  // The first decrease some rounds below the underarm; sooner on a sleeve so short that its felines begin there.
+  const taperFrom = Math.min(6, Math.floor(taper / 6), felinesFrom);
+  if (taperFrom < LEAST_ABOVE_FELINES) throw new Error(`a sleeve of ${c.sleeveRounds} rounds has no room for its felines`);
   const decreaseAt = new Set([...spread(decreases - after, taper, taperFrom, felinesFrom + felineRows), ...Array.from({ length: after }, (_, k) => felinesFrom + felineRows + k)]);
   let [felinesCount, felinesTo] = [c.upperArm, c.upperArm];
   // A sleeve's taper: the same rounds and decreases for both, the felines' rounds the right sleeve's or their mirror image.

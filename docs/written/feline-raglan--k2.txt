@@ -1,0 +1,69 @@
+Nasca Felines, raglan, size Kids 2
+32 sts and 38 rounds to 10cm on 3mm needles, ribbing on 2.5mm.
+
+Yoke (yoke)
+  Cast on 124 in B. (124 sts) [rib]
+  Join to work in the round.
+  9 rounds of k1, p1 in B. Markers: after 0, place for the start of the round; after 21, place for the right back raglan line; after 41, place for the right front raglan line; after 83, place for the left front raglan line; after 103, place for the left back raglan line. [rib]
+  Change to the main needles.
+  German short rows in B: 3 pairs, the first 20 sts past the beginning of the round, each 6 further.
+  Shaping round in B: k20, kbf, kfb, k18, kbf, kfb, k40, kbf, kfb, k18, kbf, kfb, k20, to 132 sts.
+  Shaping round in B: k21, kbf, k22, kfb, k42, kbf, k22, kfb, k21, to 136 sts.
+  Shaping round in B: k23, kfb, k20, kbf, k46, kfb, k20, kbf, k23, to 140 sts.
+  Shaping round in D: k22, kbf, k24, kfb, k44, kbf, k24, kfb, k22, to 144 sts.
+  Shaping round in D: k23, kbf, kfb, k22, kbf, kfb, k46, kbf, kfb, k22, kbf, kfb, k23, to 152 sts.
+  Shaping round in D: k24, kbf, k26, kfb, k48, kbf, k26, kfb, k24, to 156 sts.
+  Shaping round in D: k26, kfb, k24, kbf, k52, kfb, k24, kbf, k26, to 160 sts.
+  Shaping round in B: k25, kbf, k28, kfb, k50, kbf, k28, kfb, k25, to 164 sts.
+  Shaping round in B: [k26, kbf, kfb] x 2, k52, [kbf, kfb, k26] x 2, to 172 sts.
+  Chart feline-raglan-k2-yoke-1, rows 1-11, 1 repeats a round.
+  1 round of k1 in B.
+  Shaping round in B: k37, kbf, kfb, k48, kbf, kfb, k74, kbf, kfb, k48, kbf, kfb, k37, to 260 sts.
+  1 round of k1 in A.
+  Shaping round in A: k38, kbf, k52, kfb, k76, kbf, k52, kfb, k38, to 264 sts.
+  Shaping round in A: k40, kfb, k50, kbf, k80, kfb, k50, kbf, k40, to 268 sts.
+  1 round of k1 in A.
+  Shaping round in A: k39, kbf, k54, kfb, k78, kbf, k54, kfb, k39, to 272 sts.
+  Shaping round in A: k41, kfb, k52, kbf, k82, kfb, k52, kbf, k41, to 276 sts.
+  Shaping round in A: k40, kbf, k56, kfb, k80, kbf, k56, kfb, k40, to 280 sts.
+  1 round of k1 in A.
+  Chart feline-raglan-k2-yoke-2, rows 1-26, 1 repeats a round. (352 sts)
+
+Body (body)
+  Divide, in A: k52, remove marker for the right back raglan line, put 72 on hold for sleeve-right, remove marker for the right front raglan line, cast on 10, k104, remove marker for the left front raglan line, put 72 on hold for sleeve-left, remove marker for the left back raglan line, cast on 10, k52. (228 sts)
+  Chart feline-raglan-k2-body-1, rows 1-46, 1 repeats a round.
+  10 rounds of k1 in A.
+  2 rounds of k1 in B.
+  Chart feline-raglan-k2-body-2, rows 1-23, 1 repeats a round.
+  1 round of k1 in B.
+  4 rounds of k1 in D.
+  2 rounds of k1 in B.
+  2 rounds of k1 in D.
+  1 round of k1 in B.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (228 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Left sleeve (sleeve-left)
+  Begin sleeve-left: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (82 sts)
+  18 rounds of k1 in A. Markers: after 0, place for the start of the left sleeve's rounds.
+  Chart feline-raglan-k2-sleeve-left-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-raglan-k2-cuff-left, rows 1-37.
+  Shaping round in B: k1, k2tog, [k1, k2tog] x 4, [k2, k2tog, [k1, k2tog] x 5] x 3, k2, k2tog, to 52 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (52 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]
+
+Right sleeve (sleeve-right)
+  Begin sleeve-right: pick up and knit 5, knit the held stitches, pick up and knit 5, in A. (82 sts)
+  18 rounds of k1 in A. Markers: after 0, place for the start of the right sleeve's rounds.
+  Chart feline-raglan-k2-sleeve-right-1, rows 1-44, 1 repeats a round.
+  Shaping round in A: k1, k2tog, [k1] to last 3 sts, ssk, k1, to 76 sts.
+  2 rounds of k1 in A.
+  Chart feline-raglan-k2-cuff-right, rows 1-37.
+  Shaping round in B: k1, k2tog, [k1, k2tog] x 4, [k2, k2tog, [k1, k2tog] x 5] x 3, k2, k2tog, to 52 sts.
+  Change to the ribbing needles.
+  14 rounds of k1, p1 in B. (52 sts) [rib]
+  Bind off in pattern, (k1, p1), in B. [rib]

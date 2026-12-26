@@ -709,7 +709,7 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   row either way, and eight at least, to stand clear of them - which takes
   it up into the yoke, as far as the yoke has room for it there. The hem band goes round the waist where that still
   leaves the felines at least 72% of the width they would have without it -
-  in every size, as it turns out - its creatures nose to tail as on the tunic,
+  in every grown-up's size and most of the children's - its creatures nose to tail as on the tunic,
   two stitches of red or more between each and the next, one under the middle
   of the front, a stitch ahead of it: where the creatures are an even number,
   one of them is over the beginning of the round, and a stitch ahead the
@@ -826,9 +826,28 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   on the tunic, and the one on the back is on its head. The sleeve goes on
   tapering through their 44 rounds: a decrease round there is worked in the
   felines' own yarns, a chart row with a k2tog and an ssk beside the
-  underarm, between one feline's tail and the other's head. Only XS, whose
-  band is 76 - two felines and four stitches - has a decrease that would
-  leave them no room there, and works it in the plain rounds after them.
+  underarm, between one feline's tail and the other's head. Only a size whose
+  band is 76 - two felines and four stitches: XS and the children's - can have
+  a decrease that would leave them no room there, and works it in the plain
+  rounds after them.
+- **Children's sizes**, the strip samplers' four, from three years to eleven.
+  The small motifs are pictures of a set number of stitches, and a stitch is
+  as big on a child, so they are the same size and there is room for less:
+  - The large felines are drawn as large as the smaller front takes, as in
+    any size, the smallest 68 stitches wide.
+  - The neck's band has **one row of spirals**, 22 rounds, where two will not
+    go (`laidOut`): on the raglan in Kids 1 to 3, whose sleeves' panels have not
+    the stitches to run out along a frame as deep as two rows. The round
+    yoke, with no corners to turn, has two in every size.
+  - The waist's band is left out where it would crowd the felines, by the
+    rule above: in Kids 1, and on Kids 2's round yoke.
+  - The sleeves keep both their felines and the cuff's band. In Kids 1 they
+    fill the sleeve, from three rounds below the underarm to the cuff, the
+    sleeve straight all the way and gathered in at the rib.
+
+  A looser tension leaves fewer stitches still, and the smallest sizes run
+  out of them first: a sleeve must go round two of the band's creatures. The
+  page rules out those sizes at that tension, and no other.
 - **Ribs** in the red, k1 p1: nine rounds at the neck, fourteen at the hem and
   cuffs.
 - **Colours.** A the ground, B red, C cream, D gold, in three colourways of

@@ -3,7 +3,7 @@ import { buildSweater } from "../../engine/engine";
 import { kinds } from "../../../pattern/kinds";
 import raglan from "../feline-raglan";
 import yoke from "../feline-yoke";
-import { adults as measured } from "../wool-week/strips/design";
+import { measured } from "../wool-week/strips/design";
 import { type Knitted, countsOf, cuffBandOf, felineOn, gauge, hemRow, knit } from "./knit";
 import { cuffBand, cuffCreature, hemBand, hemCreature, hemGap, mirrored, neckBands, sleeveFeline } from "./motifs";
 import { CREAM, GROUND, RED, type FelineId, drawFeline, rasterFeline } from "./raster";
@@ -444,7 +444,8 @@ describe("the small motifs", () => {
       const band = cuffBandOf(cuff);
       expect(band.count % band.repeats).toBe(0);
       expect(band.count / band.repeats - cuffCreature[0].length).toBeGreaterThanOrEqual(hemGap);
-      expect(Math.abs(band.count - cuff * 1.25)).toBeLessThan(10);
+      // Two of them are 76 stitches at least, which on the smallest cuffs is half as much again.
+      expect(Math.abs(band.count - cuff * 1.25)).toBeLessThan(size.toFitChestCm < 76 ? 14 : 10);
       // And leaves each of the sleeve's two felines room in its half of the round.
       expect(band.count / 2 - sleeveFeline[0].length).toBeGreaterThanOrEqual(2);
     }
@@ -493,10 +494,12 @@ describe.each([raglan, yoke].map((design) => [design.id, design] as const))("%s"
       expect(slots(yokeRounds[last + 4].round)).toEqual(new Set(["D"]));
     });
 
-    it("runs a band of squared spirals round the neck as deep as the waist's, every spiral whole in every round of it", () => {
+    it("runs a band of squared spirals round the neck as deep as the waist's, or half of it where there is no room, every spiral whole in every round of it", () => {
       const band = knitted.trim.band;
-      expect(band).toBe(neckBands[design.id === yoke.id ? "yoke" : "raglan"]);
-      expect(band.rows.length).toBe(hemBand.length);
+      // Two rows of spirals, but on a raglan for a child under nine: its panels have not the stitches for a frame as deep as two.
+      const single = design.id === raglan.id && ["k1", "k2", "k3"].includes(size.id);
+      expect(band).toBe(neckBands[single ? "single" : design.id === yoke.id ? "yoke" : "raglan"]);
+      expect(band.rows.length).toBe(single ? 22 : hemBand.length);
       const built = buildSweater(design, size.id);
       const gold = built.rounds.filter((round, i) => built.roundPieces[i] === "yoke" && round.some((id) => built.stitches[id].slot === "D"));
       const goldRows = band.rows.filter((row) => row.ground === "G" || row.spirals);
@@ -712,5 +715,24 @@ describe("the two constructions", () => {
       expect(r.placed.inYoke).toBeGreaterThan(0);
       expect(y.placed.inYoke).toBeGreaterThan(0);
     }
+  }, 60000);
+});
+
+describe("a tension of fewer stitches", () => {
+  it("rules out the sizes too small to go round the bands' creatures at it, and no other", () => {
+    const made = (stitchesPer10cm: number, roundsPer10cm: number) =>
+      yoke.sizes
+        .filter(({ finished }) => {
+          try {
+            return !!yoke.fitting!.plan({ finished, tension: { stitchesPer10cm, roundsPer10cm } });
+          } catch {
+            return false;
+          }
+        })
+        .map(({ id }) => id);
+    const every = measured.map(({ id }) => id);
+    expect(made(32, 38)).toEqual(every);
+    expect(made(28, 34)).toEqual(every.slice(every.indexOf("k4")));
+    expect(made(24, 30)).toEqual(every.slice(every.indexOf("m")));
   }, 60000);
 });
