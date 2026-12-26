@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import type { View } from "./views";
 
 /** The bit of OrbitControls this needs, without depending on drei's types. */
 export interface OrbitLike {
@@ -14,18 +13,16 @@ interface FrameModelProps {
   subject: unknown;
   /** The stitches at the edges of the silhouette: see framing.ts. */
   extremes: [number, number, number][];
-  /** Which side it is looked at from: another, or the same one asked for again, places the camera again. */
-  view: View;
   controls: React.MutableRefObject<OrbitLike | null>;
 }
 
 const centre = new THREE.Vector3();
 const projected = new THREE.Vector3();
-/** How far above level it is looked at from, in degrees: a little, so that a yoke is seen to go round the neck. */
+/** Where it is looked at from, in degrees: its front, a little to one side, so that it reads as round; and a little above level, so that a yoke is seen to go round the neck. */
+const turn = -16;
 const above = 9;
 const degrees = Math.PI / 180;
-const directionOf = ({ turn }: View) =>
-  new THREE.Vector3(Math.sin(turn * degrees) * Math.cos(above * degrees), Math.sin(above * degrees), Math.cos(turn * degrees) * Math.cos(above * degrees));
+const direction = new THREE.Vector3(Math.sin(turn * degrees) * Math.cos(above * degrees), Math.sin(above * degrees), Math.cos(turn * degrees) * Math.cos(above * degrees));
 
 /**
  * How much of the frame the silhouette should fill, measured from its middle,
@@ -38,7 +35,7 @@ const fillFraction = 0.96;
  * extremes are, and then leaves it alone - the hat site learned that a camera
  * that reframes itself fights whoever is turning the model. Nothing moves it
  * afterwards except the person using it. Only another thing to look at -
- * another sweater - or another side to see it from, or another size of frame.
+ * another sweater - or another size of frame places it again.
  *
  * The fit is iterated rather than calculated: the camera looks down at the
  * sweater a little, and in perspective the nearer parts are larger, so
@@ -47,19 +44,18 @@ const fillFraction = 0.96;
  * steps back or in by how far the silhouette over- or under-fills the frame,
  * and moves the aim by how far off centre it lands.
  */
-const FrameModel: React.FC<FrameModelProps> = ({ subject, extremes, view, controls }) => {
+const FrameModel: React.FC<FrameModelProps> = ({ subject, extremes, controls }) => {
   const camera = useThree((state) => state.camera);
   const viewport = useThree((state) => state.size);
-  const framed = useRef<{ subject: unknown; view: View; width: number; height: number }>();
+  const framed = useRef<{ subject: unknown; width: number; height: number }>();
 
   useEffect(() => {
     if (extremes.length === 0) return;
     const was = framed.current;
-    if (was && was.subject === subject && was.view === view && was.width === viewport.width && was.height === viewport.height) return;
-    framed.current = { subject, view, width: viewport.width, height: viewport.height };
+    if (was && was.subject === subject && was.width === viewport.width && was.height === viewport.height) return;
+    framed.current = { subject, width: viewport.width, height: viewport.height };
 
     const perspective = camera as THREE.PerspectiveCamera;
-    const direction = directionOf(view);
     const points = extremes.map(([x, y, z]) => new THREE.Vector3(x, y, z));
     const box = new THREE.Box3().setFromPoints(points);
     const aim = box.getCenter(new THREE.Vector3());
@@ -111,7 +107,7 @@ const FrameModel: React.FC<FrameModelProps> = ({ subject, extremes, view, contro
       orbit.target.copy(centre);
       orbit.update();
     }
-  }, [subject, extremes, view, camera, controls, viewport.width, viewport.height]);
+  }, [subject, extremes, camera, controls, viewport.width, viewport.height]);
 
   return null;
 };

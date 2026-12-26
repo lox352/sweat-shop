@@ -7,7 +7,6 @@ import { type SoFar, upTo } from "../../reading/places";
 import { sweaterById } from "../../library/catalogue";
 import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
-import { type View, front, views } from "../model/views";
 import { useShape } from "../useShape";
 import PreviewBoundary from "./PreviewBoundary";
 import "./SweaterModel.css";
@@ -41,7 +40,7 @@ export interface SweaterModelProps {
   fill?: boolean;
 }
 
-/** The stage, once how the size is worn is to hand, and over it which side it is seen from and whether whoever wears it is. */
+/** The stage, once how the size is worn is to hand. */
 const Drawn: React.FC<{
   sweaterId: string;
   size: SizeAbout;
@@ -57,8 +56,6 @@ const Drawn: React.FC<{
   fill?: boolean;
 }> = ({ sweaterId, size, knitting, tension = size, palette, soFar, worked, turned, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
-  const [view, setView] = useState<View>(front);
-  const [showBody, setShowBody] = useState(true);
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -72,8 +69,6 @@ const Drawn: React.FC<{
                 knitting={knitting}
                 tension={tension}
                 shape={shape}
-                showBody={showBody}
-                view={view}
                 palette={palette}
                 soFar={soFar}
                 worked={worked}
@@ -83,18 +78,6 @@ const Drawn: React.FC<{
             )}
           </Suspense>
         </PreviewBoundary>
-      </div>
-      <div className="sweater-views" role="group" aria-label="How the sweater is seen">
-        {views.map((one) => (
-          <button key={one.id} type="button" onClick={() => setView({ ...one })}>
-            {one.label}
-          </button>
-        ))}
-        {shape.body && (
-          <button type="button" aria-pressed={showBody} onClick={() => setShowBody((shown) => !shown)}>
-            Body
-          </button>
-        )}
       </div>
     </div>
   );
