@@ -60,10 +60,10 @@ export const spiralled = ({ stitches, rounds, roundPieces }: Knitting, { down, r
     }
   }
 
-  /** How far round from its join each piece ends: nowhere, but where its last is part of a round. */
+  /** How far round from its join each piece's edge is closed: nowhere, but where its last is part of a round. The yoke's is its top, where it begins. */
   const ends = Object.fromEntries(Object.keys(whole).map((piece) => [piece, 0]));
   pieceOf.forEach((piece, id) => {
-    if (piece !== undefined && down[id] > whole[piece].length - 1) ends[piece] += 1 / whole[piece][whole[piece].length - 1].length;
+    if (piece !== undefined && piece !== yoke && down[id] > whole[piece].length - 1) ends[piece] += 1 / whole[piece][whole[piece].length - 1].length;
   });
 
   for (const stitch of stitches) {

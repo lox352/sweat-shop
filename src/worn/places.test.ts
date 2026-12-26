@@ -33,7 +33,7 @@ it("has no stitch of a short row more than a row from the one worked before it",
     for (let k = 1; k < ids.length; k++) {
       // The join is where the count begins again: a short row runs straight across it.
       if (Math.abs(round[ids[k]] - round[ids[k - 1]]) > 0.5) continue;
-      // A column near a turn has fewer rows to share the way between, so theirs are taller: six in a round, at most.
+      // Side by side, two may be in columns of a different number of rows, and so not quite level.
       expect(Math.abs(down[ids[k]] - down[ids[k - 1]]), `stitch ${ids[k]}`).toBeLessThan(0.2);
     }
   }
