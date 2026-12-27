@@ -40,7 +40,7 @@ export interface PagesHandle {
  * design is, a size, its colours, starting - and a tab tapped goes to the first of
  * its pages. Swiping on from a tab's last page comes to the next tab's
  * first, so the whole of a design is one row to go along. Under the pages
- * are dots for the pages of the tab shown.
+ * are dots for the pages of the tab shown, where it has more than one.
  *
  * So nothing is found by scrolling down past something else, and the pages
  * never need more room than there is: a page too long for it scrolls by
@@ -48,7 +48,7 @@ export interface PagesHandle {
  *
  * A tab may have a foot (see PageGroup): a bar over the foot of its pages,
  * which is the tab's and not a page's, so it does not go along with them.
- * It comes up from the foot of the screen, behind the dots, which stay where
+ * It comes up from the foot of the screen, behind any dots, which stay where
  * they are and are then on it.
  *
  * Which page is shown is this component's own to know, and changes at once:
@@ -225,6 +225,8 @@ const Pages = forwardRef<
                 data-current={page === shown ? "" : undefined}
                 // Room at its foot for its tab's bar, so the last of it can be scrolled clear.
                 data-foot={one.group.foot ? "" : undefined}
+                // And short of the dots, where its tab has them.
+                data-dots={one.group.pages.length > 1 ? "" : undefined}
                 // The pages either side are there to be swiped to, not to be tabbed into or read out.
                 {...(page === shown ? {} : { inert: "" })}
               >
@@ -241,28 +243,30 @@ const Pages = forwardRef<
         {groups.map(
           (one) =>
             one.foot && (
-              <div key={one.id} className="pages-foot screen-only" data-group={one.id} data-shown={one.id === group.id ? "" : undefined} {...(one.id === group.id ? {} : { inert: "" })}>
+              <div key={one.id} className="pages-foot screen-only" data-group={one.id} data-dots={one.pages.length > 1 ? "" : undefined} data-shown={one.id === group.id ? "" : undefined} {...(one.id === group.id ? {} : { inert: "" })}>
                 {one.foot}
               </div>
             ),
         )}
-        {/* Always there, so the pages are one height: a tab of one page has one dot. */}
-        <div className="pages-dots screen-only" role="tablist" aria-label={`${group.label}: its pages`}>
-          {group.pages.map((page, within) => (
-            <button
-              key={page.id}
-              type="button"
-              role="tab"
-              className="pages-dot"
-              aria-selected={within === current.within}
-              aria-label={page.label}
-              title={page.label}
-              onClick={() => to(start + within, true)}
-            >
-              <span aria-hidden="true" />
-            </button>
-          ))}
-        </div>
+        {/* A tab of one page has nothing to choose between, so no dot. */}
+        {group.pages.length > 1 && (
+          <div className="pages-dots screen-only" role="tablist" aria-label={`${group.label}: its pages`}>
+            {group.pages.map((page, within) => (
+              <button
+                key={page.id}
+                type="button"
+                role="tab"
+                className="pages-dot"
+                aria-selected={within === current.within}
+                aria-label={page.label}
+                title={page.label}
+                onClick={() => to(start + within, true)}
+              >
+                <span aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

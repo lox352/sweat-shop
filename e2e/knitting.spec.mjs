@@ -559,7 +559,9 @@ test("a bought design comes in every size it is written for, by its own wool, ev
   await expect(shownPage.getByText("© Midori Hirose 2022", { exact: false })).toBeVisible();
   // Starting is a page of its own, with nothing after it.
   await panel("Start").click();
-  await expect(page.getByRole("tablist", { name: "Start: its pages" }).getByRole("tab")).toHaveCount(1);
+  // So it has no dots to choose between pages, as a tab of several has.
+  await expect(shownPage.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(page.locator(".pages-dots")).toHaveCount(0);
   // The jumper stays on screen, and under it a page at a time. Four sizes for children, by age, and twelve for adults, by the bust they fit.
   await panel("Construction").click();
   const sizes = page.locator(".size-option");
