@@ -594,18 +594,21 @@ test("a bought design comes in every size it is written for, by its own wool, ev
   await expect(sheet).toHaveClass(/\bsheet\b/);
   await expect(sheet).toContainText("Tap a shade to try it on the jumper.");
   // A shade is a tile of its own colour, named. Tapped, it is only tried: nothing is the knitter's own until it is taken.
-  await sheet.getByLabel("Search the wool").fill("Scarlet");
-  await sheet.getByRole("button", { name: /^Scarlet .*Spindrift/ }).click();
+  const tryScarlet = async () => {
+    await sheet.getByRole("button", { name: /Jamieson's Spindrift/ }).click();
+    await sheet.getByLabel("Search every shade").fill("Scarlet");
+    await sheet.getByRole("button", { name: /^Scarlet .*Spindrift/ }).click();
+  };
+  await tryScarlet();
   await expect(badge).not.toContainText("Your own, from");
   // Let go, nothing is changed.
-  await sheet.getByRole("button", { name: "Cancel", exact: true }).click();
+  await sheet.getByRole("button", { name: "Close", exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await expect(customise.getByRole("button", { name: /^Scarlet/ })).toHaveCount(0);
   // Tried again and taken, the card goes down to the chart and the strip, the wool among the others; and Done goes back to the design, the colourway now the knitter's own.
   await customise.locator(".customise-wool").first().click();
-  await sheet.getByLabel("Search the wool").fill("Scarlet");
-  await sheet.getByRole("button", { name: /^Scarlet .*Spindrift/ }).click();
-  await sheet.getByRole("button", { name: /^Use Scarlet/ }).click();
+  await tryScarlet();
+  await sheet.getByRole("button", { name: "Use it", exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await expect(customise.locator(".customise-wool")).toHaveCount(15);
   await expect(customise.getByRole("button", { name: /^Scarlet/ })).toHaveCount(1);

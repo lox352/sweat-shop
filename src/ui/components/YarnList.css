@@ -1,0 +1,109 @@
+/* Every yarn, to choose from another's shades: see YarnList. */
+.yarn-find {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.4rem 0.3rem 1rem;
+}
+
+.yarn-find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+}
+
+.yarn-find-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.yarn-list {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 1rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.yarn-list h3 {
+  margin: 0.8rem 0 0.3rem;
+  font-family: var(--body);
+  font-size: var(--text-s);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+}
+
+.yarn-list section:first-of-type h3 {
+  margin-top: 0.3rem;
+}
+
+.yarn-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.4rem;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.3rem 0.3rem;
+  border: none;
+  border-top: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.yarn-row[aria-pressed="true"] {
+  background: var(--paper-sunk);
+}
+
+.yarn-row strong,
+.yarn-row small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.yarn-row small {
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+}
+
+.yarn-glance {
+  display: flex;
+  height: 1.6rem;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+}
+
+.yarn-glance i {
+  flex: 1;
+}
+
+.yarn-own input {
+  justify-self: end;
+  width: 4rem;
+  height: 44px;
+  padding: 2px;
+  cursor: pointer;
+}

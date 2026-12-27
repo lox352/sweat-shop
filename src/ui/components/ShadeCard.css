@@ -1,0 +1,174 @@
+/* A yarn's shades as a card, looked at from three distances: see ShadeCard. */
+.shade-card {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  /* Scrolled by one finger, and pinched by two: that is the card's to do, not the page's. */
+  touch-action: pan-y;
+}
+
+/* A shade: a tile of its own colour, and what it says of itself in whichever ink reads. */
+.shade {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+/* The shade the wool is in, ringed so as to be seen on any colour; and the nearest to it, where it is in none of these, the same in dashes. */
+.shade.is-chosen {
+  z-index: 1;
+  outline: 3px solid var(--ink);
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.shade.is-closest {
+  z-index: 1;
+  outline: 3px dashed #fff;
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Every shade at once, a column at a time, edge to edge to be told apart. */
+.shades-whole {
+  position: absolute;
+  inset: 0.2rem 1rem 0.5rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  touch-action: none;
+}
+
+/* The name of the shade under the finger, clear above it. */
+.shade-under {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, calc(-100% - 1.6rem));
+  max-width: 11rem;
+  padding: 0.25rem 0.6rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 2px solid #fff;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+  font-size: var(--text-s);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Nearer, it scrolls, with the whole of it small down its side. */
+.shades-scrolled {
+  position: absolute;
+  inset: 0 2.4rem 0 1rem;
+  display: grid;
+  grid-auto-rows: 46px;
+  align-content: start;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.shades-scrolled::-webkit-scrollbar {
+  display: none;
+}
+
+.shades-scrolled .shade span,
+.shades-scrolled .shade strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+/* Narrow letters on a narrow tile, for the names of the yarns that have no numbers. */
+.shades-scrolled.is-near .shade {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  hyphens: auto;
+}
+
+.shades-scrolled .shade:focus-visible {
+  z-index: 2;
+}
+
+.shades-scrolled.is-named {
+  grid-auto-rows: 50px;
+  gap: 4px;
+}
+
+.shades-scrolled.is-named .shade {
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--radius-small);
+  text-align: left;
+}
+
+.shades-scrolled.is-named .shade strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.shade-strip {
+  position: absolute;
+  inset: 0 0.5rem 0.5rem auto;
+  /* Wider to the touch than it looks. */
+  width: 1.7rem;
+  padding-left: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.shade-strip[hidden] {
+  display: none;
+}
+
+.shade-strip i {
+  flex: 1;
+}
+
+/* How much of it is in sight. */
+.shade-strip span {
+  position: absolute;
+  inset-inline: 0.3rem -0.2rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px #fff;
+  pointer-events: none;
+}
+
+.shade-zoom {
+  flex: none;
+  display: flex;
+}
+
+.shade-zoom button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.shade-zoom button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
