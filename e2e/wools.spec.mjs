@@ -34,11 +34,18 @@ test("a wool chosen pulses once on the jumper, and the others keep their colours
   const still = last;
   await page.clock.pauseAt(new Date(Date.now() + 3600_000));
   await customise.locator(".customise-wool").nth(1).click();
+  /*
+   * On by a jump, not a frame at a time: every frame of the jumper is drawn
+   * by the processor where there is nothing else to draw it, a second and a
+   * half each, and only the one half way is wanted, and the last.
+   */
   await page.clock.runFor(32);
-  await page.clock.runFor(300);
+  await page.clock.fastForward(300);
+  await page.clock.runFor(16);
   expect((await pictured(page)) === still, "it pulses").toBe(false);
   // And is over: the jumper is as it was, every wool of it, while the shades are chosen from.
-  await page.clock.runFor(1000);
+  await page.clock.fastForward(1000);
+  await page.clock.runFor(16);
   await expect(page.getByRole("dialog", { name: /^Wool for / })).toBeVisible();
   expect((await pictured(page)) === still, "it is as it was").toBe(true);
 });
