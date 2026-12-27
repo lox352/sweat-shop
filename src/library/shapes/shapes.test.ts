@@ -2,12 +2,13 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readBody } from "../../body/body";
 import { sweaters } from "../../compiler/designs/index";
+import { fit } from "../../compiler/fit";
 import { cmPerUnit } from "../../constants";
 import { columnsOf } from "../../physics/columns";
 import { type Touch, distanceAt, touchOf } from "../../physics/touch";
 import type { SizeAbout } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
-import { isFabric } from "../../pattern/Stitch";
+import { isFabric, worksInto } from "../../pattern/Stitch";
 import { atTension } from "../../reading/tension";
 import { lay } from "../../worn/lay";
 import { readWorn } from "../../worn/worn";
@@ -49,7 +50,7 @@ describe("the shapes the sweaters are worn in", () => {
 
   it("are named by everything the settling runs on", () => {
     // Not the bench's tape, nor how a fabric is told apart, nor how a knitting is laid on a shape there is.
-    const beside = ["src/physics/gauge.ts", "src/physics/topology.ts", "src/physics/test-body.ts", "src/worn/lay.ts", "src/worn/spiral.ts", "src/worn/worn.ts"];
+    const beside = ["src/physics/gauge.ts", "src/physics/topology.ts", "src/physics/test-body.ts", "src/worn/lay.ts", "src/worn/skin.ts", "src/worn/spiral.ts", "src/worn/worn.ts"];
     const all = ["src/body", "src/physics", "src/worn"].flatMap((dir) => readdirSync(dir).map((name) => `${dir}/${name}`));
     for (const path of all.filter((path) => !path.includes(".test.") && !beside.includes(path))) expect(physicsFiles, `scripts/shapes.mjs does not name ${path}`).toContain(path);
     for (const path of physicsFiles as string[]) expect(existsSync(path), path).toBe(true);
@@ -67,6 +68,29 @@ describe("the shapes the sweaters are worn in", () => {
         sweaterShaped(built, size, lay(built.knitting, size, worn), file.edition === currentEdition(design, size.id));
       }
     }, 30_000);
+  }
+
+  // Recalculated for a knitter whose rounds are tall, a pattern with pictures in its yoke has a deeper one than its shape's: by 4.5cm, and by 6.5cm.
+  for (const [design, stitchesPer10cm, roundsPer10cm] of [["feline-raglan", 27, 27], ["paul-klee", 19, 24]] as const) {
+    it(`have ${design}'s yoke lie over the skin where it comes out deeper, and no hole under the arms`, () => {
+      const size = sweaters.find(({ id }) => id === design)!.sizes.find(({ id }) => id === "l")!;
+      const tension = { stitchesPer10cm, roundsPer10cm };
+      const { knitted, finished } = fit({ design, sizeId: "l", tension });
+      expect(finished.yokeDepthCm).toBeGreaterThan(size.finished.yokeDepthCm + 4);
+      const positions = lay(knitted.knitting, tension, shapeOf(`${design}--l`));
+      const { trunk, arms } = skinOf(wearerOf(size));
+      const pieceOf = new Map(knitted.rounds.flatMap((round, index) => round.map((id) => [id, knitted.roundPieces[index]] as const)));
+      const place = (id: number) => [positions[id * 3], positions[id * 3 + 1], positions[id * 3 + 2]] as const;
+      let [deepest, widest] = [0, 0];
+      for (const stitch of knitted.stitches.filter(isFabric)) {
+        const at = place(stitch.id);
+        if (pieceOf.get(stitch.id) !== "yoke") for (const below of worksInto(stitch)) widest = Math.max(widest, Math.hypot(...place(below).map((value, axis) => value - at[axis])));
+        else deepest = Math.min(deepest, distanceAt(trunk, ...at), distanceAt(arms, ...at));
+      }
+      expect(deepest).toBeGreaterThan(-0.3);
+      // At the corners of an armhole, where the shape's own are nearly 2cm apart.
+      expect(widest).toBeLessThan(2.5);
+    }, 60_000);
   }
 
   it("have a sweater that comes out far too big hang between its sleeves, not through them", () => {
