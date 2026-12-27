@@ -3,6 +3,7 @@ import type { Tension } from "../pattern/design";
 import type { Knitting } from "../pattern/knitting";
 import { worksInto } from "../pattern/Stitch";
 import { measure, placesOf, shortRowsOf } from "./places";
+import { skinUnder } from "./skin";
 import { spiralled } from "./spiral";
 import { type Surface, type Worn, numbers } from "./worn";
 
@@ -126,7 +127,8 @@ const throughShortRows = (share: number, mine: [number, number] | undefined, its
  *   that a longer one reaches further down the body or the arm, and past the
  *   end of the shape hangs on as it was going. A deeper yoke starts them
  *   that much lower, and is itself drawn out to where they have gone, more
- *   the nearer its foot.
+ *   the nearer its foot - over the skin on the way, and not through it. Under
+ *   the arms they are brought back together.
  * - Where it is further round than the shape is, it stands out by as much
  *   from the middle of each row, and where it is less, it comes in - as far
  *   as the skin, and no further. But not where the pieces join, under the
@@ -231,8 +233,42 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
     for (let axis = 0; axis < 3; axis++) out[id * 3 + axis] += pace * (here[axis] - before[axis]);
   }
 
-  /* The yoke's foot, drawn to where the pieces worked out of it now begin: to each, a round above it, as it was on the shape. */
   if (Math.abs(deeper) > 0.2) {
+    /*
+     * Under each arm, the sleeve and the body brought back together: started
+     * lower, the one is further along the arm and the other further down the
+     * side, and there would be a hole between them. Each goes half way, less
+     * the further from there it is, down it and round it.
+     */
+    const movedAt = (piece: string, turn: number): number[] => {
+      const { surface } = pieces[piece];
+      const id = places.rounds[piece][0].reduce((best, one) => (Math.abs(nearestTurn(places.round[one] - turn)) < Math.abs(nearestTurn(places.round[best] - turn)) ? one : best));
+      readAt(surface, 0, places.round[id], read);
+      return [0, 1, 2].map((axis) => out[id * 3 + axis] - read[axis]);
+    };
+    const around = Object.keys(pieces).find((piece) => piece !== yoke && pieces[piece].aside === 0);
+    for (const sleeve of Object.keys(pieces).filter((piece) => pieces[piece].aside !== 0)) {
+      // Not where they start higher, in under the arm, where there is no hole to close.
+      if (around === undefined || deeper < 0) break;
+      // Where on the body the sleeve's rounds begin, which is under the arm.
+      const { points, cols } = pieces[around].surface;
+      const under = pieces[sleeve].surface.points;
+      const apart = (col: number) => Math.hypot(...[0, 1, 2].map((axis) => points[col * numbers + axis] - under[axis]));
+      const turns: Record<string, number> = { [sleeve]: 0, [around]: Array.from({ length: cols }, (_, col) => col).reduce((best, col) => (apart(col) < apart(best) ? col : best)) / cols };
+      const [mine, its] = [movedAt(sleeve, 0), movedAt(around, turns[around])];
+      for (const { id } of stitches) {
+        const piece = places.pieceOf[id];
+        if (piece !== sleeve && piece !== around) continue;
+        const { length, last, around: widths } = pieces[piece];
+        const share = places.down[id] / last;
+        const far = Math.hypot(share * length, nearestTurn(places.round[id] - turns[piece]) * along(widths, share)) / join;
+        if (far >= 1) continue;
+        const half = ((1 - far * far) ** 2 * (piece === sleeve ? 1 : -1)) / 2;
+        for (let axis = 0; axis < 3; axis++) out[id * 3 + axis] += half * (its[axis] - mine[axis]);
+      }
+    }
+
+    /* The yoke's foot, drawn to where the pieces worked out of it now begin: to each, a round above it, as it was on the shape. */
     const { last } = pieces[yoke];
     const started = new Float64Array(numbers);
     const pulls = new Map<number, { round: number; by: number[] }>();
@@ -245,9 +281,10 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
         pulls.set(below, { round: places.round[below], by: [0, 1, 2].map((axis) => out[stitch.id * 3 + axis] - started[axis]) });
       }
     }
+    const outOfSkin = skinUnder(worn);
     const foot = [...pulls.values()].sort((a, b) => a.round - b.round);
-    // Evened round the foot, where one piece's go gives way to the next's.
-    const steps = 48;
+    // Evened round the foot, where one piece's go gives way to the next's: only a little where they have been brought together.
+    const steps = deeper < 0 ? 48 : 144;
     const reach = 2 / steps;
     const pull = Array.from({ length: steps }, (_, step) => {
       const near = foot.filter(({ round }) => Math.abs(nearestTurn(round - step / steps)) <= reach);
@@ -260,6 +297,8 @@ export const lay = (knitting: Knitting, tension: Pick<Tension, "stitchesPer10cm"
       const low = Math.floor(at) % steps;
       const t = at - Math.floor(at);
       for (let axis = 0; axis < 3; axis++) out[stitch.id * 3 + axis] += share * share * (pull[low][axis] * (1 - t) + pull[(low + 1) % steps][axis] * t);
+      // Straight down is through the chest, where it comes forward: over it, then. Not up, where the tops of the other pieces are under the skin with it, and would be left there.
+      if (deeper > 0) outOfSkin(out, stitch.id);
     }
   }
 
