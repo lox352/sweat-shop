@@ -90,6 +90,8 @@ test("a choice of a family's option goes to the design made that way, keeping th
 });
 
 test("the Wool Week Sampler is made one of four ways, a round yoke or a fitted one, the sleeves their own or the body's, each one of its designs", async ({ page }) => {
+  // Four sweaters drawn, one after another, where there may be only the processor to draw them.
+  test.setTimeout(120_000);
   await page.goto("#/sweater/wool-week-strips-once-oldest?size=m&tab=size");
   await expect(eyebrow(page)).toHaveText("Sweat Shop · Wool Week Sampler");
   const ways = [

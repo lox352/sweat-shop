@@ -435,12 +435,16 @@ The rules every screen keeps, so that none has to be learnt twice:
   The key; a colourway's trim; a colourway's wools to change; and on a phone
   every dialog. Over a stage's pages a card leaves the jumper where it is,
   adds nothing to the history, and opens at once.
-- **Colours are chosen where they can be seen** (`Customise.tsx`): a card with
-  the chart from the neck and the wools under it, the jumper on its stage
-  above. Tap a wool, or a stitch of the chart, and that wool pulses once on
-  the jumper, the rest left as they are to be matched to, while its shades
-  take the card, laid out by colour. They are seen near enough to tap, with
-  their numbers, and pinched out to every one at once or in to their names
+- **Colours are chosen where they can be seen** (`Customise.tsx`): on the
+  jumper, on its stage, over a card with its wools and the shades to change
+  one to. A wool is picked where it is knitted: tapped, or found stitch by
+  stitch with the glass that lies at the foot of the stage, which is dragged
+  over the jumper (`Glass.tsx`; dragging anywhere else turns it). Or it is
+  picked from the strip of them all, or from the chart, which takes the stage
+  with the jumper small in its corner. It pulses once, the rest left as they
+  are to be matched to. A shade tapped is in the jumper at once, and can be
+  taken back. They are laid out by colour, near enough to tap, with their
+  numbers, and pinched out to every one at once or in to their names
   (`ShadeCard.tsx`); another yarn's are behind the line that says which this
   is, and open at the nearest to the wool (`YarnList.tsx`). A colourway's trim
   and its wools are reached from a row under every page of colourways, since

@@ -211,16 +211,13 @@ test("the chart is a view over the jumper: folding the knitting away leaves you 
   await expect(page.getByRole("tab", { name: "Progress", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".pages-page[data-current]")).toContainText("Where you are");
   await expect(page.locator(".stage-badge")).toHaveText("Simmer Dim");
-  // A row of its wool list opens that wool to be changed, in a card up from the foot: the jumper still on its stage over it, and the chart in the card. Its cross comes back to the list.
+  // A row of its wool list opens that wool to be changed, in a card up from the foot: the jumper still on its stage over it. Done comes back to the list.
   await page.getByRole("tab", { name: "Wool", exact: true }).click();
   await page.locator(".wool-row").first().click();
   const customise = page.getByRole("dialog", { name: "Customise the colours" });
-  // That wool's shades are a second card over the chart's; its cross goes down to the chart, and Done back to the list.
-  const shades = page.getByRole("dialog", { name: /^Wool for / });
-  await expect(shades).toBeVisible();
+  await expect(customise.locator(".shade-card")).toBeVisible();
+  await expect(customise.locator(".customise-wool[aria-pressed=true]")).toHaveCount(1);
   await expect(page.locator(".stage .sweater-canvas")).toBeVisible();
-  await shades.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(shades).toHaveCount(0);
   await customise.getByRole("button", { name: "Done", exact: true }).click();
   await expect(customise).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Wool", exact: true })).toHaveAttribute("aria-selected", "true");
@@ -578,40 +575,41 @@ test("a bought design comes in every size it is written for, by its own wool, ev
   await panel("Start").click();
   await expect(chosen).toContainText("Kids 1");
   await expect(chosen).toContainText("15 shades");
-  // Any of them can be changed, each on its own, in a card up from the foot of the colours: the chart and the wools in it, the jumper still over it.
+  // Any of them can be changed, each on its own, in a card up from the foot of the colours: the wools and their shades in it, the jumper still over it.
   await panel("Colours").click();
   await page.locator(".pages-foot").getByRole("button", { name: /^Change wool/ }).click();
   const customise = page.getByRole("dialog", { name: "Customise the colours" });
   await expect(page.locator(".stage .sweater-canvas")).toBeVisible();
   await expect(customise.locator(".customise-wool")).toHaveCount(15);
-  // A stitch tapped on the chart chooses its wool, and its shades come up in a second card over the whole of the first, the jumper still on its stage over it.
-  const chart = customise.locator(".chart-scroll");
-  await expect(customise.locator(".chart-sheets")).toBeVisible();
-  const box = await chart.boundingBox();
-  await chart.click({ position: { x: box.width / 2, y: box.height - 40 } });
-  const sheet = page.getByRole("dialog", { name: /^Wool for / });
-  await expect(sheet).toBeVisible();
-  await expect(sheet).toHaveClass(/\bsheet\b/);
-  await expect(sheet).toContainText("Tap a shade to try it on the jumper.");
-  // A shade is a tile of its own colour, named. Tapped, it is only tried: nothing is the knitter's own until it is taken.
-  const tryScarlet = async () => {
-    await sheet.getByRole("button", { name: /Jamieson's Spindrift/ }).click();
-    await sheet.getByLabel("Search every shade").fill("Scarlet");
-    await sheet.getByRole("button", { name: /^Scarlet .*Spindrift/ }).click();
-  };
-  await tryScarlet();
+  // A stitch tapped on the chart, which takes the stage, chooses its wool. It goes to one picked from the strip, in the yoke, where the wools around it are others.
+  const picked = customise.locator(".customise-wool[aria-pressed=true]");
+  await page.getByRole("button", { name: "Chart", exact: true }).click();
+  const chart = page.locator(".stage .chart-scroll");
+  await expect(page.locator(".stage .chart-sheets")).toBeVisible();
+  const { height } = await chart.boundingBox();
+  await customise.locator(".customise-wool").nth(3).click();
+  const before = await picked.getAttribute("aria-label");
+  await expect
+    .poll(async () => {
+      for (let down = 20; down < height - 130; down += 24) {
+        await chart.click({ position: { x: 60, y: down } });
+        if ((await picked.getAttribute("aria-label")) !== before) return true;
+      }
+      return false;
+    })
+    .toBe(true);
+  await page.getByRole("button", { name: "Back to the jumper" }).click();
+  // Any shade of any yarn, by its name: in the jumper at once, and taken back.
+  await customise.getByRole("button", { name: /Jamieson's Spindrift/ }).click();
+  await customise.getByLabel("Search every shade").fill("Scarlet");
+  await customise.getByRole("button", { name: /^Scarlet .*Spindrift/ }).click();
+  await expect(picked).toHaveAccessibleName("Scarlet 500");
+  await expect(badge).toContainText("Your own, from");
+  await customise.getByRole("button", { name: "Take back the last change" }).click();
   await expect(badge).not.toContainText("Your own, from");
-  // Let go, nothing is changed.
-  await sheet.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-  await expect(customise.getByRole("button", { name: /^Scarlet/ })).toHaveCount(0);
-  // Tried again and taken, the card goes down to the chart and the strip, the wool among the others; and Done goes back to the design, the colourway now the knitter's own.
-  await customise.locator(".customise-wool").first().click();
-  await tryScarlet();
-  await sheet.getByRole("button", { name: "Use it", exact: true }).click();
-  await expect(sheet).toHaveCount(0);
+  await customise.locator(".shade").first().click();
+  // It is a wool of its own among the others still; and Done goes back to the design, the colourway now the knitter's own.
   await expect(customise.locator(".customise-wool")).toHaveCount(15);
-  await expect(customise.getByRole("button", { name: /^Scarlet/ })).toHaveCount(1);
   await customise.getByRole("button", { name: "Done", exact: true }).click();
   await expect(customise).toHaveCount(0);
   await expect(page).toHaveURL(/tab=colours$/);

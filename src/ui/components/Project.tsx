@@ -17,7 +17,7 @@ import type { SweaterStitches } from "../../pattern/knitted";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import { type ChartView, firstUnworkedIn } from "../../reading/views";
-import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Showing } from "../../reading/palette";
+import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
 import { momentOf, pieceOfView, piecesOffered, waitingFor } from "../../reading/pieces";
@@ -76,7 +76,7 @@ import { ColoursAdjust, TrimSheet } from "./ColoursAdjust";
 import { useColourwayChoice } from "../useColourwayChoice";
 import { useTabAddress } from "../useTabAddress";
 import type { PageGroup } from "./ui/Pages";
-import Customise from "./Customise";
+import Customise, { type Showing } from "./Customise";
 import { Schematic } from "./Schematic";
 import { Measurements } from "./Measurements";
 import "./Project.css";
@@ -788,7 +788,7 @@ const ProjectView: React.FC<{
   }, []);
   // The design's colourways, to start again from: a page a group, as on the design's page.
   const choice = useColourwayChoice({ colourways: sweater.colourways, colourway, overrides: project.shades ?? noShades, onStartFrom: setColourway });
-  /** The wools the jumper is drawn in while one of them is being changed - in the shade being tried - and that one pointed out: see Customise. */
+  /** How the jumper is shown while its wools are being changed: see Customise. */
   const [showing, setShowing] = useState<Showing>();
   const onStage = showing?.palette ?? palette;
   const [renaming, setRenaming] = useState(false);
@@ -1207,6 +1207,7 @@ const ProjectView: React.FC<{
             bottomUp={project.bottomUp}
             palette={onStage}
             pulse={showing?.pulse}
+            onPick={showing?.onPick}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.
             soFar={shownTab === "wool" ? whole : soFar}
             fill
@@ -1218,6 +1219,7 @@ const ProjectView: React.FC<{
         first={first}
         onShown={onShown}
         pages={pager}
+        jumper={showing?.jumper}
         sheet={
           sheet === "customise" ? (
             <Customise

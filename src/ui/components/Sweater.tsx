@@ -11,7 +11,7 @@ import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
 import { type Way, nearestFirst } from "../../library/fits";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
-import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Showing } from "../../reading/palette";
+import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides } from "../../reading/palette";
 import { totals } from "../../reading/progress";
 import { upTo } from "../../reading/places";
 import { metresFor } from "../../reading/yardage";
@@ -21,7 +21,7 @@ import StageLayout from "./ui/StageLayout";
 import type { PageGroup } from "./ui/Pages";
 import Button from "./ui/Button";
 import SweaterModel from "./SweaterModel";
-import Customise from "./Customise";
+import Customise, { type Showing } from "./Customise";
 import { type Chosen } from "./Shades";
 import { ColourwayGrid } from "./ColourwayChoice";
 import { ColoursAdjust, TrimSheet } from "./ColoursAdjust";
@@ -211,7 +211,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   /** What is up from the foot over the pages, if anything: the trim, or the colourway's wools to change. See Sheet. */
   const [sheet, setSheet] = useState<"trim" | "customise" | "tension">();
   const closeSheet = useCallback(() => setSheet(undefined), []);
-  /** The wools the jumper is drawn in while one of them is being changed - in the shade being tried - and that one pointed out: see Customise. */
+  /** How the jumper is shown while its wools are being changed: see Customise. */
   const [showing, setShowing] = useState<Showing>();
 
   const published = useMemo(() => sweater.colourways.find((c) => c.id === colourwayId) ?? sweater.colourways[0], [sweater, colourwayId]);
@@ -605,6 +605,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             own={remade && pageOf ? { knitting: remade.drawn, tension: pageOf.tension, turned: !!pageOf.twin } : undefined}
             palette={onStage}
             pulse={showing?.pulse}
+            onPick={showing?.onPick}
             soFar={allWorked}
             fill
           />
@@ -617,6 +618,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         firstPage={firstPage}
         onShown={onShown}
         pages={pager}
+        jumper={showing?.jumper}
         sheet={
           sheet === "customise" ? (
             <Customise

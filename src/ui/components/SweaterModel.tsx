@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { Design, SizeAbout, Tension } from "../../pattern/design";
+import type { Design, SizeAbout, SlotId, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import type { Palette, Pulse } from "../../reading/palette";
 import { twinWorked } from "../../reading/twins";
@@ -8,7 +8,10 @@ import { sweaterById } from "../../library/catalogue";
 import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
 import { useShape } from "../useShape";
+import type { Look } from "../model/look";
+import Glass from "./Glass";
 import PreviewBoundary from "./PreviewBoundary";
+import { useTaps } from "./useTaps";
 import "./SweaterModel.css";
 
 /** Every stitch worked, in its wool. */
@@ -30,6 +33,8 @@ export interface SweaterModelProps {
   palette: Palette;
   /** A wool to point out on it, once: see SweaterStage. */
   pulse?: Pulse;
+  /** Wools are being picked on it: told the yarn tapped, or let go of with the glass there is to look closer with. */
+  onPick?: (slot: SlotId) => void;
   /** What is worked, shown in its wool: see reading/places. */
   soFar: SoFar;
   /** The edition of the knitting to show, for a project that knits one its size has moved on from: see library/editions. */
@@ -66,13 +71,14 @@ const Drawn: React.FC<{
   tension?: Tension;
   palette: Palette;
   pulse?: Pulse;
+  onPick?: (slot: SlotId) => void;
   soFar: SoFar;
   /** Which of its stitches are worked, where that is not what `soFar` says of them: see SweaterStage. */
   worked?: Float32Array;
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   fill?: boolean;
-}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, soFar, worked, turned, fill }) => {
+}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, onPick, soFar, worked, turned, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
   const ready = useMemo(
     () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned } : undefined),
@@ -84,15 +90,18 @@ const Drawn: React.FC<{
   const reducedMotion =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const [look, setLook] = useState<Look>();
+  const taps = useTaps(look, onPick);
   return (
-    <div className="sweater-model" style={fill ? undefined : { height: sweaterCanvasHeight }}>
+    <div className="sweater-model" style={fill ? undefined : { height: sweaterCanvasHeight }} {...taps}>
       <div className="sweater-canvas" role="img" aria-label="The sweater in three dimensions">
         <PreviewBoundary>
           <Suspense fallback={<p role="status">Loading 3D preview…</p>}>
-            {drawn && <SweaterStage {...drawn} pulse={pulse} reducedMotion={reducedMotion} />}
+            {drawn && <SweaterStage {...drawn} pulse={pulse} onLook={setLook} reducedMotion={reducedMotion} />}
           </Suspense>
         </PreviewBoundary>
       </div>
+      {look && onPick && <Glass look={look} palette={palette} onPick={onPick} />}
     </div>
   );
 };
@@ -141,6 +150,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   bottomUp,
   palette,
   pulse,
+  onPick,
   soFar,
   own,
   fill,
@@ -155,7 +165,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const size = sweater.sizes.find((one) => one.id === sizeId)!;
   // One stage, whichever it shows, so that going from one to the other it is still there.
   const shown = own ? { ...own, soFar: everything } : { knitting: drawn, coming, tension, soFar, worked, turned: !!from };
-  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} fill={fill} {...shown} />;
+  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} onPick={onPick} fill={fill} {...shown} />;
 };
 
 export default SweaterModel;

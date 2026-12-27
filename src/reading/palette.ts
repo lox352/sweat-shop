@@ -152,12 +152,6 @@ export const woolsAdded = (from: Colourway, to: Colourway): Shade[] => {
   });
 };
 
-/** What the jumper is drawn in while one of its wools is being changed: its wools, one perhaps in a shade being tried, and the one to point out. */
-export interface Showing {
-  palette: Palette;
-  pulse?: Pulse;
-}
-
 /** A wool to point out where it is knitted: its stitches go once towards another colour, and back. */
 export interface Pulse {
   slots: SlotId[];

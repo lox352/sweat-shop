@@ -26,30 +26,45 @@ export interface Chosen {
  * opens at the one nearest to that, ringed and offered, since a wool changed
  * to another spinner's is most often wanted the colour it was.
  *
- * A shade tapped is only tried: what keeps it is whoever shows this's.
+ * A shade tapped is taken there and then. One a finger is passing over, on
+ * its way to another, is tried (onTry), and none again once it is let go.
  */
 const Shades: React.FC<{
-  /** The wool as it is, whether from the pattern or chosen already; and the shade being tried in its place, if one is. */
+  /** Which time a wool was picked it is for: at another it opens again, at the shade the wool is then in. */
+  of: number;
+  /** The wool as the pattern has it, as it is now, and the shade being tried in its place, if one is. */
+  given: { hex: string };
   current: Chosen & { hex: string };
   tried?: Chosen;
   onTry: (chosen: Chosen | undefined) => void;
+  onTake: (chosen: Chosen) => void;
   /** The yarn the pattern is written for: where to look for a wool that is of none here, and how thick a yarn is wanted. */
   suggest?: string;
-  /** Whether it is wool of the knitter's own: only then is there a pattern's wool to go back to. */
-  own: boolean;
-  onPatterns: () => void;
   zoom: Zoom;
   onZoom: (zoom: Zoom) => void;
-  /** Over the card, before the ways nearer and farther; and at its foot, after the shade it is in, what to do with it. */
-  lead?: React.ReactNode;
-  action?: React.ReactNode;
-}> = ({ current, tried, onTry, suggest, own, onPatterns, zoom, onZoom, lead, action }) => {
+  /** Over the card, before the ways nearer and farther; the ways back to the pattern's wools, among the yarns; and at the foot, after the shade it is in, the way on. */
+  lead: React.ReactNode;
+  back?: React.ReactNode;
+  action: React.ReactNode;
+}> = ({ of, given, current, tried, onTry, onTake, suggest, zoom, onZoom, lead, back, action }) => {
   const yarns = useYarns();
   const [listed, setListed] = useState(false);
   /** The yarn chosen from the list, whatever yarn the wool is of. */
   const [yarn, setYarn] = useState<WoolRange>();
   /** That it was chosen just now, and its nearest shade is still to be taken up or passed over. */
   const [offering, setOffering] = useState(false);
+  /*
+   * Another wool is looked for in its own yarn, not the last one's - unless
+   * it is on the card shown as well, as every wool of a pattern may be where
+   * that is of every yarn there is as thick.
+   */
+  const [wasOf, setWasOf] = useState(of);
+  if (wasOf !== of) {
+    setWasOf(of);
+    setListed(false);
+    setOffering(false);
+    if (yarn && !yarn.wools.some((one) => one.id === current.wool)) setYarn(undefined);
+  }
   const now = tried ?? current;
   const hex = now.hex ?? current.hex;
 
@@ -64,12 +79,11 @@ const Shades: React.FC<{
   const closest = useMemo(() => (yarns && range && !chosen ? yarns.nearestTo(hex, range.wools) : undefined), [yarns, range, chosen, hex]);
   const offered = offering ? closest : undefined;
 
-  const attempt = (one: Wool) => {
+  const asChosen = (one: Wool): Chosen => ({ wool: one.id, name: one.name, code: one.code, hex: one.hex });
+  const take = (one: Wool) => {
     setOffering(false);
-    onTry({ wool: one.id, name: one.name, code: one.code, hex: one.hex });
+    onTake(asChosen(one));
   };
-  /** What is being tried now, kept to go back to: a finger put down to pinch with is first a finger put down. */
-  const mark = () => () => onTry(tried);
 
   return (
     <div className="shades">
@@ -79,7 +93,7 @@ const Shades: React.FC<{
           at={range}
           weight={yarns.woolRanges().find((one) => one.id === suggest)?.weight}
           hex={hex}
-          own={own}
+          back={back}
           onYarn={(one) => {
             setYarn(one);
             setOffering(true);
@@ -88,14 +102,13 @@ const Shades: React.FC<{
           onShade={(one) => {
             // To its own yarn's card, where it is among its like.
             setYarn(undefined);
-            attempt(one);
+            take(one);
             setListed(false);
           }}
-          onColour={(colour) => {
+          onColour={(colour, found) => {
             setOffering(false);
-            onTry({ hex: colour, name: "Your own" });
+            (found ? onTake : onTry)({ hex: colour, name: "Your own" });
           }}
-          onPatterns={onPatterns}
           onClose={() => setListed(false)}
         />
       ) : (
@@ -105,7 +118,17 @@ const Shades: React.FC<{
             <ZoomButtons zoom={zoom} onZoom={onZoom} />
           </div>
           {range && laid ? (
-            <ShadeCard label={`${yarnName(range)}, ${range.wools.length} shades by colour`} laid={laid} zoom={zoom} onZoom={onZoom} chosen={chosen?.id} closest={closest?.id} onTry={attempt} mark={mark} />
+            <ShadeCard
+              label={`${yarnName(range)}, ${range.wools.length} shades by colour`}
+              laid={laid}
+              zoom={zoom}
+              onZoom={onZoom}
+              chosen={chosen?.id}
+              closest={closest?.id}
+              of={of}
+              onTry={(one) => onTry(one && asChosen(one))}
+              onTake={take}
+            />
           ) : (
             <p className="quiet shades-coming">Fetching the wool…</p>
           )}
@@ -113,7 +136,7 @@ const Shades: React.FC<{
       )}
       <div className="shades-foot" role="status">
         <span className="shades-swap" aria-hidden="true">
-          <span style={{ background: current.hex }} />
+          <span style={{ background: given.hex }} />
           <span style={{ background: offered?.hex ?? hex }} />
         </span>
         <button type="button" className="shades-yarn" aria-expanded={listed} onClick={() => setListed(!listed)}>
@@ -123,7 +146,7 @@ const Shades: React.FC<{
           </span>
         </button>
         {offered ? (
-          <Button variant="primary" onClick={() => attempt(offered)}>
+          <Button variant="primary" onClick={() => take(offered)}>
             Try it
           </Button>
         ) : (
