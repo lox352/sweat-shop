@@ -34,6 +34,8 @@ interface StitchInstancesProps {
   turned?: boolean;
   /** Every stitch has been put where it belongs: see placedUpTo. */
   onPlaced?: () => void;
+  /** What they are drawn as, for whoever wants to know which is where: see look.ts. */
+  mesh: React.RefObject<THREE.InstancedMesh>;
 }
 
 /** Wool not yet knitted: the pale ghost of the pattern ahead of you. */
@@ -91,9 +93,9 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   pulse,
   turned = false,
   onPlaced,
+  mesh: meshRef,
 }) => {
   const invalidate = useThree((state) => state.invalidate);
-  const meshRef = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => createStitchGeometry(), []);
   const { material, pulse: pulsing } = useMemo(() => createStitchMaterial(), []);
   const eased = useRef<Float32Array>();

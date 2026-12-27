@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { Wool, WoolRange } from "../../pattern/yarns";
 import { weightName, weights, yarnName } from "../../reading/wools";
 import type { Yarns } from "./useYarns";
-import Button from "./ui/Button";
 import "./YarnList.css";
 
 /** A yarn's colours in a glance: a few of its card, from one end to the other. */
@@ -35,16 +34,31 @@ const YarnList: React.FC<{
   at?: WoolRange;
   /** How thick the pattern's yarn is, where it says. */
   weight?: string;
-  /** What the wool is now, for a colour of the knitter's own to start from; and whether it is one of theirs, with a pattern's wool to go back to. */
+  /** What the wool is now, for a colour of the knitter's own to start from. */
   hex: string;
-  own: boolean;
+  /** The ways back to the pattern's wools, where there are any. */
+  back?: React.ReactNode;
   onYarn: (yarn: WoolRange) => void;
   onShade: (wool: Wool) => void;
-  onColour: (hex: string) => void;
-  onPatterns: () => void;
+  /** A colour of their own as it is being looked for, and once it is found. */
+  onColour: (hex: string, found: boolean) => void;
   onClose: () => void;
-}> = ({ yarns, at, weight, hex, own, onYarn, onShade, onColour, onPatterns, onClose }) => {
+}> = ({ yarns, at, weight, hex, back, onYarn, onShade, onColour, onClose }) => {
   const [query, setQuery] = useState("");
+  // A colour well says it is done with by a change event of the page's own; React's comes with every colour passed over on the way.
+  const well = useRef<HTMLInputElement>(null);
+  const telling = useRef(onColour);
+  useEffect(() => {
+    telling.current = onColour;
+  });
+  const wellShown = !query.trim();
+  useEffect(() => {
+    const input = well.current;
+    if (!input) return;
+    const onChange = () => telling.current(input.value, true);
+    input.addEventListener("change", onChange);
+    return () => input.removeEventListener("change", onChange);
+  }, [wellShown]);
   const groups = useMemo(() => {
     const ranges = [...yarns.woolRanges()].sort((a, b) => b.wools.length - a.wools.length);
     const every = weight ? yarns.everyYarnOf(weight) : undefined;
@@ -109,13 +123,9 @@ const YarnList: React.FC<{
                       <strong>A colour of your own</strong>
                       <small>Matched to the ball in your hands</small>
                     </span>
-                    <input type="color" value={hex} onChange={(event) => onColour(event.target.value)} />
+                    <input ref={well} type="color" value={hex} onChange={(event) => onColour(event.target.value, false)} />
                   </label>
-                  {own && (
-                    <Button variant="quiet" onClick={onPatterns}>
-                      Back to the pattern's wool
-                    </Button>
-                  )}
+                  {back}
                 </>
               )}
             </section>

@@ -1,50 +1,54 @@
 /*
- * Customise is a card up from the foot, over what is under the stage: the
- * chart, and the wools or the shades at its foot. See Customise and Sheet.
+ * A colourway's wools being changed: a card up from the foot with the wools
+ * and the shades, and on the stage over it the jumper, with the way to the
+ * chart in its corner, or the chart, with the jumper in its. See Customise.
  */
-/* The chart takes what the rest leaves. */
-.customise-chart {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+.customise {
+  padding-top: 0.4rem;
 }
 
-/* Nothing is being knitted here: the mark for the next stitch is put away. */
+.customise-to-chart {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+}
+
+/* The chart takes the whole of the stage. Nothing is being knitted here: the mark for the next stitch is put away. */
+.customise-chart {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-raised);
+}
+
 .customise-chart .chart-next {
   display: none;
 }
 
-/* The wools at rest: a strip that scrolls sideways. */
-.customise-wools {
-  flex: none;
-  background: var(--paper-raised);
-  border-top: 1px solid var(--rule);
+/* Over the jumper, small in the corner: see StageLayout's jumper-small, which it is the size of. */
+.customise-to-jumper {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 4;
+  width: 6rem;
+  height: 6.6rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
-.customise-chart {
-  border-top: 1px solid var(--rule);
-}
-
-.customise-wools {
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.6rem 1rem 0.75rem;
-}
-
-.customise-wools p {
-  margin: 0;
-}
-
-.customise-wools .btn {
-  justify-self: start;
-}
-
+/* The wools: a strip that scrolls sideways, the one being changed ringed. */
 .customise-strip {
+  position: relative;
   display: flex;
   gap: 0.4rem;
-  margin: 0 -1rem;
-  padding: 0 1rem;
+  /* Room for the ring of the first. */
+  margin-left: -4px;
+  padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -57,28 +61,33 @@
   flex: none;
   width: 44px;
   height: 44px;
+  padding: 0;
   border: 1px solid rgb(0 0 0 / 0.25);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
-/* Under the wools: the way back to the colourway as it was given, where any wool is the knitter's, and the way out. */
-.customise-foot {
+.customise-wool[aria-pressed="true"] {
+  border: 2px solid var(--paper-raised);
+  box-shadow: 0 0 0 3px var(--crimson);
+}
+
+.customise-back {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.3rem;
 }
 
-/* The wool chosen, at the card's top. */
-.customise-chip {
+.customise-undo {
   flex: none;
-  min-width: 0;
-  width: 2.2rem;
-  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
-}
-
-.customise .sheet-head .eyebrow {
-  letter-spacing: 0.06em;
+  border: none;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
 }

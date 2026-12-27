@@ -130,7 +130,8 @@ const BodyMesh: React.FC<{
   knitting: Knitting;
   /** Where the sweater's stitches are, to be drawn under them: see model/placed. */
   positions: Float32Array;
-}> = ({ body, knitting, positions }) => {
+  mesh: React.RefObject<THREE.Mesh>;
+}> = ({ body, knitting, positions, mesh }) => {
   const invalidate = useThree((state) => state.invalidate);
   const geometry = useMemo(() => createGeometry(body, knitting, positions), [body, knitting, positions]);
   const material = useMemo(() => createMaterial(body), [body]);
@@ -139,7 +140,7 @@ const BodyMesh: React.FC<{
     return () => geometry.dispose();
   }, [geometry, invalidate]);
   useEffect(() => () => material.dispose(), [material]);
-  return <mesh geometry={geometry} material={material} frustumCulled={false} />;
+  return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} />;
 };
 
 export default BodyMesh;

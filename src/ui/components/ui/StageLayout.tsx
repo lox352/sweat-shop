@@ -4,6 +4,7 @@ import "./StageLayout.css";
 import StorageNotice from "../StorageNotice";
 import OfflineStatus from "../OfflineStatus";
 import TitleBlock from "./TitleBlock";
+import { StageSlot } from "./stage-slot";
 import Pages, { type PageGroup, type PagesHandle } from "./Pages";
 
 /**
@@ -27,8 +28,10 @@ const StageLayout: React.FC<{
   tabsLabel: string;
   /** What the jumper on the stage is, in a few words, in its corner: its size and its colourway. */
   badge?: React.ReactNode;
-  /** A card up from the foot, over what is under the stage, while there is one: see Sheet. */
+  /** A card up from the foot, over what is under the stage, while there is one: see Sheet. It may draw over the stage, as a page may (see stage-slot). */
   sheet?: React.ReactNode;
+  /** Where the jumper goes while something is drawn over the stage: away, unless it is to stay where it is, with that about it, or be small in the corner of it. */
+  jumper?: "stays" | "small";
   /** Whether the way forward is at the foot of the first page, and the stage is to leave room for it. */
   keepsWayOn?: boolean;
   groups: PageGroup[];
@@ -37,13 +40,13 @@ const StageLayout: React.FC<{
   firstPage?: string;
   onShown?: (group: string) => void;
   pages?: React.Ref<PagesHandle>;
-}> = ({ title, eyebrow, stage, tabsLabel, badge, sheet, keepsWayOn = false, groups, first, firstPage, onShown, pages }) => {
+}> = ({ title, eyebrow, stage, tabsLabel, badge, sheet, jumper, keepsWayOn = false, groups, first, firstPage, onShown, pages }) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   return (
     <div className={`page stage-layout${keepsWayOn ? " keeps-way-on" : ""}`}>
       <TitleBlock title={title} eyebrow={eyebrow} />
       <StorageNotice />
-      <div className="stage">
+      <div className={jumper ? `stage jumper-${jumper}` : "stage"}>
         <div className="stage-over" ref={setSlot} />
         <div className="stage-own">{stage}</div>
         {badge && <p className="stage-badge">{badge}</p>}
@@ -54,7 +57,7 @@ const StageLayout: React.FC<{
         <div hidden>
           <OfflineStatus />
         </div>
-        {sheet}
+        <StageSlot.Provider value={slot}>{sheet}</StageSlot.Provider>
       </div>
     </div>
   );

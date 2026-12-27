@@ -19,7 +19,7 @@ const inFull = ({ name, code, soldOut }: Wool) => `${name}${code ? ` ${code}` : 
 
 type Mark = "is-chosen" | "is-closest" | undefined;
 
-const Tile = memo<{ wool: Wool; zoom: Zoom; state: Mark; onTry: (wool: Wool) => void }>(({ wool, zoom, state, onTry }) => (
+const Tile = memo<{ wool: Wool; zoom: Zoom; state: Mark; onTake: (wool: Wool) => void }>(({ wool, zoom, state, onTake }) => (
   <button
     type="button"
     // A card of every shade is slid over, and is no place to be led through by the Tab key: nearer, its shades are.
@@ -29,7 +29,7 @@ const Tile = memo<{ wool: Wool; zoom: Zoom; state: Mark; onTry: (wool: Wool) => 
     style={{ background: wool.hex, color: inkOn(wool.hex) }}
     aria-label={inFull(wool)}
     aria-pressed={state === "is-chosen"}
-    onClick={() => onTry(wool)}
+    onClick={() => onTake(wool)}
   >
     {zoom === "near" && <span>{short(wool)}</span>}
     {zoom === "named" && (
@@ -75,15 +75,24 @@ const ShadeCard: React.FC<{
   /** The shade the wool is in; and where it is in none of these, the one nearest to it. */
   chosen?: WoolId;
   closest?: WoolId;
-  onTry: (wool: Wool) => void;
-  /** Asked as a finger comes down on a card that is slid over: gives the way back to what was being tried before it. */
-  mark: () => () => void;
-}> = ({ label, laid, zoom, onZoom, chosen, closest, onTry, mark }) => {
+  /** Which time a wool was picked it is for: at another, it opens again on the shade the wool is in. */
+  of: number;
+  /** The shade a finger sliding over them is on; and none, where it was the first of two, which are a pinch. */
+  onTry: (wool: Wool | undefined) => void;
+  /** The shade tapped, or let go of. */
+  onTake: (wool: Wool) => void;
+}> = ({ label, laid, zoom, onZoom, chosen, closest, of, onTry, onTake }) => {
   const box = useRef<HTMLDivElement>(null);
   const shades = laid[zoom];
   const columns = zoom === "whole" ? Math.ceil(shades.length / laid.rows) : across[zoom];
   /** The shade to have in the middle when it is next looked at from elsewhere, where that is not the one marked. */
   const keep = useRef<WoolId>();
+
+  const wasOf = useRef(of);
+  if (wasOf.current !== of) {
+    wasOf.current = of;
+    keep.current = undefined;
+  }
 
   const step = useCallback(
     (by: number, over?: Element | null) => {
@@ -138,7 +147,7 @@ const ShadeCard: React.FC<{
   }, [step]);
 
   const tiles = shades.map((wool) => (
-    <Tile key={wool.id} wool={wool} zoom={zoom} state={wool.id === chosen ? "is-chosen" : wool.id === closest ? "is-closest" : undefined} onTry={onTry} />
+    <Tile key={wool.id} wool={wool} zoom={zoom} state={wool.id === chosen ? "is-chosen" : wool.id === closest ? "is-closest" : undefined} onTake={onTake} />
   ));
   return (
     <div className="shade-card" ref={box} role="group" aria-label={label}>
@@ -147,17 +156,17 @@ const ShadeCard: React.FC<{
           shades={shades}
           rows={laid.rows}
           columns={columns}
-          onTry={(wool) => {
+          onTry={onTry}
+          onTake={(wool) => {
             keep.current = undefined;
-            onTry(wool);
+            onTake(wool);
           }}
-          mark={mark}
         >
           {tiles}
         </Whole>
       ) : (
         // Another card, or this one from elsewhere, opens where it is to; the same one stays where it was scrolled.
-        <Scrolled key={`${label} ${zoom}`} zoom={zoom} shades={shades} columns={columns} marked={chosen ?? closest} keep={keep}>
+        <Scrolled key={`${label} ${zoom} ${of}`} zoom={zoom} shades={shades} columns={columns} marked={chosen ?? closest} keep={keep}>
           {tiles}
         </Scrolled>
       )}
@@ -165,16 +174,15 @@ const ShadeCard: React.FC<{
   );
 };
 
-/** Every shade at once, edge to edge: a finger slid over it tries each it comes to, and is told which, since it is over it. */
-const Whole: React.FC<{ shades: Wool[]; rows: number; columns: number; onTry: (wool: Wool) => void; mark: () => () => void; children: React.ReactNode }> = ({
+/** Every shade at once, edge to edge: a finger slid over it tries each it comes to, is told which, since it is over it, and takes the one it is let go on. */
+const Whole: React.FC<{ shades: Wool[]; rows: number; columns: number; onTry: (wool: Wool | undefined) => void; onTake: (wool: Wool) => void; children: React.ReactNode }> = ({
   shades,
   rows,
   columns,
   onTry,
-  mark,
+  onTake,
   children,
 }) => {
-  const back = useRef(() => {});
   const [under, setUnder] = useState<{ wool: Wool; x: number; y: number }>();
   const over = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -184,7 +192,10 @@ const Whole: React.FC<{ shades: Wool[]; rows: number; columns: number; onTry: (w
     if (wool !== under?.wool) onTry(wool);
     setUnder({ wool, x: Math.min(rect.width - 70, Math.max(70, x)), y });
   };
-  const lift = () => setUnder(undefined);
+  const drop = () => {
+    setUnder(undefined);
+    onTry(undefined);
+  };
   return (
     <div
       className="shades-whole"
@@ -192,19 +203,21 @@ const Whole: React.FC<{ shades: Wool[]; rows: number; columns: number; onTry: (w
       onPointerDown={(event) => {
         if (!event.isPrimary) {
           // The first of two is a pinch begun: what it came down on was not meant.
-          if (under) back.current();
-          lift();
+          if (under) drop();
           return;
         }
         event.currentTarget.setPointerCapture(event.pointerId);
-        back.current = mark();
         over(event);
       }}
       onPointerMove={(event) => {
         if (under && event.isPrimary) over(event);
       }}
-      onPointerUp={lift}
-      onPointerCancel={lift}
+      onPointerUp={(event) => {
+        if (!under || !event.isPrimary) return;
+        setUnder(undefined);
+        onTake(under.wool);
+      }}
+      onPointerCancel={drop}
     >
       {children}
       {under && (

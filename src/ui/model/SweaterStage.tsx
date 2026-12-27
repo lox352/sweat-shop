@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import type * as THREE from "three";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { cmPerUnit } from "../../constants";
@@ -13,6 +14,7 @@ import BodyMesh from "./BodyMesh";
 import { neckOf } from "./framing";
 import { place } from "./placed";
 import FrameModel, { OrbitLike } from "./FrameModel";
+import { type Look, useLook } from "./look";
 import StitchInstances from "./StitchInstances";
 
 export interface SweaterStageProps {
@@ -30,6 +32,8 @@ export interface SweaterStageProps {
   reducedMotion: boolean;
   /** A wool to point out on it, once. */
   pulse?: Pulse;
+  /** Given the way to look closely at the sweater shown, while one is; and told when there is none. */
+  onLook?: (look: Look | undefined) => void;
   /** Its tension, which is how big its stitches are. */
   tension: Pick<Tension, "stitchesPer10cm">;
   /** How its size is worn, and by whom: see ui/useShape. */
@@ -60,12 +64,13 @@ const keyOf = (positions: Float32Array, turned: boolean | undefined): string => 
 };
 
 /** A sweater, and whoever is wearing it. */
-const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; reducedMotion: boolean; pulse?: Pulse }> = ({
+const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; reducedMotion: boolean; pulse?: Pulse; onLook?: SweaterStageProps["onLook"] }> = ({
   scene: { knitting: built, palette, soFar, worked: given, tension, turned, positions, body },
   hidden,
   onPlaced,
   reducedMotion,
   pulse,
+  onLook,
 }) => {
   // In the order StitchInstances draws them, which the colours have to match.
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
@@ -83,6 +88,10 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
     [given, drawn, soFar],
   );
 
+  const stitchesRef = useRef<THREE.InstancedMesh>(null);
+  const bodyRef = useRef<THREE.Mesh>(null);
+  useLook({ drawn, stitches: stitchesRef, body: bodyRef, hidden }, onLook);
+
   return (
     <group visible={!hidden}>
       <StitchInstances
@@ -97,8 +106,9 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
         pulse={pulse}
         turned={turned}
         onPlaced={onPlaced}
+        mesh={stitchesRef}
       />
-      {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} />}
+      {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} mesh={bodyRef} />}
     </group>
   );
 };
@@ -111,7 +121,7 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
  * going from one to another there is always a sweater to see. And it is seen
  * from the same place, unless somebody else is wearing it: see FrameModel.
  */
-export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, frame, surface, turned }: SweaterStageProps) {
+export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, onLook, frame, surface, turned }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   const { positions, extremes } = useMemo(() => place(knitting, tension, worn), [knitting, tension, worn]);
   // With whoever wears it, a little of their neck too.
@@ -150,7 +160,7 @@ export default function SweaterStage({ knitting, tension, shape: { worn, body },
         makeDefault
       />
       {(scene.key === shown.key ? [scene] : [shown, scene]).map((one) => (
-        <Dressed key={one.key} scene={one} hidden={one.key !== shown.key} onPlaced={() => setPlaced(one.key)} reducedMotion={reducedMotion} pulse={pulse} />
+        <Dressed key={one.key} scene={one} hidden={one.key !== shown.key} onPlaced={() => setPlaced(one.key)} reducedMotion={reducedMotion} pulse={pulse} onLook={onLook} />
       ))}
     </Canvas>
   );
