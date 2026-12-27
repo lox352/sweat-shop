@@ -486,6 +486,28 @@ test("the dividing round puts each sleeve on hold, casts on its underarm, and go
   await expect(page.getByText("Put the next 80 stitches on hold for the left sleeve.")).toBeVisible();
 });
 
+test("a view the knitting is not in opens at the first of its stitches not worked: a sleeve where it was put away, or where it will begin", async ({ page }) => {
+  // Part way down the body, the left sleeve begun and put away, and the right on hold.
+  await knittedTo(page, 36000, { ...medium, pieces: [36000, 58275, 66419] });
+  await page.getByRole("button", { name: "Stop knitting", exact: true }).click();
+  /** What is said of the stitch the chart opens at: in the middle across, a quarter of the way up. */
+  const opensAt = async (view, stitch) => {
+    await page.getByRole("tab", { name: view }).click();
+    const chart = page.locator(".chart-scroll");
+    await expect(chart).toBeVisible();
+    await expect(async () => {
+      const box = await chart.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.75 - 6);
+      await expect(page.locator(".stitch-picker")).toContainText(stitch, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await page.keyboard.press("Escape");
+  };
+  await opensAt("Left sleeve", "Left sleeve, round 98, stitch");
+  await opensAt("From the neck", "Body, round 125, stitch 191");
+  await opensAt("Right sleeve", "Right sleeve, round 76, stitch");
+  await opensAt("Body", "Body, round 125, stitch 191");
+});
+
 test("a sleeve begins from its held stitches, picked up round from its underarm", async ({ page }) => {
   await knittedTo(page, bodyDone);
   await expect(page.locator(".knitting-panel")).toContainText("Begin the left sleeve");

@@ -5,10 +5,10 @@ import { type SweaterStitches } from "../pattern/knitted";
 import { testSweater, testSweaterChanged, testSweaterDivided } from "../compiler/engine/test-sweater";
 import { seamLayout } from "./counted";
 import { beginningAt, viewFor } from "./view";
-import { type ChartView, chartViews, layOutView, markersInView, viewFollowedAt, viewsFollowed } from "./views";
+import { type ChartView, chartViews, layOutView, markersInView, firstUnworkedIn, viewFollowedAt, viewsFollowed } from "./views";
 import { isFabric, worksInto } from "../pattern/Stitch";
 import { sweaters } from "../compiler/designs";
-import { upTo } from "./places";
+import { placesOf, soFarOf, switchedTo, movedTo, upTo } from "./places";
 import { segmentsOf } from "./segments";
 
 const built = buildSweater(testSweater, "one");
@@ -93,6 +93,37 @@ describe("the chart's views", () => {
       const other = built.holds.find((one) => one !== held)!;
       expect(none([...other.stitches, ...other.edge!, ...sleeve(other.holder)], view)).toBe(true);
     }
+  });
+
+  it("are gone on with from the first of their stitches not worked: a sleeve's from where it was put away or will begin, never from the body beyond its underarm", () => {
+    const after = (progress: number) => soFarOf(built, placesOf(built, { progress }));
+    const sleeveViews = [byId("held-" + right.holder), byId("held-" + left.holder)];
+    const firstOf = (view: ChartView) => built.stitches.find((stitch) => stitch.type === "pickUp" && view.members.has(stitch.id) && !view.beyond?.has(stitch.id))!.id;
+    // Part way through the yoke, the next stitch of it that is under each: the yoke's own, for the neck's.
+    const early = 100;
+    expect(firstUnworkedIn(byId("neck"), after(early))).toBe(early + 1);
+    for (const view of sleeveViews) {
+      const first = firstUnworkedIn(view, after(early))!;
+      expect(built.stitches[first].piece).toBe("yoke");
+      expect(first).toBeGreaterThan(early);
+      expect([...view.members].filter((id) => id > early && id < first)).toEqual([]);
+    }
+    // Part way down the body, each sleeve's first stitch, though the body under its edge is not all worked.
+    const middle = body[Math.floor(body.length / 2)];
+    for (const view of sleeveViews) {
+      expect([...view.beyond!].some((id) => id > middle)).toBe(true);
+      expect(firstUnworkedIn(view, after(middle))).toBe(firstOf(view));
+    }
+    // A sleeve begun and put away, where it was left; the other, where it will begin; and the body, where that was left.
+    const places = placesOf(built, { progress: middle });
+    const index = segmentsOf(built).segmentOf[firstOf(sleeveViews[1])];
+    const begun = movedTo(built, switchedTo(built, places, index), firstOf(sleeveViews[1]) + 5);
+    const back = soFarOf(built, switchedTo(built, begun, places.hand));
+    expect(firstUnworkedIn(sleeveViews[1], back)).toBe(firstOf(sleeveViews[1]) + 6);
+    expect(firstUnworkedIn(sleeveViews[0], back)).toBe(firstOf(sleeveViews[0]));
+    expect(firstUnworkedIn(byId("remaining-" + left.heldAt), back)).toBe(middle + 1);
+    // And nowhere, once all of it is worked.
+    for (const view of views) expect(firstUnworkedIn(view, after(built.stitches.length - 1))).toBeUndefined();
   });
 
   it("are followed as the needles change: to what is left on them as each sleeve goes on hold, to a sleeve as it is taken up again", () => {

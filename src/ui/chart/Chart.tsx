@@ -133,10 +133,8 @@ interface ChartProps {
   /** The stitch markers on the needles, each a line up the chart: see reading/view. */
   markers?: MarkerLine[];
   /**
-   * Where it opens, looked over before the knitting has got into it: a view
-   * begun part way up its chart, as a sweater's knitted from the bottom up
-   * is over the pieces joined into it, opens where it begins rather than at
-   * its foot.
+   * The stitch it opens at, where the knitting is on another chart than this
+   * one: where it will go on from here, say. See views' firstUnworkedIn.
    */
   startAt?: number;
 }
@@ -407,11 +405,11 @@ const Chart: React.FC<ChartProps> = ({
    * Looked around part way through, though, it opens where the knitting has
    * got to, as the knitting does: the next stitch in the middle across, its
    * round a little up from the foot. Coming back to the chart is coming back
-   * to your place in it, not to the cast-on, however far up you are.
+   * to your place in it, not to the cast-on, however far up you are. And a
+   * chart the knitting is not on opens where it is told to (see startAt).
    */
-  const openAt = nextId === undefined && !onPick
-    ? progress > 0 && layout.cells.has(here) ? here : startAt !== undefined && layout.cells.has(startAt) ? startAt : undefined
-    : undefined;
+  const openOn = startAt ?? (progress > 0 ? here : undefined);
+  const openAt = nextId === undefined && !onPick && openOn !== undefined && layout.cells.has(openOn) ? openOn : undefined;
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller || opened.current) return;
@@ -421,7 +419,7 @@ const Chart: React.FC<ChartProps> = ({
     const sheet = sheetRef.current;
     if (openAt === undefined || !sheet) return;
     const cell = cellNow.current;
-    const inBox = { x: scroller.clientWidth / 2 - cell / 2, y: scroller.clientHeight - lift(scroller.clientHeight, cell) - cell };
+    const inBox = { x: scroller.clientWidth / 2 - cell / 2, y: scroller.clientHeight - lift(scroller.clientHeight, cell, followAt) - cell };
     const placed = tilesRef.current?.jumpTo(openAt, inBox);
     if (!placed) return;
     scroller.scrollTo({ left: sheet.offsetLeft + placed.x - inBox.x, top: Math.max(placed.y - inBox.y, 0), behavior: "instant" });
