@@ -1,4 +1,4 @@
-import React, { startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { choicesOf, familyOf, madeWith, sweaterById } from "../../library/catalogue";
 import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
@@ -114,12 +114,21 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const { search } = useLocation();
   const [params] = useSearchParams();
   const requested = params.get("size");
-  const [sizeId, setSizeId] = useState(
+  /*
+   * The size chosen, and the way up: from the bottom up, or as designed, from
+   * the top down. Each is shown chosen at once, and the page comes to be of
+   * it once its knitting is to hand: until then it is wholly as it was, and
+   * nothing is started (see arriving).
+   */
+  const [sizeChosen, chooseSize] = useState(
     (requested && sweater.sizes.some((size) => size.id === requested) ? requested : undefined) ??
       defaultSize(sweater).id,
   );
-  /** Which way up it is to be knitted: from the bottom up, or as designed, from the top down. */
-  const [wantsUp, setUp] = useState(params.get("knit") === "up");
+  const [upChosen, chooseUp] = useState(params.get("knit") === "up");
+  const sizeId = useDeferredValue(sizeChosen);
+  const wantsUp = useDeferredValue(upChosen);
+  /** What is chosen is not yet what the page is of, so not what would be started. */
+  const arriving = switching || sizeChosen !== sizeId || upChosen !== wantsUp;
   // Every size published is knitted either way up (see library/editions): one not frozen yet, as a dev server shows it, only as designed.
   const upKnown = knitsUp(sweater.id, sizeId);
   const up = wantsUp && upKnown;
@@ -296,14 +305,6 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     setGiven({ ...taken });
   };
   /*
-   * The other way up: the same sweater, and the same tension, once its
-   * knitting is to hand - until then the page is wholly as it was.
-   */
-  const knitUp = (bottomUp: boolean) => {
-    if (bottomUp === up) return;
-    startTransition(() => setUp(bottomUp));
-  };
-  /*
    * Another of the family's designs, by a choice of one of its options: that
    * design's page, at its own address in place of this one's, and the same
    * page all the same - the same tab, and the same size, the same way up,
@@ -363,10 +364,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             className="size-option"
             label={option.label}
             about={option.fits ?? `to fit ${option.toFitChestCm}cm`}
-            chosen={option.id === size.id}
+            chosen={option.id === sizeChosen}
             coming={coming(wayTo(aim, option.id, up))}
             cannot={cannot(wayTo(aim, option.id, up))}
-            onChoose={() => startTransition(() => setSizeId(option.id))}
+            onChoose={() => chooseSize(option.id)}
           />
         ))}
       </div>
@@ -406,10 +407,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
                 className="construction-option"
                 label={one.label}
                 about={one.about}
-                chosen={one.up === up}
+                chosen={one.up === upChosen}
                 coming={coming(wayTo(aim, size.id, one.up))}
                 cannot={cannot(wayTo(aim, size.id, one.up))}
-                onChoose={() => knitUp(one.up)}
+                onChoose={() => chooseUp(one.up)}
               />
             ))}
           </div>
@@ -532,14 +533,16 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
       </div>
-      {/* Not while the pattern is being worked out: what would be started is not yet known. */}
-      <Button variant="primary" size="lg" className="ready-start" disabled={working || switching} onClick={fitted ? () => startFitted(fitted) : start}>
+      {/* Not while the pattern is being worked out, or what was last chosen is on its way: what would be started is not what is asked for. */}
+      <Button variant="primary" size="lg" className="ready-start" disabled={working || arriving} onClick={fitted ? () => startFitted(fitted) : start}>
         Start knitting
       </Button>
       <p className="quiet ready-note">
         {working
           ? "The pattern is still being recalculated for your tension."
-          : `${counts.total.toLocaleString()} stitches over ${rounds.length} rounds. Nothing is kept until you start.`}
+          : arriving
+            ? "What you've just chosen is still loading."
+            : `${counts.total.toLocaleString()} stitches over ${rounds.length} rounds. Nothing is kept until you start.`}
       </p>
     </div>
   );
