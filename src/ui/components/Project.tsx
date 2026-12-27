@@ -17,7 +17,7 @@ import type { SweaterStitches } from "../../pattern/knitted";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import { type ChartView, firstUnworkedIn } from "../../reading/views";
-import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
+import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Showing } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
 import { momentOf, pieceOfView, piecesOffered, waitingFor } from "../../reading/pieces";
@@ -788,9 +788,9 @@ const ProjectView: React.FC<{
   }, []);
   // The design's colourways, to start again from: a page a group, as on the design's page.
   const choice = useColourwayChoice({ colourways: sweater.colourways, colourway, overrides: project.shades ?? noShades, onStartFrom: setColourway });
-  /** The wools the jumper is drawn in while one of them is being changed - that one lit, in the shade being tried: see Customise. */
-  const [showing, setShowing] = useState<Palette>();
-  const onStage = showing ?? palette;
+  /** The wools the jumper is drawn in while one of them is being changed - in the shade being tried - and that one pointed out: see Customise. */
+  const [showing, setShowing] = useState<Showing>();
+  const onStage = showing?.palette ?? palette;
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.
@@ -1206,6 +1206,7 @@ const ProjectView: React.FC<{
             tension={project.fit?.tension}
             bottomUp={project.bottomUp}
             palette={onStage}
+            pulse={showing?.pulse}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.
             soFar={shownTab === "wool" ? whole : soFar}
             fill

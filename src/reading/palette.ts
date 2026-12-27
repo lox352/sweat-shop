@@ -152,24 +152,24 @@ export const woolsAdded = (from: Colourway, to: Colourway): Shade[] => {
   });
 };
 
-/** The paper a quietened yarn is drawn back towards: the site's own ground. */
-const paper = [234, 231, 228];
+/** What the jumper is drawn in while one of its wools is being changed: its wools, one perhaps in a shade being tried, and the one to point out. */
+export interface Showing {
+  palette: Palette;
+  pulse?: Pulse;
+}
+
+/** A wool to point out where it is knitted: its stitches go once towards another colour, and back. */
+export interface Pulse {
+  slots: SlotId[];
+  to: string;
+}
 
 /**
- * A palette with every yarn but these gone quiet, drawn most of the way back
- * to the paper: where a ball is knitted, on the chart and on the jumper,
- * while it is being chosen.
+ * These yarns, pointed out by a pulse: towards white, or towards ink where
+ * the wool is too pale for white to show on it. Every other wool is left as
+ * it is, since what a shade looks like is how it looks beside them.
  */
-export const lit = (palette: Palette, slots: SlotId[]): Palette => {
-  const on = new Set<string>(slots);
-  return Object.fromEntries(
-    Object.entries(palette).map(([slot, yarn]) => {
-      if (on.has(slot)) return [slot, yarn];
-      const hex = rgbOf(yarn.hex).map((part, at) => Math.round(part * 0.28 + paper[at] * 0.72).toString(16).padStart(2, "0"));
-      return [slot, { ...yarn, hex: `#${hex.join("")}` }];
-    }),
-  );
-};
+export const pulseOf = (palette: Palette, slots: SlotId[]): Pulse => ({ slots, to: lightness(yarnFor(palette, slots[0]).hex) > 70 ? "#1f1d1b" : "#ffffff" });
 
 const fallback: Yarn = { name: "unknown", hex: "#cccccc", approximate: true };
 

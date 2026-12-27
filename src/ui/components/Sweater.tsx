@@ -11,7 +11,7 @@ import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
 import { type Way, nearestFirst } from "../../library/fits";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
-import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
+import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides, type Showing } from "../../reading/palette";
 import { totals } from "../../reading/progress";
 import { upTo } from "../../reading/places";
 import { metresFor } from "../../reading/yardage";
@@ -211,15 +211,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   /** What is up from the foot over the pages, if anything: the trim, or the colourway's wools to change. See Sheet. */
   const [sheet, setSheet] = useState<"trim" | "customise" | "tension">();
   const closeSheet = useCallback(() => setSheet(undefined), []);
-  /** The wools the jumper is drawn in while one of them is being changed - that one lit, in the shade being tried: see Customise. */
-  const [showing, setShowing] = useState<Palette>();
+  /** The wools the jumper is drawn in while one of them is being changed - in the shade being tried - and that one pointed out: see Customise. */
+  const [showing, setShowing] = useState<Showing>();
 
   const published = useMemo(() => sweater.colourways.find((c) => c.id === colourwayId) ?? sweater.colourways[0], [sweater, colourwayId]);
   // A colourway that steps down the garment follows where a sweater recalculated puts its bands.
   const { colourway: laid } = useColourway(published, pageOf?.placement);
   const colourway = useMemo(() => trimmed(laid, trim), [laid, trim]);
   const palette = useMemo(() => paletteOf(colourway, own), [colourway, own]);
-  const onStage = showing ?? palette;
+  const onStage = showing?.palette ?? palette;
   // What that adds to the wools the design lists.
   const added = useMemo(() => woolsAdded(trimmed(published, trim), colourway), [published, trim, colourway]);
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
@@ -604,6 +604,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             bottomUp={up}
             own={remade && pageOf ? { knitting: remade.drawn, tension: pageOf.tension, turned: !!pageOf.twin } : undefined}
             palette={onStage}
+            pulse={showing?.pulse}
             soFar={allWorked}
             fill
           />

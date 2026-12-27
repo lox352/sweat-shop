@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { Colourway, Design, SlotId } from "../../pattern/design";
 import { viewChart } from "../../reading/counted";
-import { ballsOf, colourwayLabel, inkOn, lit, ownBalls, paletteOf, slotNames, type Overrides, type Palette } from "../../reading/palette";
+import { ballsOf, colourwayLabel, inkOn, ownBalls, paletteOf, pulseOf, slotNames, type Overrides, type Showing } from "../../reading/palette";
 import type { useKnitted } from "../useSweater";
 import Chart from "../chart/Chart";
 import Shades, { type Chosen } from "./Shades";
@@ -19,9 +19,9 @@ const notBegun = upTo(0);
  * it, with the jumper still on its stage above.
  *
  * A stitch tapped on the chart, or a wool in the strip, chooses that wool:
- * it stays lit on the chart - and on the jumper, which whoever shows this is
- * told how to draw (onShow) - while the rest go quiet, so where it is
- * knitted is seen at both scales. The shades to change it to come up in a
+ * it pulses once on the jumper, which whoever shows this is told how to draw
+ * (onShow), so that where it is knitted is seen, and the rest are left as
+ * they are to be matched to. The shades to change it to come up in a
  * second card over the whole of the first (see Sheet's stacked): they have
  * all the room under the stage, and the jumper over them shows the wool.
  *
@@ -50,8 +50,8 @@ const Customise: React.FC<{
   onDone: () => void;
   /** The ball it opens on, by the yarns it does, where one was chosen from a list of them. */
   first?: SlotId[];
-  /** Told the wools to draw the jumper in while a wool is chosen - that wool lit, in the shade being tried where one is - and that there are none once it is not. */
-  onShow?: (palette: Palette | undefined) => void;
+  /** Told what to draw the jumper in while a wool is chosen - that wool pointed out, and in the shade being tried where one is - and that there is nothing once it is not. */
+  onShow?: (showing: Showing | undefined) => void;
 }> = ({ sweater, built, colourway, overrides, metres, onChange, onReset, onDone, first, onShow }) => {
   const { stitches, view: counted, views, holdRegions } = built;
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.
@@ -72,11 +72,13 @@ const Customise: React.FC<{
     () => paletteOf(colourway, tried && picking ? { ...overrides, ...Object.fromEntries(picking.map((slot) => [slot, tried])) } : overrides),
     [colourway, overrides, tried, picking],
   );
-  const shown = useMemo(() => (picking ? lit(palette, picking) : palette), [palette, picking]);
   const choosing = !!chosen;
+  // Pointed out as it is chosen, in the wool it is in then: once, and not again for each shade tried.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pulse = useMemo(() => picking && pulseOf(palette, picking), [picking]);
   useEffect(() => {
-    onShow?.(choosing ? shown : undefined);
-  }, [choosing, shown, onShow]);
+    onShow?.(choosing ? { palette, pulse } : undefined);
+  }, [choosing, palette, pulse, onShow]);
   useEffect(() => () => onShow?.(undefined), [onShow]);
   // Another ball, or none: what was being tried for the last is let go.
   const choose = (slots: SlotId[] | undefined) => {
@@ -115,7 +117,7 @@ const Customise: React.FC<{
               rounds={counted.rounds}
               layout={chart.layout}
               markers={chart.markers}
-              palette={shown}
+              palette={palette}
               // A chart draws what is knitted faded, as done with: here nothing is, so every stitch is in its wool; and it opens on the first of them, where the piece begins.
               soFar={notBegun}
               follow

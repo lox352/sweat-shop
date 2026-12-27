@@ -437,10 +437,10 @@ The rules every screen keeps, so that none has to be learnt twice:
   adds nothing to the history, and opens at once.
 - **Colours are chosen where they can be seen** (`Customise.tsx`): a card
   with the chart from the neck and the wools under it, the jumper on its
-  stage above. Tap a wool, or a stitch of the chart, and that wool is lit on
-  both while its shades take the card. A colourway's trim and its wools are
-  reached from a row under every page of colourways, since they are the
-  chosen colourway's.
+  stage above. Tap a wool, or a stitch of the chart, and that wool pulses once
+  on the jumper, the rest left as they are to be matched to, while its shades
+  take the card. A colourway's trim and its wools are reached from a row under
+  every page of colourways, since they are the chosen colourway's.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

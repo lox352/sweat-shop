@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { Design, SizeAbout, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
-import { Palette } from "../../reading/palette";
+import type { Palette, Pulse } from "../../reading/palette";
 import { twinWorked } from "../../reading/twins";
 import { type SoFar, upTo } from "../../reading/places";
 import { sweaterById } from "../../library/catalogue";
@@ -28,6 +28,8 @@ export interface SweaterModelProps {
   sweaterId: string;
   sizeId: string;
   palette: Palette;
+  /** A wool to point out on it, once: see SweaterStage. */
+  pulse?: Pulse;
   /** What is worked, shown in its wool: see reading/places. */
   soFar: SoFar;
   /** The edition of the knitting to show, for a project that knits one its size has moved on from: see library/editions. */
@@ -63,13 +65,14 @@ const Drawn: React.FC<{
   /** What the knitting is at, where that is not the size's own tension. */
   tension?: Tension;
   palette: Palette;
+  pulse?: Pulse;
   soFar: SoFar;
   /** Which of its stitches are worked, where that is not what `soFar` says of them: see SweaterStage. */
   worked?: Float32Array;
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   fill?: boolean;
-}> = ({ sweaterId, size, knitting, coming, tension = size, palette, soFar, worked, turned, fill }) => {
+}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, soFar, worked, turned, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
   const ready = useMemo(
     () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned } : undefined),
@@ -86,7 +89,7 @@ const Drawn: React.FC<{
       <div className="sweater-canvas" role="img" aria-label="The sweater in three dimensions">
         <PreviewBoundary>
           <Suspense fallback={<p role="status">Loading 3D preview…</p>}>
-            {drawn && <SweaterStage {...drawn} reducedMotion={reducedMotion} />}
+            {drawn && <SweaterStage {...drawn} pulse={pulse} reducedMotion={reducedMotion} />}
           </Suspense>
         </PreviewBoundary>
       </div>
@@ -137,6 +140,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   tension,
   bottomUp,
   palette,
+  pulse,
   soFar,
   own,
   fill,
@@ -151,7 +155,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const size = sweater.sizes.find((one) => one.id === sizeId)!;
   // One stage, whichever it shows, so that going from one to the other it is still there.
   const shown = own ? { ...own, soFar: everything } : { knitting: drawn, coming, tension, soFar, worked, turned: !!from };
-  return <Drawn sweaterId={sweaterId} size={size} palette={palette} fill={fill} {...shown} />;
+  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} fill={fill} {...shown} />;
 };
 
 export default SweaterModel;
