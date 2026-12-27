@@ -1,12 +1,14 @@
 import { drawFeet, drawHands, paint, tops } from "./claws";
+import { drawEars } from "./ears";
 import { faceCells, idealise, middleOf } from "./face";
 import { CannotTidy, type FelineId, type Gauge } from "./geometry";
 import { type Whiskered, tidyWhiskers } from "./whiskers";
 
 /**
  * The felines tidied as pixel art, from the model's drawing at a size: each
- * face drawn again from even glyphs (face.ts), the back one's whiskers and
- * the cheeks they grow from too (whiskers.ts), and the claws (claws.ts) - the
+ * face drawn again from even glyphs (face.ts), the whites of its ears as two
+ * even triangles (ears.ts), the back one's whiskers and the cheeks they grow
+ * from too (whiskers.ts), and the claws (claws.ts) - the
  * front one's hands' and both ones' feet's drawn from glyphs, the back one's
  * hands' left as traced - each hand's and foot's top straight over its
  * claws' ends.
@@ -42,6 +44,8 @@ export const tidy = (id: FelineId, width: number, gauge: Gauge, drawn: number[][
       // Too small for its whiskers to stand clear: they are left as traced, and the rest tidied all the same.
       if (!(e instanceof CannotTidy)) throw e;
     }
+  // After the whiskers, which may move an ear to join it to one.
+  g = drawEars(id, width, gauge, g);
   const feet = drawFeet(id, width, gauge);
   if (how.tracedHands) return { grid: tops(paint(g, feet.flat()), feet), mid, whiskers };
   const { claws, n } = drawHands(id, width, gauge, drawn);

@@ -162,6 +162,38 @@ describe("the felines, tidied as pixel art", () => {
       }
     });
 
+  it("draws the whites of the ears as two even triangles alike, in red all round, whatever the size and tension", () => {
+    // A knitter's own among them, whose ears were a stitch or two out on one side; and down to the smallest drawn tidied.
+    const more: [number, Gauge][] = [[136, { stitches: 2.7, rounds: 2.7 }], [142, { stitches: 2.7, rounds: 2.7 }], [90, { stitches: 2.4, rounds: 3.2 }], [68, { stitches: 2.8, rounds: 3 }], [65, gauge], [65, { stitches: 2.2, rounds: 3.4 }]];
+    for (const id of ["left", "right"] as const)
+      for (const [width, g] of [...drawings, ...more]) {
+        const { grid } = tidied(id, width, g);
+        const [one, other] = model[id].ears.map((ear) => {
+          const pts = ear.map(stitcher(id, width, g));
+          const [x, y] = [0, 1].map((axis) => [Math.min(...pts.map((p) => p[axis])), Math.max(...pts.map((p) => p[axis]))]);
+          const middle = [(y[0] + 2 * y[1]) / 3, (x[0] + x[1]) / 2];
+          const white = groupsOf(grid, CREAM, [Math.max(0, Math.floor(y[0]) - 2), Math.ceil(y[1]) + 2], [Math.floor(x[0]) - 2, Math.ceil(x[1]) + 2]).find((cells) => cells.some(([r, c]) => Math.hypot(r + 0.5 - middle[0], c + 0.5 - middle[1]) < 2))!;
+          const rows = [...new Set(white.map(([r]) => r))].sort((a, b) => a - b).map((r) => white.filter((cell) => cell[0] === r).map(([, c]) => c).sort((a, b) => a - b));
+          for (const [r, c] of white) for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) expect(grid[r + dr][c + dc], `the ${id} one's, ${named(width, g)}: beside ${c}, ${r}`).not.toBe(GROUND);
+          return { top: Math.min(...white.map(([r]) => r)), rows };
+        });
+        const what = `the ${id} one's, ${named(width, g)}`;
+        const wide = one.rows.map((row) => row.length);
+        // Alike, and level with each other.
+        expect(other.rows.map((row) => row.length), what).toEqual(wide);
+        expect(other.top, what).toBe(one.top);
+        // Each from a point, no row narrower than the one above it, and every row whole and on the ear's own middle.
+        expect(wide[0], what).toBe(1);
+        expect(wide.length, what).toBeGreaterThan(1);
+        wide.slice(1).forEach((n, i) => expect(n, what).toBeGreaterThanOrEqual(wide[i]));
+        expect(wide[wide.length - 1], what).toBeGreaterThanOrEqual(3);
+        for (const { rows } of [one, other]) for (const row of rows) {
+          expect(row[row.length - 1] - row[0], what).toBe(row.length - 1);
+          expect(row[0] + row[row.length - 1], what).toBe(2 * rows[0][0]);
+        }
+      }
+  });
+
   it("draws each eye as wide as its model's, whatever the tension", () => {
     // As many stitches across as the model's eye's outer edge spans: how tall its rows are is the tension's to say.
     for (const id of ["left", "right"] as const)
