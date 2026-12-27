@@ -1,4 +1,6 @@
 import library from "./shetland-yarns.json";
+import cards from "./shade-cards.json";
+import { seenAs, unlike } from "./colour";
 
 /**
  * Every Shetland wool the site knows how to offer, and where to buy it.
@@ -139,4 +141,36 @@ export const searchWools = (query: string, within?: RangeId): Wool[] => {
     }
   }
   return out;
+};
+
+/** The weights a design is written in: every yarn of one is laid out on a card together too, any of them being as good to knit it in. */
+export const cardedWeights = ["fingering"];
+
+/** Every yarn of a weight, as one: where a card of it is laid out. */
+export const everyYarnOf = (weight: string): WoolRange | undefined =>
+  cardedWeights.includes(weight)
+    ? { id: weight, spinner: "Every spinner", range: "", weight, wools: woolRanges().filter((range) => range.weight === weight).flatMap((range) => range.wools) }
+    : undefined;
+
+/** Shades laid out by colour, each beside its like: see scripts/shade-cards.mjs. */
+export interface LaidOut {
+  /** Every shade at once: how many to a column, and the shades, a column at a time. */
+  rows: number;
+  whole: Wool[];
+  /** Fewer across, a row at a time: seven, and four. */
+  near: Wool[];
+  named: Wool[];
+}
+
+/** A yarn's shades, or those of every yarn of a weight, laid out by colour. */
+export const shadeCard = ({ id, wools: shades }: WoolRange): LaidOut => {
+  const { rows, ...orders } = (cards as Record<string, { rows: number; whole: number[]; near: number[]; named: number[] }>)[id];
+  const laid = (order: number[]) => order.map((at) => shades[at]);
+  return { rows, whole: laid(orders.whole), near: laid(orders.near), named: laid(orders.named) };
+};
+
+/** Of these shades, the nearest to a colour. */
+export const nearestTo = (hex: string, shades: Wool[]): Wool => {
+  const seen = seenAs(hex);
+  return shades.reduce((best, wool) => (unlike(seenAs(wool.hex), seen) < unlike(seenAs(best.hex), seen) ? wool : best));
 };

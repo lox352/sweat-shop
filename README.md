@@ -435,12 +435,16 @@ The rules every screen keeps, so that none has to be learnt twice:
   The key; a colourway's trim; a colourway's wools to change; and on a phone
   every dialog. Over a stage's pages a card leaves the jumper where it is,
   adds nothing to the history, and opens at once.
-- **Colours are chosen where they can be seen** (`Customise.tsx`): a card
-  with the chart from the neck and the wools under it, the jumper on its
-  stage above. Tap a wool, or a stitch of the chart, and that wool pulses once
-  on the jumper, the rest left as they are to be matched to, while its shades
-  take the card. A colourway's trim and its wools are reached from a row under
-  every page of colourways, since they are the chosen colourway's.
+- **Colours are chosen where they can be seen** (`Customise.tsx`): a card with
+  the chart from the neck and the wools under it, the jumper on its stage
+  above. Tap a wool, or a stitch of the chart, and that wool pulses once on
+  the jumper, the rest left as they are to be matched to, while its shades
+  take the card, laid out by colour. They are seen near enough to tap, with
+  their numbers, and pinched out to every one at once or in to their names
+  (`ShadeCard.tsx`); another yarn's are behind the line that says which this
+  is, and open at the nearest to the wool (`YarnList.tsx`). A colourway's trim
+  and its wools are reached from a row under every page of colourways, since
+  they are the chosen colourway's.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

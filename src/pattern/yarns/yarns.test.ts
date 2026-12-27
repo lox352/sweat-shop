@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sweaters } from "../../compiler/designs";
-import { ranges, searchWools, woolById, woolRanges, wools } from ".";
+import { cardedWeights, everyYarnOf, nearestTo, ranges, searchWools, shadeCard, woolById, woolRanges, wools } from ".";
+import { seenAs } from "./colour";
 
 /**
  * The library is the one place a wool's colour is decided, and every
@@ -141,5 +142,47 @@ describe("what the sweaters are knitted in", () => {
         );
       });
     });
+  });
+});
+
+describe("the cards shades are chosen from", () => {
+  const carded = [...woolRanges(), ...cardedWeights.map((weight) => everyYarnOf(weight)!)];
+
+  it("have every shade of each yarn once, at each distance: if not, run `node scripts/shade-cards.mjs`", () => {
+    for (const range of carded) {
+      const { rows, ...cards } = shadeCard(range);
+      const ids = range.wools.map((wool) => wool.id).sort();
+      for (const shades of Object.values(cards)) expect(shades.map((wool) => wool?.id).sort(), range.id).toEqual(ids);
+      expect(rows, range.id).toBeGreaterThan(0);
+      expect(rows, range.id).toBeLessThanOrEqual(ids.length);
+    }
+  });
+
+  it("have one of every yarn as thick as any a design is written for", () => {
+    const written = new Set(sweaters.flatMap((sweater) => sweater.colourways.flatMap(({ wool }) => (wool ? [ranges[wool].weight] : []))));
+    expect([...written].filter((weight) => !cardedWeights.includes(weight))).toEqual([]);
+  });
+
+  it("put shades beside their like", () => {
+    const apart = (a: string, b: string) => {
+      const [one, other] = [seenAs(a), seenAs(b)];
+      return Math.hypot(...one.map((part, k) => part - other[k]));
+    };
+    const spindrift = woolRanges().find((range) => range.id === "jamieson-s-of-shetland-spindrift")!;
+    const mean = (shades: { hex: string }[], columns: number) => {
+      const steps = shades.flatMap(({ hex }, at) => [(at + 1) % columns ? shades[at + 1] : undefined, shades[at + columns]].flatMap((next) => (next ? [apart(hex, next.hex)] : [])));
+      return steps.reduce((sum, step) => sum + step, 0) / steps.length;
+    };
+    const { rows, whole, near, named } = shadeCard(spindrift);
+    // As they are listed, one shade is this unlike the next: see that a card's are well under half as much.
+    const listed = mean(spindrift.wools, 7);
+    // A column at a time, the whole card is the others on its side.
+    for (const [shades, columns] of [[whole, rows], [near, 7], [named, 4]] as const) expect(mean(shades, columns)).toBeLessThan(listed * 0.45);
+  });
+
+  it("find the shade nearest to a colour, its own first", () => {
+    const { wools: shades } = woolRanges().find((range) => range.id === "jamieson-smith-2ply-jumper-weight")!;
+    expect(nearestTo(shades[20].hex, shades).hex).toBe(shades[20].hex);
+    expect(nearestTo("#c52a30", shades).name).toBe("Orangey Red");
   });
 });

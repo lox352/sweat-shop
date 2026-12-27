@@ -14,6 +14,12 @@ export default defineConfig({
      * held to budgets, gzipped, by scripts/budgets.mjs.
      */
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // The yarns are named for what they are, for their budget: by their file they would be another index.
+        chunkFileNames: ({ facadeModuleId }) => (facadeModuleId?.endsWith("/pattern/yarns/index.ts") ? "assets/yarns-[hash].js" : "assets/[name]-[hash].js"),
+      },
+    },
   },
   test: {
     environment: "jsdom",

@@ -24,6 +24,10 @@ There are two halves to it, and only the first one is interesting.
   is recorded in the hat files. A new reading of the colours does not change
   any of it.
 
+  And each yarn's shades are laid out by colour for the card they are chosen
+  from, which is worked out from the library: run `node
+  scripts/shade-cards.mjs` after this.
+
   Shades with no `wool` are left alone. They are Foula Wool and 2021's
   handspun, neither of which sells online in a form that can be read.
 

@@ -4,7 +4,9 @@ import { viewChart } from "../../reading/counted";
 import { ballsOf, colourwayLabel, inkOn, ownBalls, paletteOf, pulseOf, slotNames, type Overrides, type Showing } from "../../reading/palette";
 import type { useKnitted } from "../useSweater";
 import Chart from "../chart/Chart";
+import { woolName } from "../../reading/wools";
 import Shades, { type Chosen } from "./Shades";
+import type { Zoom } from "./ShadeCard";
 import Sheet from "./ui/Sheet";
 import Button from "./ui/Button";
 import { upTo } from "../../reading/places";
@@ -68,6 +70,8 @@ const Customise: React.FC<{
   const chosen = picking && balls.find((ball) => ball.slots.includes(picking[0]));
   /** The shade being tried in that ball's place, until it is taken or let go. */
   const [tried, setTried] = useState<Chosen>();
+  /** How near the shades are looked at: near enough to tap, to begin with, and then however the last wool's were. */
+  const [zoom, setZoom] = useState<Zoom>("near");
   const palette = useMemo(
     () => paletteOf(colourway, tried && picking ? { ...overrides, ...Object.fromEntries(picking.map((slot) => [slot, tried])) } : overrides),
     [colourway, overrides, tried, picking],
@@ -105,7 +109,6 @@ const Customise: React.FC<{
     if (picking && tried) onChange(picking, tried);
     choose(undefined);
   };
-  const nameOf = (yarn: { name?: string; code?: string }) => `${yarn.name ?? "Your own"}${yarn.code ? ` ${yarn.code}` : ""}`;
 
   return (
     <>
@@ -171,7 +174,7 @@ const Customise: React.FC<{
         <Sheet
           stacked
           full
-          title={nameOf(chosen.yarn)}
+          title={woolName(chosen.yarn)}
           eyebrow={`Replacing · ${
             picking.some((slot) => overrides[slot])
               ? `about ${Math.round(chosen.metres).toLocaleString()}m · yours`
@@ -182,38 +185,30 @@ const Customise: React.FC<{
           className="customise-shades"
           onClose={() => choose(undefined)}
         >
-          {/* Each ball's shades are its own: they open on the shade it is in, and a search for one ball is not left for the next. */}
+          {/* Each ball's shades are its own: they open on the shade it is in, and a yarn looked at for one ball is not left for the next. */}
           <Shades
             key={picking.join()}
             current={chosen.yarn}
+            tried={tried}
+            onTry={setTried}
             suggest={colourway.wool}
             own={picking.some((slot) => overrides[slot])}
-            tried={tried}
-            onChoose={setTried}
             onPatterns={() => {
               onChange(picking, undefined);
               choose(undefined);
             }}
-          />
-          {/* Nothing is changed until the shade tried is taken here. */}
-          <div className="customise-take" role="status">
-            {tried ? (
-              <>
-                <span className="customise-swap" aria-hidden="true">
-                  <span style={{ background: chosen.yarn.hex }} />
-                  <span style={{ background: tried.hex }} />
-                </span>
-                <Button variant="quiet" onClick={() => choose(undefined)}>
-                  Cancel
-                </Button>
+            zoom={zoom}
+            onZoom={setZoom}
+            lead={<span className="quiet">Tap a shade to try it on the jumper.</span>}
+            // Nothing is changed until the shade tried is taken here.
+            action={
+              tried && (
                 <Button variant="primary" onClick={take}>
-                  Use {nameOf(tried)}
+                  Use it
                 </Button>
-              </>
-            ) : (
-              <span className="quiet">Tap a shade to try it on the jumper.</span>
-            )}
-          </div>
+              )
+            }
+          />
         </Sheet>
       )}
     </>
