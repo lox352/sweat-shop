@@ -144,6 +144,35 @@ test("a choice made while another's knitting is on its way is made on that one, 
   expect(await started(page)).toMatchObject({ sweaterId: "wool-week-strips-lined-oldest-shaped", sizeId: "m", edition: editions["wool-week-strips-lined-oldest-shaped"].m.current });
 });
 
+test("another size or way up is shown chosen at once, and nothing is started until its knitting is here", async ({ page }) => {
+  await page.goto("#/sweater/hamefarin?size=m&tab=size");
+  const badge = page.locator(".stage-badge");
+  await expect(badge).toContainText(/^M ·/, landing);
+  const sizes = page.locator(".size-chooser");
+  const start = page.locator(".ready-start");
+  const tab = (name) => page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name, exact: true }).click();
+  const held = await holding(page, /\/editions\//);
+  await sizes.getByRole("button", { name: /^2XL/ }).click();
+  await choose(page, "Construction", "Bottom up");
+  // Chosen, and the page still wholly of the size it was.
+  await expect(sizes.locator("[aria-pressed=true]")).toContainText("2XL");
+  await expect(chosen(page, "Construction")).toContainText("Bottom up");
+  await expect(badge).toContainText(/^M ·/);
+  // And the way up changed back again before it came, which is to choose nothing.
+  await choose(page, "Construction", "Top down");
+  await expect(chosen(page, "Construction")).toContainText("Top down");
+  await choose(page, "Construction", "Bottom up");
+  await tab("Start");
+  await expect(start).toBeDisabled();
+  await expect(page.locator(".ready-note")).toHaveText("What you've just chosen is still loading.");
+  held.letGo();
+  await expect(start).toBeEnabled(landing);
+  await expect(badge).toContainText(/^2XL · bottom up/);
+  await start.click();
+  await expect(page.locator(".knitting-panel")).toBeVisible(landing);
+  expect(await started(page)).toMatchObject({ sizeId: "2xl", bottomUp: true });
+});
+
 test("a pattern recalculated for the knitter's tension is recalculated for the design another choice goes to", async ({ page }) => {
   test.setTimeout(360_000);
   await page.goto("#/sweater/feline-raglan?size=m&tab=size");
