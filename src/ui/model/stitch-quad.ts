@@ -66,12 +66,17 @@ export const createStitchGeometry = (): THREE.BufferGeometry => {
 
 const vertexHead = /* glsl */ `
 attribute float purl;
+attribute float marked;
 varying float vPurl;
+varying float vMarked;
 varying vec3 vFacing;
 `;
 
 const fragmentHead = /* glsl */ `
+uniform float pulse;
+uniform vec3 pulseTo;
 varying float vPurl;
+varying float vMarked;
 varying vec3 vFacing;
 ${litBy("wool")}
 `;
@@ -95,10 +100,18 @@ const fragmentBody = /* glsl */ `
   // A purl is a knit from behind, and drawn as one: the same V, in shadow,
   // as a rib's purls sink between its knits.
   if (!gl_FrontFacing || vPurl > 0.5) shade *= ${insideShade.toFixed(2)};
+  // A wool being pointed out goes part of the way to another colour and back: see StitchInstances.
+  diffuseColor.rgb = mix(diffuseColor.rgb, pulseTo, pulse * vMarked);
   // And the whole stitch by the light, which is what shows how the sweater hangs.
   diffuseColor.rgb *= shade * litBy(gl_FrontFacing ? vFacing : -vFacing);
 }
 `;
+
+/** How far the marked stitches have gone to another colour, 0 to 1, and which: set as they pulse. */
+export interface Pulsing {
+  pulse: { value: number };
+  pulseTo: { value: THREE.Color };
+}
 
 /**
  * The material: three's plain unlit one, its colour from each instance, with
@@ -106,14 +119,16 @@ const fragmentBody = /* glsl */ `
  * three's lit ones: the colours are the wool's, measured, and this light only
  * ever takes from them (see light).
  */
-export const createStitchMaterial = (): THREE.MeshBasicMaterial => {
+export const createStitchMaterial = (): { material: THREE.MeshBasicMaterial; pulse: Pulsing } => {
   const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+  const pulse: Pulsing = { pulse: { value: 0 }, pulseTo: { value: new THREE.Color() } };
   // The quad's uv, which three only passes on to a material with a texture.
   material.defines = { ...material.defines, USE_UV: "" };
   material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, pulse);
     shader.vertexShader = vertexHead + shader.vertexShader.replace(
       "#include <begin_vertex>",
-      "#include <begin_vertex>\n  vPurl = purl;\n  vFacing = normalMatrix * mat3(instanceMatrix) * normal;",
+      "#include <begin_vertex>\n  vPurl = purl;\n  vMarked = marked;\n  vFacing = normalMatrix * mat3(instanceMatrix) * normal;",
     );
     shader.fragmentShader = fragmentHead + shader.fragmentShader.replace(
       "#include <color_fragment>",
@@ -121,5 +136,5 @@ export const createStitchMaterial = (): THREE.MeshBasicMaterial => {
     );
   };
   material.customProgramCacheKey = () => "stitch-chevron";
-  return material;
+  return { material, pulse };
 };

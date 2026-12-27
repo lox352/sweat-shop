@@ -3,7 +3,7 @@ import { sweaterById } from "../compiler/designs";
 import { buildSweater } from "../compiler/engine/engine";
 import { cutAfter, fit } from "../compiler/fit";
 import type { Colourway } from "../pattern/design";
-import { lit, placed, woolsAdded } from "./palette";
+import { placed, pulseOf, woolsAdded } from "./palette";
 
 const once = "wool-week-strips-once-oldest";
 const pattern = sweaterById(once)!;
@@ -136,11 +136,10 @@ describe("a colourway that steps down the sweater, placed on one laid out for on
   });
 });
 
-describe("a ball lit", () => {
-  it("leaves its own yarns as they are and draws every other most of the way back to the paper", () => {
-    const palette = { A: { name: "Black", hex: "#000000", approximate: false }, B: { name: "Red", hex: "#ff0000", approximate: false } };
-    const shown = lit(palette, ["A"]);
-    expect(shown.A).toBe(palette.A);
-    expect(shown.B).toEqual({ ...palette.B, hex: "#f0a6a4" });
+describe("a ball pointed out", () => {
+  it("goes towards white, or towards ink where white would not show", () => {
+    const palette = Object.fromEntries(Object.entries({ A: "#000000", B: "#c52a30", C: "#e8e4c9", D: "#e0ab3e" }).map(([slot, hex]) => [slot, { name: slot, hex, approximate: false }]));
+    expect(["A", "B", "C", "D"].map((slot) => pulseOf(palette, [slot]).to)).toEqual(["#ffffff", "#ffffff", "#1f1d1b", "#1f1d1b"]);
+    expect(pulseOf(palette, ["A", "B"]).slots).toEqual(["A", "B"]);
   });
 });
