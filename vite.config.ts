@@ -25,5 +25,12 @@ export default defineConfig({
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test-setup.ts"],
+    /*
+     * Many tests knit a whole sweater, which is seconds of work, and on a
+     * slow day of the machine that checks a change it is half as long again.
+     * The five seconds a test has by default is no measure of those: this is
+     * for one that has hung.
+     */
+    testTimeout: 30_000,
   },
 });
