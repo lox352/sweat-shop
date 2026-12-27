@@ -34,8 +34,8 @@
 .ready {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  /* As tall as what is in it at least, so the page scrolls to the last of it. */
+  flex: 1 0 auto;
 }
 
 .ready-choices {

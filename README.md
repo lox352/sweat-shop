@@ -418,7 +418,7 @@ The rules every screen keeps, so that none has to be learnt twice:
   colourways; and at the end *Start*, which says what
   was chosen and begins the knitting. The tabs mark where each kind begins, and
   a tab tapped goes to its first page; each page has its title over it and
-  dots under it for the pages of its tab. What is done to the colourway
+  dots under it for the pages of its tab, where that has more than one. What is done to the colourway
   chosen - its trim, its wools - is no one page's, so it is a bar at the foot
   of the colours' tab (a tab's `foot`): up while that tab is shown, still
   while its pages are swiped under it, and down when the tab is left. Nothing is found by scrolling down

@@ -17,8 +17,9 @@
 
 /* Everything under the tabs, from edge to edge of a phone: the pages, their dots, and a tab's bar behind the dots. */
 .pages-under {
-  /* How tall the dots are, which a tab's bar reaches down behind. */
+  /* How tall the dots are, which a tab's bar reaches down behind; and what is left under the last of a tab without them. */
   --dots: calc(30px + 0.3rem + env(safe-area-inset-bottom, 0px));
+  --no-dots: max(0.3rem, env(safe-area-inset-bottom, 0px));
   position: relative;
   flex: 1;
   min-height: 0;
@@ -66,6 +67,20 @@
   scroll-snap-stop: always;
 }
 
+/*
+ * A page of several stops short of its tab's dots, and one by itself goes
+ * down to the foot of the screen. Each is as tall as its own tab makes it, so
+ * swiping from one tab to the next changes neither.
+ */
+.pages-page[data-dots] {
+  margin-bottom: var(--dots);
+}
+
+/* With neither dots nor a bar under it, its last is kept off the foot of the screen. */
+.pages-page:not([data-dots], [data-foot]) {
+  padding-bottom: calc(0.4rem + var(--no-dots));
+}
+
 /* What the page is, over it: small, as a label and not a headline. */
 .pages-title {
   flex: none;
@@ -94,7 +109,7 @@
   position: absolute;
   inset: auto 0 0;
   z-index: 2;
-  padding: 0.5rem var(--gutter, 1rem) calc(0.3rem + var(--dots));
+  padding: 0.5rem var(--gutter, 1rem) calc(0.3rem + var(--no-dots));
   background: var(--paper-raised);
   border-top: 2px solid var(--crimson);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
@@ -104,6 +119,10 @@
   transition:
     transform 0.18s ease-in,
     visibility 0s 0.18s;
+}
+
+.pages-foot[data-dots] {
+  padding-bottom: calc(0.3rem + var(--dots));
 }
 
 .pages-foot[data-shown] {
@@ -126,11 +145,17 @@
   height: 4.4rem;
 }
 
+/* Without dots the page goes down behind the bar to the foot of the screen. */
+.pages-page:not([data-dots])[data-foot]::after {
+  height: calc(4.4rem + var(--no-dots));
+}
+
 /* Which page of the tab, as dots under them: the one shown in crimson. Each has a thumb's room across. */
 .pages-dots {
-  position: relative;
+  position: absolute;
+  inset: auto 0 0;
   z-index: 3;
-  flex: none;
+  height: var(--dots);
   display: flex;
   justify-content: center;
   padding: 0.1rem 0 calc(0.2rem + env(safe-area-inset-bottom, 0px));
@@ -193,7 +218,9 @@
     overflow: visible;
   }
 
-  .pages-page {
+  .pages-page,
+  .pages-page[data-dots] {
+    margin-bottom: 0;
     overflow: visible;
   }
 
