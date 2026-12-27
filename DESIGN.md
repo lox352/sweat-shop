@@ -971,6 +971,12 @@ cast on, and the second sleeve still there, with the sleeve to be knitted
 from it beside the body. The tabs are the finished pattern's four views,
 and the Body tab shows the stage while the knitting is at it.
 
+A tab tapped opens its view at the first of its stitches not worked, in the
+order the pattern knits them: the next stitch of a sleeve begun and put
+away, the first of one not begun, the next of the yoke under a sleeve while
+the yoke is knitted. Never at the body turned over beyond an underarm. The
+view the knitting is in opens at the knitting.
+
 A sleeve's stitches may also go on hold a part at a time, with stitches cast
 on between the parts, so long as nothing else is worked between them - or
 as the round begins and as it ends, for a sleeve that straddles its

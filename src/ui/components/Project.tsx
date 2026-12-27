@@ -16,7 +16,7 @@ import { asEdition } from "../../library/editions/own";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { makeOnesAtMarkers } from "../../reading/marker-routes";
-import type { ChartView } from "../../reading/views";
+import { type ChartView, firstUnworkedIn } from "../../reading/views";
 import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides, type Palette } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
@@ -609,6 +609,8 @@ const ProjectView: React.FC<{
   const chosen = !knitting ? views.find((one) => one.id === chosenView) : undefined;
   const shownView = chosen && chosen.id !== tabOf(knittingIn) ? chosen : knittingIn;
   const chart = shownView ? viewChart(built, counted, shownView) : { layout: counted.layout, markers: counted.markers };
+  // Another view than the one the knitting is in opens at the first of its stitches not worked: where a sleeve was put away, or will begin.
+  const startAt = useMemo(() => (shownView && shownView !== knittingIn ? firstUnworkedIn(shownView, soFar) : undefined), [shownView, knittingIn, soFar]);
   // The view the knitting is in, charted: the window of it on the jumper's page.
   const knittingChart = knittingIn ? viewChart(built, counted, knittingIn) : chart;
   /*
@@ -845,7 +847,8 @@ const ProjectView: React.FC<{
             palette={palette}
             soFar={soFar}
             // Looking back: the edge of the knitting near the top, what is done below it.
-            follow
+            follow={shownView === knittingIn}
+            startAt={startAt}
             followAt={0.85}
             labels={whats}
             names={names}
@@ -888,8 +891,7 @@ const ProjectView: React.FC<{
             soFar={soFar}
             follow={knitting}
             onJump={knitting ? setProgress : undefined}
-            // From the bottom up, a view looked over before the knitting gets to it opens where it begins, not at the pieces below it.
-            startAt={built.bottomUp ? shownView?.begins : undefined}
+            startAt={startAt}
             labels={whats}
             names={names}
             stitchNotes={sweater.stitchNotes}

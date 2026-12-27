@@ -5,6 +5,7 @@ import type { Held } from "../pattern/rounds";
 import { type MarkerLine, startLine } from "./view";
 import { pieceName } from "./holds";
 import { loopsOnNeedles, segmentsOf } from "./segments";
+import { type SoFar, isWorked } from "./places";
 
 /**
  * The chart's views: which of the sweater's stitches one chart shows.
@@ -465,6 +466,22 @@ export const viewsFollowed = (all: ChartView[], built: Pick<Built, "stitches" | 
   }
   following.set(all, at);
   return at;
+};
+
+/**
+ * Where the knitting goes on from in a view it is not in: the first of its
+ * stitches not worked, in the order the pattern knits them. That is the next
+ * stitch of a sleeve begun and put away, the first of one not begun, and
+ * while the yoke is knitted, the next of it that is under the sleeve. Never
+ * one beyond the edge a sleeve is picked up out of: that is the body, drawn
+ * only for what it stands on. Undefined where all of it is worked.
+ */
+export const firstUnworkedIn = (view: ChartView, soFar: SoFar): number | undefined => {
+  let first: number | undefined;
+  for (const id of view.members) {
+    if ((first === undefined || id < first) && !view.beyond?.has(id) && !isWorked(soFar, id)) first = id;
+  }
+  return first;
 };
 
 const ahead = new WeakMap<ChartView[], Int16Array>();
