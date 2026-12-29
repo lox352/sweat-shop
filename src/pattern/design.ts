@@ -214,6 +214,11 @@ export interface Design {
    */
   trim?: { slot: SlotId; label: string; note?: string };
   colourways: Colourway[];
+  /**
+   * Its picture is a globe, laid on the whole of it once it is knitted (see
+   * globe/lay), and not a chart: which globe, and the yoke it is laid by.
+   */
+  globe?: { of: "earth"; yoke: string };
   /** Anything the design says about its stitches. See StitchNote. */
   stitchNotes?: Partial<Record<StitchKeyId, StitchNote>>;
   /**

@@ -339,3 +339,19 @@ it("shows the top of a front, a whole number of pixels a stitch", () => {
   expect(frontScale(160, 154)).toBe(2);
   expect(frontScale(40, 154)).toBe(1);
 });
+
+it("shows a globe as a flat map, every round of its yoke as wide as the last", () => {
+  const built = buildSweater(sweaters.find((each) => each.id === "earth-raglan")!, "m");
+  const yokeCount = built.roundPieces.findIndex((piece) => piece !== built.roundPieces[0]);
+  const width = built.rounds[yokeCount - 1].length;
+  const { rows, shown } = cardPicture(built, true)!;
+  expect(shown).toBe("top");
+  for (const row of rows) expect(row.period).toBe(width);
+  // Nothing left out of the yoke's rounds, and the middle of the front in the middle of each.
+  const wide = built.rounds.slice(0, yokeCount).filter((round) => round.length * 2 >= width && new Set(round.map((id) => built.stitches[id].slot)).size > 1);
+  wide.slice(-20).forEach((round, i) => {
+    const row = yokePicture(built, true)!.rows.slice(-20)[i];
+    expect(new Set(row.at)).toEqual(new Set(round));
+    expect(row.at[0]).toBe(round[round.length / 2]);
+  });
+}, 60000);

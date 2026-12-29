@@ -288,7 +288,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   };
 
   // The yoke's bands, for the strips that show each colourway: placed, where a strip would not do. See yokePicture.
-  const placed = yokePicture(pictured);
+  const placed = yokePicture(pictured, !!sweater.globe);
   const body = useMemo(() => ({ stitches: pictured.stitches, rounds: yokeRounds(pictured), front: placed }), [pictured, placed]);
   const bought = balls.reduce((total, ball) => total + ball.balls, 0);
   const changed = choice.own;

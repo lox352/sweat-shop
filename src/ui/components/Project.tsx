@@ -703,7 +703,7 @@ const ProjectView: React.FC<{
   };
 
   // The yoke's bands, for the strips that show the wool being chosen: placed, where a strip would not do. See yokePicture.
-  const placed = yokePicture(built);
+  const placed = yokePicture(built, !!sweater.globe);
   const body = useMemo(() => ({ stitches, rounds: yoke, front: placed }), [stitches, yoke, placed]);
 
   // The full key, over the lower part of the screen while knitting.

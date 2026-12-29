@@ -31,12 +31,13 @@ export default tseslint.config(
    * the site is built from imports it - only the scripts, and the tests.
    */
   ...[
-    [['src/pattern/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
-    [['src/body/**'], ['pattern', 'compiler', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
-    [['src/physics/**'], ['compiler', 'worn', 'library', 'reading', 'projects', 'ui']],
-    [['src/worn/**'], ['compiler', 'body', 'physics', 'library', 'reading', 'projects', 'ui']],
-    [['src/library/**'], ['compiler', 'physics', 'reading', 'projects', 'ui']],
-    [['src/reading/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'projects', 'ui']],
+    [['src/pattern/**'], ['globe', 'compiler', 'body', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/body/**'], ['globe', 'pattern', 'compiler', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/physics/**'], ['globe', 'compiler', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/worn/**'], ['globe', 'compiler', 'body', 'physics', 'library', 'reading', 'projects', 'ui']],
+    [['src/globe/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
+    [['src/library/**'], ['globe', 'compiler', 'physics', 'reading', 'projects', 'ui']],
+    [['src/reading/**'], ['globe', 'compiler', 'body', 'physics', 'worn', 'library', 'projects', 'ui']],
     [['src/projects/**'], ['compiler', 'ui']],
     [['src/ui/**', 'src/main.tsx'], ['compiler']],
   ].map(([files, layers]) => ({

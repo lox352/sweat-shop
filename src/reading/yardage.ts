@@ -5,8 +5,8 @@ import type { SizeAbout } from "../pattern/design";
  * How much of each yarn a sweater takes, estimated from its stitches.
  *
  * A design of the site's own has no printed shopping list, so it is worked
- * out: every stitch takes a length of its own yarn, and in a round of two
- * yarns the other one is carried behind it as a float. The lengths are
+ * out: every stitch takes a length of its own yarn, and in a round of more
+ * than one the others are carried behind it as floats. The lengths are
  * estimates for Shetland jumper weight at 28 stitches to 10cm - about 15mm of
  * yarn in a stitch, and a little over a stitch's width in a float - with a
  * tenth added for the swatch, the tails and the knitter's own tension. They
@@ -27,8 +27,8 @@ export const metresBySlot = (stitches: Stitch[], rounds: number[][]): Record<str
     const yarns = [...new Set(fabric.map((stitch) => stitch.slot))];
     for (const stitch of fabric) {
       add(stitch.slot, metresPerStitch);
-      // The other yarn, carried behind.
-      if (yarns.length === 2) add(yarns[0] === stitch.slot ? yarns[1] : yarns[0], metresPerFloat);
+      // The others, carried behind.
+      for (const yarn of yarns) if (yarn !== stitch.slot) add(yarn, metresPerFloat);
     }
   }
   for (const slot of Object.keys(metres)) metres[slot] *= margin;

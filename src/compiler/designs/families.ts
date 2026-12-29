@@ -5,6 +5,12 @@ import stripsOnceOldest from "./wool-week-strips-once-oldest";
 import stripsOnceOldestShaped from "./wool-week-strips-once-oldest-shaped";
 import felineRaglan from "./feline-raglan";
 import felineYoke from "./feline-yoke";
+import earthRaglan from "./earth-raglan";
+import earthRaglanPlain from "./earth-raglan-plain";
+import earthFitted from "./earth-fitted";
+import earthFittedPlain from "./earth-fitted-plain";
+import earthRound from "./earth-round";
+import earthRoundPlain from "./earth-round-plain";
 
 /**
  * The designs that are one jumper made different ways, each family offered
@@ -61,6 +67,37 @@ export const families: Family[] = [
     designs: [
       { id: felineRaglan.id, choices: { yoke: "raglan" } },
       { id: felineYoke.id, choices: { yoke: "round" } },
+    ],
+  },
+  {
+    id: "whole-earth",
+    name: "Whole Earth",
+    options: [
+      {
+        id: "yoke",
+        label: "Yoke",
+        choices: [
+          { id: "raglan", label: "Raglan", about: "Grows at four lines" },
+          { id: "fitted", label: "Fitted", about: "Grows where a body has room" },
+          { id: "round", label: "Round", about: "Grows evenly all the way round" },
+        ],
+      },
+      {
+        id: "neck",
+        label: "Neck",
+        choices: [
+          { id: "ribbed", label: "Ribbed", about: "A band of k1, p1 rib" },
+          { id: "plain", label: "Plain", about: "No ribbing: the edge rolls a little" },
+        ],
+      },
+    ],
+    designs: [
+      { id: earthRaglan.id, choices: { yoke: "raglan", neck: "ribbed" } },
+      { id: earthRaglanPlain.id, choices: { yoke: "raglan", neck: "plain" } },
+      { id: earthFitted.id, choices: { yoke: "fitted", neck: "ribbed" } },
+      { id: earthFittedPlain.id, choices: { yoke: "fitted", neck: "plain" } },
+      { id: earthRound.id, choices: { yoke: "round", neck: "ribbed" } },
+      { id: earthRoundPlain.id, choices: { yoke: "round", neck: "plain" } },
     ],
   },
 ];

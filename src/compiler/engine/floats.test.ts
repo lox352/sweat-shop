@@ -8,11 +8,11 @@ const round = (slots: string) =>
   [...slots].map((slot, k) => ({ id: k + 1, type: "k1", slot, piece: "yoke", links: [] }) as unknown as Stitch);
 
 describe("catching the floats", () => {
-  const caught = (slots: string, index = 0) => {
+  const caught = (slots: string, index = 0, every = false) => {
     const stitches = [{ id: 0, type: "castOn", slot: "A", piece: "yoke", links: [] } as unknown as Stitch, ...round(slots)];
     const rounds: number[][] = [];
     rounds[index] = stitches.slice(1).map((stitch) => stitch.id);
-    return floatCatches(stitches, rounds, Array(index + 1).fill("round")).map((id) => slots[id - 1] + id);
+    return floatCatches(stitches, rounds, Array(index + 1).fill("round"), { every }).map((id) => slots[id - 1] + id);
   };
 
   it("catches a float longer than seven, inside it and never at either end, and leaves seven alone", () => {
@@ -30,6 +30,18 @@ describe("catching the floats", () => {
     expect(caught("BBBBBAAAB").length).toBe(0);
     expect(caught("BBBBBBBAAAB")).toHaveLength(1);
     expect(caught("AAAAAAAAAAAA")).toEqual([]);
+  });
+
+  it("follows every yarn round, where it is asked to: one carried behind short runs of two others is caught along the way", () => {
+    // C, then A and B in threes for thirty stitches: no run is long, but C is behind all of them.
+    const slots = "CC" + "AAABBB".repeat(5);
+    expect(caught(slots)).toEqual([]);
+    const found = caught(slots, 0, true);
+    expect(found.length).toBeGreaterThanOrEqual(4);
+    const at = [1, 2, ...found.map((one) => Number(one.slice(1)))].sort((a, b) => a - b);
+    for (let k = 1; k < at.length; k++) expect(at[k] - at[k - 1] - 1).toBeLessThanOrEqual(7);
+    // And in a round of two yarns it comes to the same as not asking.
+    expect(caught("A" + "B".repeat(16) + "A", 0, true)).toEqual(["B6", "B12"]);
   });
 
   it("leaves no float in a sampler longer than seven between catches", () => {

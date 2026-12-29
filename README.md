@@ -175,6 +175,16 @@ without them.
   and the body and the same strips again down each sleeve (*Thirteen
   Strips*). It opens in *Muhu stockings*.
 
+- **The Whole Earth**, from
+  [jumpers.whichlooklike.earth](https://jumpers.whichlooklike.earth): the
+  Earth in four yarns, wrapped once round a jumper - the North Pole at the
+  neck, the equator level with the underarms, Antarctica round the hem and
+  each cuff - with Africa and Europe at the front. Made with a raglan, a
+  fitted or a round yoke, and a ribbed neck or a plain one, in eight sizes
+  from 86 to 156cm finished chest. Its picture is of the whole jumper and not
+  of a round, so it is laid on once the jumper is knitted: see "A globe on a
+  jumper".
+
 A jumper made more than one way is a **family** of designs
 (`src/compiler/designs/families.ts`): one card on Home, and on its page a
 choice of each of its options, each choice another of its designs - at an
@@ -202,6 +212,33 @@ The tests then knit every size of it through and check that it states its
 counts truthfully and keeps the rules of Fair Isle: two colours a round and
 no float longer than seven stitches. A design's own test file holds it to
 whatever else it promises - its measurements, or what its pattern says.
+
+## A globe on a jumper
+
+Most designs here are charts, and a chart says which yarn each stitch is in as
+it is worked. The Whole Earth can't be: where a stitch is on the globe depends
+on the whole jumper round it. So it is made in two parts. The design's script
+is only the knitting - counts, increases, needles - and once that is worked
+through, the design's `lay` says which yarn every stitch of it is in
+(`src/compiler/designs/types.ts`). What comes out is an edition like any
+other: a sequence of stitches, each with its yarn.
+
+`src/globe/` does the laying, and knows nothing of patterns:
+
+- **Which way each stitch looks** (`fabric.ts`, `latitudes.ts`, `foot.ts`):
+  its longitude from where its column begins at the neck, its latitude from
+  how far down the jumper it is, by a map that keeps shapes true as the jumper
+  hangs. This depends on the knitting alone.
+- **How the globe is turned** inside the jumper (`turn.ts`): the place at the
+  middle of the front, and how far north leans.
+- **What is there** (`earth.ts`), and so the yarn (`dye.ts`): the cell of the
+  Earth under each stitch, each rib in one yarn, and a round kept to two yarns
+  where that is asked for.
+
+Turning the Earth is only the last two, a few milliseconds' work. Every
+device comes to the same jumper stitch for stitch, since a jumper is named by
+its knitting: directions are kept to a millionth, and an edge between two
+cells belongs to one of them by a hair.
 
 ## Editions: a project knits what it was started on
 
@@ -476,6 +513,7 @@ and what comes back is an edition of the project's own, kept on the device
 | `src/body/` | Somebody to wear a sweater: their skin and their arms, read from a file. | nothing else |
 | `src/physics/` | Posing a sweater, and settling it on a body. | `pattern`, `body` |
 | `src/worn/` | The shape a settled sweater hangs in, and any knitting of the size laid on it. | `pattern` |
+| `src/globe/` | A globe laid on a knitted sweater: which way each stitch looks, and the yarn of what is there. | `pattern` |
 | `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes, bodies. The only place that knows an address. | `pattern`, `body`, `worn` |
 | `src/reading/` | What is read off a knitted sweater: the chart's layout, the rounds as counted, the views, the pieces that can be knitted in any order and where each one is, yardage, colours. | `pattern` |
 | `src/projects/` | What the knitter owns: projects, their links and backups, settings, knitting time. | the above |
@@ -598,7 +636,9 @@ The rest plan whole, and not on from part knitted. **The feline jumpers** are kn
 feline drawn afresh as large as the front then has room for, in stitches as
 much wider than tall as the knitter's; their bands are pictures of a set
 number of stitches, and at some tensions will not go round a size, which is
-said. **Paul Klee** is a bought pattern in sixteen sizes, and none of its
+said. **The Whole Earth** is one picture too: knitted to the tension's counts,
+and the Earth laid on the jumper that makes, a finer coastline in finer
+stitches. **Paul Klee** is a bought pattern in sixteen sizes, and none of its
 yokes is worked out afresh: the yoke is that of the size whose stitches come
 nearest the measurements asked for at the knitter's tension, as the pattern
 writes it, with the ribs, body and sleeves as long as the size asked for in
