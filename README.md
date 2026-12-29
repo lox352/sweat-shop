@@ -260,7 +260,7 @@ other: a sequence of stitches, each with its yarn.
   where that is asked for.
 
 A knitter's own Earth is laid on the knitting there is: the published
-edition's, or one worked out for their tension (`laid.ts`). It is the same
+edition's, or one worked out for their tension (`relaid.ts`, `laid.ts`). It is the same
 stitches in the same order, in other yarns and with their floats caught again.
 From the bottom up it is laid on the jumper from the neck down, and each
 stitch takes its twin's yarn. What comes of it is an edition of the project's
@@ -272,7 +272,8 @@ the design's Earth and not the knitter's.
 The map is 17KB and how each size hangs another 16, which only a globe wants.
 So which Earth a jumper has - its turn, its map and what is on it (`which.ts`) -
 is all the site's pages know of one, and the rest is fetched when there is one
-to lay.
+to lay. What the pages say of a globe, and how one is kept, is asked of its kind
+(`kinds.ts`), an Earth or a sky.
 
 Turning the Earth is only the last two of those, a few milliseconds' work. Every
 device comes to the same jumper stitch for stitch, since a jumper is named by
@@ -296,6 +297,10 @@ what is on the globe is its own (`src/globe/sky/`):
   stitch that looks nearest to it, the brighter having it where two would
   share one. Only a stitch that is a plain knit whichever way up the jumper is
   knitted can have one (`plain`, in `fabric.ts`).
+
+A knitter's own sky is kept and made again as an Earth is (`sky/which.ts`,
+`sky/laid.ts`), each star with the stitch it is on, and is fetched apart from
+the Earth: a page has one or the other.
 
 ## Editions: a project knits what it was started on
 
@@ -565,6 +570,12 @@ The rules every screen keeps, so that none has to be learnt twice:
   only of the two it is a question for. Its third is what is on it: the sea ice and New Zealand, on or
   off, and whether a round has all the yarns the map does or Fair Isle's two,
   with how many of this jumper's rounds that is about.
+  The Night Sky's tab is *Sky*, and the same but for what is in it
+  (`ui/globe/sky/`): the globe has the Milky Way and the brighter stars, its
+  dials read as an atlas of the stars does, in hours and in degrees, and it is
+  started from a constellation, or from the Milky Way laid round the jumper or
+  over its shoulders. Turned anywhere else, its front is called after the
+  constellation nearest.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.
@@ -763,8 +774,8 @@ its link.
 tiny - a design, a size, the wool, how far it has got - and where its knitting
 is its own, so is what made it: the published edition it began as, and each
 thing done since, in order (`made`, on the project: a recalculation's tension,
-round and way; an update's edition and the round it was joined at; an Earth
-of the knitter's own). All of it
+round and way; an update's edition and the round it was joined at; an Earth or
+a sky of the knitter's own). All of it
 is written into the jumper's address (`?jumper=`), a few hundred characters,
 and kept there as the jumper changes. So whatever holds the address holds the
 jumper as it last was: a tab left open, a bookmark, the browser's history, a
@@ -788,8 +799,8 @@ there is no address bar.
 - **It can't be had once the planning has changed**: a link to a recalculated
   pattern is good for as long as the planner answers as it did. A test holds
   what it answers now (`src/compiler/fit.test.ts`, "what the planner answers is
-  what a link names"), and another what laying an Earth does
-  (`src/projects/lay.test.ts`), so a change to either is seen and meant. Where a link's
+  what a link names"), and two more what laying an Earth or a sky does
+  (`src/projects/lay.test.ts`, `lay-sky.test.ts`), so a change to either is seen and meant. Where a link's
   pattern can't be made again the knitter is offered the pattern as written, in
   the same wool, with their tension kept to recalculate it by; a backup file
   has the pattern itself, and is the copy that never depends on the planner.

@@ -1,80 +1,39 @@
-import React from "react";
+import React, { useCallback } from "react";
+import { Yarn, earthCells } from "../../globe/earth";
+import { slots } from "../../globe/lay";
 import { latitude, longitude, placeAt, places } from "../../globe/places";
-import type { Palette } from "../../reading/palette";
-import OptionCard from "../components/OptionCard";
-import Dial from "./Dial";
+import type { Earth } from "../../globe/which";
+import { type Palette, rgbOf, yarnFor } from "../../reading/palette";
 import Globe from "./Globe";
+import Turner from "./Turner";
 import WhereYouAre from "./WhereYouAre";
-import { type Turning, useLiveEarth } from "./useTurning";
-import "./globe.css";
+import { type Turning, useLive } from "./useTurning";
 
-/** A degree further the way asked, to a whole one. */
-const further = (from: number, by: 1 | -1) => (by > 0 ? Math.floor(from + 1e-6) + 1 : Math.ceil(from - 1e-6) - 1);
-
-const leaning = (tilt: number) => {
-  const whole = Math.round(Math.abs(tilt));
-  return whole === 0 ? "Upright" : whole === 180 ? "Upside down" : `${whole}° ${tilt > 0 ? "right" : "left"}`;
-};
-
-/**
- * What is at the front of a jumper with the Earth on it, chosen: the globe to
- * turn, with where the knitter is a tap away; a dial for each way it turns,
- * for the last few degrees; and the places most knitters would start from.
- * The jumper on the stage turns with it.
- */
-const TurnPage: React.FC<{ turning: Turning; palette: Palette }> = ({ turning, palette }) => {
-  const earth = useLiveEarth(turning);
-  const chosen = placeAt(earth);
-  // The dials' arrows move it the way they point, so leaning more than half over they step the other way.
-  const over = Math.abs(earth.tilt) > 90;
-  const against = (by: 1 | -1) => (over === by > 0 ? 1 : -1);
+/** What is at the front of a jumper with the Earth on it, chosen: see Turner. With the globe, where the knitter is, a tap away. */
+const TurnPage: React.FC<{ turning: Turning<Earth>; palette: Palette }> = ({ turning, palette }) => {
+  const earth = useLive(turning);
+  // In the wool the jumper is in.
+  const drawn = useCallback(
+    (earth: Earth) => {
+      const wool = slots.map((slot) => rgbOf(yarnFor(palette, slot).hex));
+      // In two yarns a round the desert is knitted as land: see globe/dye. Where the ice is too is each round's own, and only on the jumper.
+      if (earth.two) wool[Yarn.Desert] = wool[Yarn.Land];
+      return { cells: earthCells(earth), wool };
+    },
+    [palette],
+  );
   return (
-    <div className="earth-turn">
-      <div className="earth-in-hand">
-        <div className="globe-held">
-          <Globe turning={turning} palette={palette} />
-          <WhereYouAre turning={turning} />
-        </div>
-        <div className="earth-dials">
-          <Dial
-            label="Spin"
-            value={longitude(earth.lon)}
-            less={{ arrow: "left", label: over ? "Further west" : "Further east" }}
-            more={{ arrow: "right", label: over ? "Further east" : "Further west" }}
-            onStep={(by) => turning.turn({ ...turning.now(), lon: further(turning.now().lon, against(by)) })}
-            onHold={turning.hold}
-          />
-          <Dial
-            label="Tip"
-            value={latitude(earth.lat)}
-            less={{ arrow: "down", label: over ? "Further south" : "Further north" }}
-            more={{ arrow: "up", label: over ? "Further north" : "Further south" }}
-            onStep={(by) => turning.turn({ ...turning.now(), lat: Math.max(-90, Math.min(90, further(turning.now().lat, against(by)))) })}
-            onHold={turning.hold}
-          />
-          <Dial
-            label="Lean"
-            value={leaning(earth.tilt)}
-            less={{ arrow: "against", label: "Lean to the left" }}
-            more={{ arrow: "clockwise", label: "Lean to the right" }}
-            onStep={(by) => turning.turn({ ...turning.now(), tilt: further(turning.now().tilt, by) })}
-            onHold={turning.hold}
-          />
-        </div>
-      </div>
-      <div className="earth-places">
-        {places.map((place) => (
-          <OptionCard
-            key={place.id}
-            className="earth-place"
-            label={place.label}
-            about={place.about}
-            chosen={place === chosen}
-            onChoose={() => turning.turn({ ...turning.now(), lat: place.lat, lon: place.lon, tilt: 0 }, true)}
-          />
-        ))}
-      </div>
-    </div>
+    <Turner
+      turning={turning}
+      spin={{ value: longitude(earth.lon), arrows: (over) => (over ? ["Further west", "Further east"] : ["Further east", "Further west"]) }}
+      tip={{ value: latitude(earth.lat), arrows: (over) => (over ? ["Further south", "Further north"] : ["Further north", "Further south"]) }}
+      places={places}
+      chosen={placeAt(earth)}
+      onPlace={({ lat, lon }) => turning.turn({ ...turning.now(), lat, lon, tilt: 0 }, true)}
+    >
+      <Globe turning={turning} drawn={drawn} label="The Earth inside the jumper. Drag it to turn it, or use the arrow keys." />
+      <WhereYouAre turning={turning} />
+    </Turner>
   );
 };
 

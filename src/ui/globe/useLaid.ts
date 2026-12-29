@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Laying, type MapId, layingBy, mapOf, wantsMaps } from "../../globe/maps";
-import type { Earth } from "../../globe/which";
+import type { Globe } from "../../globe/kinds";
 import { askForMapsAgain, loadMaps, mapsFailed, mapsToHand } from "../../library/maps";
 import type { Turning } from "./useTurning";
 
-/** How the Earth is laid, for the page it is chosen on. */
+/** How a globe is laid, for the page it is chosen on. */
 export interface Choosing {
   /** The way just chosen, while its size's file of maps is on its way: what would be started is not yet what was asked for. */
   coming: Laying | undefined;
@@ -14,20 +14,20 @@ export interface Choosing {
   choose: (map: MapId, twice: boolean) => void;
 }
 
-/** What an Earth is laid by where its map can't be had: the same kept true, or shapes, with each place once, which wants no map. */
-const without = (earth: Earth): Earth => ({ ...earth, ...layingBy(mapOf(earth) === "sizes" ? "sizes" : "shapes", false) });
+/** What a globe is laid by where its map can't be had: the same kept true, or shapes, with each place once, which wants no map. */
+const without = (earth: Globe): Globe => ({ ...earth, ...layingBy(mapOf(earth) === "sizes" ? "sizes" : "shapes", false) });
 
 /**
- * An Earth as it can be laid on a size of `jumper` (the design's globe's
+ * A globe as it can be laid on a size of `jumper` (the design's globe's
  * `maps`), and the choosing of how.
  *
- * Another size or neck has maps of its own. Where the Earth is laid by one
+ * Another size or neck has maps of its own. Where the globe is laid by one
  * and they are not to hand this suspends, as its knitting does, while they
  * are fetched. Where they can't be had the knitting still can, so the page
  * goes on, with each place on it once, and says so: only how it was laid is
  * lost, and not everything chosen.
  */
-export const useLaid = (jumper: string | undefined, sizeId: string, settled: Earth, turning: Turning): { earth: Earth; choosing: Choosing } => {
+export const useLaid = (jumper: string | undefined, sizeId: string, settled: Globe, turning: Turning): { globe: Globe; choosing: Choosing } => {
   const at = `${jumper}-${sizeId}`;
   const now = useRef({ jumper, sizeId });
   now.current = { jumper, sizeId };
@@ -76,7 +76,7 @@ export const useLaid = (jumper: string | undefined, sizeId: string, settled: Ear
     [turning],
   );
   return {
-    earth: lost ? without(settled) : settled,
+    globe: lost ? without(settled) : settled,
     choosing: { coming, failed: failed?.at === at ? failed.why : undefined, choose: (map, twice) => void choose(map, twice) },
   };
 };

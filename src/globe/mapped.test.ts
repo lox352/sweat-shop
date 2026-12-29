@@ -7,7 +7,7 @@ import { fit } from "../compiler/fit";
 import hashes from "../library/maps/maps.json";
 import { worksInto } from "../pattern/Stitch";
 import type { Fabric } from "./fabric";
-import { type Layable, layableOf } from "./laid";
+import { type Layable, layableOf } from "./relaid";
 import { mapIds, readMaps } from "./maps";
 
 const fileOf = (name: string) => Uint8Array.from(readFileSync(`public/maps/${name}.bin`)).buffer;

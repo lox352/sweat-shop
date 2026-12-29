@@ -1,5 +1,5 @@
 import type { BeadId } from "../../../pattern/beads";
-import { layable } from "../../../globe/lay";
+import { layable } from "../../../globe/layable";
 import { layOut, skySlots } from "../../../globe/sky/lay";
 import { publishedSky } from "../../../globe/sky/which";
 import { type Globe, type JumperWords, colourway, globeJumper, spindrift } from "../earth/jumper";

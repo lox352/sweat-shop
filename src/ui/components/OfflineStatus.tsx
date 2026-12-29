@@ -3,7 +3,7 @@ import { bodyUrl, wearerOf } from "../../library/bodies";
 import { sweaterById } from "../../library/catalogue";
 import { editionKnitting, editionOf, editionUrl } from "../../library/editions";
 import { shapeOf, shapeUrl } from "../../library/shapes";
-import { earthOf, listProjects } from "../../projects/projects";
+import { globeOf, listProjects } from "../../projects/projects";
 
 export default function OfflineStatus() {
   const [message, setMessage] = useState("");
@@ -38,7 +38,7 @@ export default function OfflineStatus() {
           const worn = size && shape ? [shapeUrl(shape), bodyUrl(wearerOf(size))] : [];
           const edition = editionOf(project);
           // Knitting that is the project's own is on the device already, and at no address: see library/editions/own.
-          if (!edition || project.fit || earthOf(project)) return worn;
+          if (!edition || project.fit || globeOf(project)) return worn;
           // Knitted from the bottom up, it is drawn as the edition it was turned over from, where that is known yet: see SweaterModel.
           const twin = project.bottomUp ? editionKnitting(project.sweaterId, project.sizeId, edition)?.twins?.from : undefined;
           return [...worn, ...[edition, ...(twin ? [twin] : [])].map((one) => editionUrl(project.sweaterId, project.sizeId, one))];

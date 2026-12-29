@@ -10,9 +10,10 @@ import { asEdition, keepEdition } from "../library/editions/own";
 import { loadMaps } from "../library/maps";
 import type { FitAnswer, FitQuestion } from "../library/fit";
 import { backupText, parseBackup, restoreBackup } from "./backups";
-import { withOwnEarth } from "./lay";
+import { withEarth } from "../globe/laid";
+import { withOwn } from "./lay";
 import { linkOf, readLink } from "./link";
-import { type Project, earthOf, isMade, madeWith, startProject } from "./projects";
+import { type Project, globeOf, isMade, madeWith, startProject } from "./projects";
 import { NotRemade, remake } from "./remake";
 
 const design = sweaterById("earth-round")!;
@@ -45,7 +46,7 @@ afterEach(() => {
 const begun = async (bottomUp: boolean, mine: Earth): Promise<Project> => {
   const down = await loadEdition(design.id, size.id);
   const up = bottomUp ? await loadEdition(design.id, size.id, undefined, true) : undefined;
-  const { file, twin } = await withOwnEarth(design, size.id, { down, up }, size, mine, mine.map && (await loadMaps(design.globe!.maps, size.id)));
+  const { file, twin } = await withOwn(withEarth, design, size.id, { down, up }, size, mine, mine.map && (await loadMaps(design.globe!.maps, size.id)));
   keepEdition(file);
   if (twin) keepEdition(twin);
   const from = currentEdition(design.id, size.id, bottomUp)!;
@@ -71,7 +72,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
     expect(!!remade.twin).toBe(bottomUp);
     // And comes back from a backup with its knitting.
     const [restored] = restoreBackup(parseBackup(kept));
-    expect(earthOf(restored)).toEqual(mine);
+    expect(globeOf(restored)).toEqual(mine);
     expect(restored.edition).toBe(project.edition);
     // But not from one that has lost it.
     const without = JSON.parse(kept);
@@ -98,7 +99,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
       }
     }
     vi.stubGlobal("Worker", Planner);
-    const laid = await withOwnEarth(design, size.id, { down: decodeEdition(twin), up: decodeEdition(file) }, tension, mine);
+    const laid = await withOwn(withEarth, design, size.id, { down: decodeEdition(twin), up: decodeEdition(file) }, tension, mine);
     const project = startProject(design.id, size.id, colourway, {}, undefined, { edition: laid.file.edition, bottomUp: true, tension, made: { steps: [{ fit: tension }, { lay: mine }] } });
     const remade = await remake(readLink(linkOf(project))!).done;
     expect(remade.file).toEqual(laid.file);
@@ -114,7 +115,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
   it("is what it was when these were written", async () => {
     const [down, up] = [await loadEdition(design.id, size.id), await loadEdition(design.id, size.id, undefined, true)];
     const named = async (earth: Partial<Earth>, turned = false) =>
-      (await withOwnEarth(design, size.id, { down, ...(turned ? { up } : {}) }, size, { ...publishedEarth, ...earth })).file.edition;
+      (await withOwn(withEarth, design, size.id, { down, ...(turned ? { up } : {}) }, size, { ...publishedEarth, ...earth })).file.edition;
     expect([
       await named({ lat: 12.34, lon: 151.21, tilt: -7 }),
       await named({ seaIce: false }),
@@ -124,7 +125,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
     ]).toEqual(["3898ede91365", "f383f0a18586", "f3a46957aadd", "70a39c5fb98f", "2eb1365638b1"]);
     // And by each of the other maps, which are what was kept of them too: see scripts/maps.
     const maps = await loadMaps(design.globe!.maps, size.id);
-    const mapped = async (earth: Partial<Earth>) => (await withOwnEarth(design, size.id, { down }, size, { ...publishedEarth, ...earth }, maps)).file.edition;
+    const mapped = async (earth: Partial<Earth>) => (await withOwn(withEarth, design, size.id, { down }, size, { ...publishedEarth, ...earth }, maps)).file.edition;
     expect([await mapped({ map: "shapes" }), await mapped({ map: "shapes", seam: true }), await mapped({ map: "sizes" }), await mapped({ map: "sizes", seam: true }), await mapped({ map: "chest" })]).toEqual(["cadd9be47cc4", "be5dfdef0db2", "e159eda4145a", "87a7d5c27cd7", "cc19f45d0431"]);
     // Sizes kept with each place once, which wants none of them.
     expect([await named({ map: "sizes", once: true }), await named({ map: "sizes", once: true }, true)]).toEqual(["38fccf0a55cb", "e1a39141c959"]);
@@ -140,7 +141,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
 describe("how it was made", () => {
   it("has one Earth, the last laid", () => {
     const project = startProject(design.id, size.id, colourway);
-    expect(earthOf(project)).toBeUndefined();
+    expect(globeOf(project)).toBeUndefined();
     const once = { ...project, made: madeWith(project, { lay: publishedEarth }) };
     expect(once.made).toEqual({ from: currentEdition(design.id, size.id), steps: [{ lay: publishedEarth }] });
     expect(madeWith(once, { lay: mine })?.steps).toEqual([{ lay: mine }]);

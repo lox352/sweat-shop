@@ -3,11 +3,11 @@ import { canRepeat, isTwice, mapOf } from "../../globe/maps";
 import { layings } from "../../globe/places";
 import OptionCard from "../components/OptionCard";
 import type { Choosing } from "./useLaid";
-import { type Turning, useLiveEarth } from "./useTurning";
+import { type Turning, useLive } from "./useTurning";
 import "./globe.css";
 
 /**
- * How the Earth is laid on the jumper: the map of it that is knitted. No
+ * How a globe is laid on the jumper: the map of it that is knitted. No
  * flat map keeps everything a globe has, and nor does one knitted in the
  * round with sleeves, so each way is said by what it keeps and what it costs.
  * Two of them can have what is by the arms on the jumper once, or on both the
@@ -17,10 +17,10 @@ import "./globe.css";
  * turns a ring, and the jumper stays as it was: see useLaid.
  */
 const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning, choosing: { coming, failed, choose } }) => {
-  const earth = useLiveEarth(turning);
+  const globe = useLive(turning);
   const heading = useId();
-  const chosen = mapOf(earth);
-  const twice = isTwice(earth);
+  const chosen = mapOf(globe);
+  const twice = isTwice(globe);
   // What is on its way is what a press now is over, so that two quick ones come to the same as two slow ones.
   const next = coming && mapOf(coming);
   const over = next && canRepeat(next) ? next : chosen;
@@ -28,7 +28,7 @@ const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning,
     <div className="earth-laid">
       <div className="earth-choices">
         {layings.map(({ map, label, about }) => (
-          <OptionCard key={map} className="earth-place" label={label} about={about} chosen={map === chosen} coming={map === next && map !== chosen} onChoose={() => choose(map, isTwice(coming ?? earth))} />
+          <OptionCard key={map} className="earth-place" label={label} about={about} chosen={map === chosen} coming={map === next && map !== chosen} onChoose={() => choose(map, isTwice(coming ?? globe))} />
         ))}
       </div>
       {failed && <p role="alert">{failed}</p>}

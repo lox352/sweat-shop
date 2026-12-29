@@ -23,9 +23,9 @@
  *   again for their tension (see library/fit);
  * - the yarns: every shade there is and the cards they are laid out on,
  *   fetched only when a wool is to be changed (see ui/components/useYarns);
- * - the globe: the map of the Earth, and what lays it on a jumper, fetched
- *   only for a jumper that has one on it (see globe/laid
- *   and ui/globe/laying).
+ * - the globe: the map of the Earth, or the stars, and what turns them and
+ *   lays them on a jumper, fetched only for a jumper that has one on it, in
+ *   a few files and all of them together (see ui/globe/useLaying).
  *
  * Each budget leaves some room over what the site costs now, so that it
  * fails on a real jump rather than on every change.
@@ -86,7 +86,11 @@ const kb = 1024;
  * What there is to know of a globe before one is laid - which Earth a jumper
  * has, kept with it and in its link, and the tab it is turned on - brings it
  * to 230KB, the map and the laying being fetched only for a globe: 240KB.
+ * The Night Sky - its beads and its colourways, on the chart and in the
+ * catalogue - brings it to 239KB, and what there is to say of a sky, its
+ * constellations among it, to 240KB: 250KB.
  */
+// The globes are 86KB, the two of them: the Earth's map 20KB of it, and the stars and the Milky Way 35KB.
 // The yarns were 33KB, and every one's shades laid out by colour, at three distances, bring them to 39KB.
 // A frozen edition of the largest size is 28KB: Thirteen Strips, shaped, in 4XL from the bottom up.
 /*
@@ -106,7 +110,7 @@ const kb = 1024;
  * nearly all of it the sky: 2,851 stars, two directions, a brightness and a
  * colour each (25KB), and the Milky Way (8KB): 215KB.
  */
-const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 215 * kb, yarns: 50 * kb, globe: 50 * kb };
+const budgets = { page: 250 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 215 * kb, yarns: 50 * kb, globe: 100 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -115,19 +119,22 @@ const files = (dir) =>
 const gzipped = (path) => gzipSync(readFileSync(path), { level: 9 }).length;
 const served = (path) => statSync(path).size;
 const kind = (path) =>
-  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : /\/yarns-[^/]+\.js$/.test(path) ? "yarns" : /\/(lay|laying)-[^/]+\.js$/.test(path) ? "globe" : "page";
+  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : /\/yarns-[^/]+\.js$/.test(path) ? "yarns" : /\/(lay|lay-earth|lay-sky|laying|relaid|Turner|turn)-[^/]+\.(js|css)$/.test(path) ? "globe" : "page";
 
 const assets = files("dist/assets").filter((path) => /\.(js|css)$/.test(path));
 const page = assets.filter((path) => kind(path) === "page").reduce((total, path) => total + gzipped(path), 0);
 // Frozen editions are served as they are, beside the assets: the largest stands for them all.
 const largestOf = (dir, budget, weigh = gzipped) =>
   (existsSync(dir) ? files(dir) : []).map((path) => [path.replace("dist/", ""), weigh(path), budget]).sort((a, b) => b[1] - a[1]).slice(0, 1);
+// What turns and lays a globe is in several files, whichever of the two it is, and their budget is for them all.
+const globes = assets.filter((path) => kind(path) === "globe").reduce((total, path) => total + gzipped(path), 0);
 const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served), ...largestOf("dist/maps", budgets.maps, served)];
 const rows = [
   ["the page", page, budgets.page],
+  ["the globes, the Earth and the sky", globes, budgets.globe],
   ...largest,
   ...assets
-    .filter((path) => kind(path) !== "page")
+    .filter((path) => !["page", "globe"].includes(kind(path)))
     .map((path) => [path.replace("dist/assets/", ""), gzipped(path), budgets[kind(path)]]),
 ];
 let over = 0;

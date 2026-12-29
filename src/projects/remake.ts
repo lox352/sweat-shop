@@ -3,11 +3,13 @@ import { joinedAt } from "../library/editions/difference";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
 import { asEdition } from "../library/editions/own";
 import { type Fitted, askForFit } from "../library/fit";
+import { type Globe, kindIdOf, kindOf } from "../globe/kinds";
 import { wantsMaps } from "../globe/maps";
+import type { Lay } from "./lay";
 import { loadMaps } from "../library/maps";
 import type { SweaterStitches } from "../pattern/knitted";
 import type { Linked } from "./link";
-import { type Project, type ProjectFit, currentVersion } from "./projects";
+import { type Project, type ProjectFit, currentVersion, globeOf } from "./projects";
 
 /**
  * A jumper's knitting made again from its link (see link.ts), where the
@@ -84,19 +86,20 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         // Laid on the sweater from the top down, whichever way up it is knitted: the one just planned, or the one the published was turned over from.
         const from = knitting.twins?.from;
         const down: SweaterStitches | undefined = !linked.bottomUp ? knitting : twin ? decodeEdition(twin) : from ? await fetched(linked, from) : undefined;
-        if (!down || sweater.globe?.of !== "earth") throw new NotRemade("Its pattern can't be made again as it was: there is nothing to lay its Earth on.", true);
-        // The size's tension is today's: were a design ever published at another, an Earth laid at the old one would not be made again.
+        if (!down || sweater.globe?.of !== kindIdOf(step.lay)) throw new NotRemade(`Its pattern can't be made again as it was: there is nothing to lay its ${kindOf(step.lay).inLine} on.`, true);
+        // The size's tension is today's: were a design ever published at another, a globe laid at the old one would not be made again.
         const at = fitted?.tension ?? sweater.sizes.find((size) => size.id === sizeId)!;
-        // The map and the laying of it, which no other jumper wants.
-        const { withOwnEarth } = await import("./lay").catch(() => {
-          throw new NotRemade("What lays its Earth on it could not be fetched. Check your connection and try again.");
+        // What is on it and the laying of it, which no other jumper wants.
+        const { inLine: name } = kindOf(step.lay);
+        const [{ withOwn }, { lay }] = await Promise.all([import("./lay"), kindIdOf(step.lay) === "sky" ? import("./lay-sky") : import("./lay-earth")]).catch(() => {
+          throw new NotRemade(`What lays its ${name} on it could not be fetched. Check your connection and try again.`);
         });
         const maps = wantsMaps(step.lay)
           ? await loadMaps(sweater.globe.maps, sizeId).catch(() => {
-              throw new NotRemade("The map its Earth is laid by could not be fetched. Check your connection and try again.");
+              throw new NotRemade(`The map its ${name} is laid by could not be fetched. Check your connection and try again.`);
             })
           : undefined;
-        ({ file, twin } = await withOwnEarth(sweater, sizeId, { down, ...(linked.bottomUp ? { up: knitting } : {}) }, at, step.lay, maps));
+        ({ file, twin } = await withOwn(lay as Lay<Globe>, sweater, sizeId, { down, ...(linked.bottomUp ? { up: knitting } : {}) }, at, step.lay, maps));
         knitting = decodeEdition(file);
       } else {
         const whole = step.round === undefined;
@@ -131,7 +134,8 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
       progress?.((nth + 1) / made.steps.length);
     }
     if (!knitting || !file || file.edition !== linked.edition) {
-      const how = made.steps.every((step) => "lay" in step) ? "has an Earth of its knitter's own" : "was recalculated";
+      const laidOn = globeOf({ made });
+      const how = laidOn && made.steps.every((step) => "lay" in step) ? `has ${kindOf(laidOn).one} of its knitter's own` : "was recalculated";
       throw new NotRemade(`Its pattern ${how}, and can't be made again exactly as it was: the site's pattern-making has changed since this link was made.`, true);
     }
     return {
