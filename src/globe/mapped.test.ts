@@ -41,7 +41,8 @@ const roundsOf = ({ round, rounds, edge }: Fabric) => {
 const hashOf = (what: string | Buffer) => createHash("sha256").update(what).digest("hex").slice(0, 12);
 
 it("has maps of every jumper in every size, and none besides", () => {
-  const sizes = sweaters.filter(({ globe }) => globe).flatMap(({ globe, sizes }) => sizes.map(({ id }) => `${globe!.maps}-${id}`));
+  // An Earth jumper and a sky one are the same jumper, and are laid by the same maps.
+  const sizes = [...new Set(sweaters.filter(({ globe }) => globe).flatMap(({ globe, sizes }) => sizes.map(({ id }) => `${globe!.maps}-${id}`)))];
   expect(sizes).toHaveLength(72);
   expect(readdirSync("public/maps").sort()).toEqual(sizes.map((name) => `${name}.bin`).sort());
   // Each is the file it is said to be, which is what a browser keeps it by.

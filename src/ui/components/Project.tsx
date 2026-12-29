@@ -1074,7 +1074,7 @@ const ProjectView: React.FC<{
     </>
   );
 
-  // Which Earth it has, where its design is a globe.
+  // Which Earth it has, where its design is one.
   const earth = earthOf(project) ?? publishedEarth;
   // The jumper as a thing kept: what it is and since when, naming it, and doing away with it.
   const keptPage = (
@@ -1084,7 +1084,7 @@ const ProjectView: React.FC<{
         <span className="quiet">
           Size {size.label} · started {formatDate(project.startedAt)}
         </span>
-        {sweater.globe && <span className="quiet">{[[`${frontOf(earth)} at the front`, leanOf(earth)].filter(Boolean).join(", "), ...particulars(earth)].join(" · ")}</span>}
+        {sweater.globe?.of === "earth" && <span className="quiet">{[[`${frontOf(earth)} at the front`, leanOf(earth)].filter(Boolean).join(", "), ...particulars(earth)].join(" · ")}</span>}
       </p>
       <p className="jumper-manage">
         <Button onClick={() => setRenaming(true)}>Rename</Button>

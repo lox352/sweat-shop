@@ -967,6 +967,43 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
 - **Colours.** A the sea, B land, C ice, D desert, in five colourways of
   Spindrift. *From above* is the site's own: Clyde Blue, Moss, White, Camel.
 
+## The Night Sky
+
+[jumpers.whichlooklike.space](https://jumpers.whichlooklike.space)'s jumper.
+Six designs, `src/compiler/designs/sky-*.ts`, each a call to `skyJumper`
+(`src/compiler/designs/sky/`) with a yoke and a neck. That site's garment and
+the Earth's are one, so here it is the Whole Earth's knitting to the stitch,
+its children's sizes too, with the sky laid on it by `src/globe/sky/`.
+
+- **The sky as it is seen.** Orion is at the front with his belt level with
+  the underarms, the sky's equator all the way round there, and the Pole Star
+  over the neck. Betelgeuse is up to the left as he is looked at and Rigel down
+  to the right, as they are in the sky; a globe of the stars has them the
+  other way about.
+- **A star is a bead**, not a yarn. Fifteen hundred single stitches of white
+  would put a third yarn in nearly every round that has the Milky Way in it,
+  and a second in many that have not; a bead costs a round nothing.
+  Three sizes, by magnitude: 4mm for the twenty or so brighter than 1.5, 6/0
+  down to 3 and 8/0 for the rest. Four colours, by the star's own (its B-V):
+  blue-white, white, pale gold and copper.
+- **Which stitch.** The one that looks nearest to the star, of those that are
+  plain knits both from the neck down and from the hem up. A stitch next to a
+  made one is a decrease from the bottom up, where a bead would have to go
+  through two stitches; a star that would fall there goes to the nearest
+  that will do, a stitch or a round away as a rule. Of the 1,608 stars to the fifth magnitude a medium raglan has 1,485:
+  the rest are where there is no jumper, in the neck or past an edge, or
+  share a stitch with a brighter one.
+- **Edges and short rows are night.** The ribs for the reason the Earth's are
+  in one yarn. The rows behind the neck are worked back and forth, and a
+  wrong-side row would have the second yarn's floats, and any bead, at the
+  front of the work.
+- **The Milky Way** is all of it, to the widest of the five outlines the
+  catalogue has: 208 of the medium raglan's 480 rounds have two yarns, and its
+  long floats are caught behind the work as the ocean's are.
+- **Colours.** A the night, B the Milky Way, C white, for stars that are
+  knitted: no size as published has any. Five colourways of Spindrift, opening
+  in *Deep space*, Dark Navy and Aubretia.
+
 ## The chart's views
 
 Every stitch on a chart stands over the stitches it was worked into, so a

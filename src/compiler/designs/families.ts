@@ -11,6 +11,33 @@ import earthFitted from "./earth-fitted";
 import earthFittedPlain from "./earth-fitted-plain";
 import earthRound from "./earth-round";
 import earthRoundPlain from "./earth-round-plain";
+import skyRaglan from "./sky-raglan";
+import skyRaglanPlain from "./sky-raglan-plain";
+import skyFitted from "./sky-fitted";
+import skyFittedPlain from "./sky-fitted-plain";
+import skyRound from "./sky-round";
+import skyRoundPlain from "./sky-round-plain";
+
+/** The ways a jumper with a globe on it is made: see earth/jumper. */
+const globeOptions: Family["options"] = [
+  {
+    id: "yoke",
+    label: "Yoke",
+    choices: [
+      { id: "raglan", label: "Raglan", about: "Grows at four lines" },
+      { id: "fitted", label: "Fitted", about: "Grows where a body has room" },
+      { id: "round", label: "Round", about: "Grows evenly all the way round" },
+    ],
+  },
+  {
+    id: "neck",
+    label: "Neck",
+    choices: [
+      { id: "ribbed", label: "Ribbed", about: "A band of k1, p1 rib" },
+      { id: "plain", label: "Plain", about: "No ribbing: the edge rolls a little" },
+    ],
+  },
+];
 
 /**
  * The designs that are one jumper made different ways, each family offered
@@ -72,25 +99,7 @@ export const families: Family[] = [
   {
     id: "whole-earth",
     name: "Whole Earth",
-    options: [
-      {
-        id: "yoke",
-        label: "Yoke",
-        choices: [
-          { id: "raglan", label: "Raglan", about: "Grows at four lines" },
-          { id: "fitted", label: "Fitted", about: "Grows where a body has room" },
-          { id: "round", label: "Round", about: "Grows evenly all the way round" },
-        ],
-      },
-      {
-        id: "neck",
-        label: "Neck",
-        choices: [
-          { id: "ribbed", label: "Ribbed", about: "A band of k1, p1 rib" },
-          { id: "plain", label: "Plain", about: "No ribbing: the edge rolls a little" },
-        ],
-      },
-    ],
+    options: globeOptions,
     designs: [
       { id: earthRaglan.id, choices: { yoke: "raglan", neck: "ribbed" } },
       { id: earthRaglanPlain.id, choices: { yoke: "raglan", neck: "plain" } },
@@ -98,6 +107,19 @@ export const families: Family[] = [
       { id: earthFittedPlain.id, choices: { yoke: "fitted", neck: "plain" } },
       { id: earthRound.id, choices: { yoke: "round", neck: "ribbed" } },
       { id: earthRoundPlain.id, choices: { yoke: "round", neck: "plain" } },
+    ],
+  },
+  {
+    id: "night-sky",
+    name: "Night Sky",
+    options: globeOptions,
+    designs: [
+      { id: skyRaglan.id, choices: { yoke: "raglan", neck: "ribbed" } },
+      { id: skyRaglanPlain.id, choices: { yoke: "raglan", neck: "plain" } },
+      { id: skyFitted.id, choices: { yoke: "fitted", neck: "ribbed" } },
+      { id: skyFittedPlain.id, choices: { yoke: "fitted", neck: "plain" } },
+      { id: skyRound.id, choices: { yoke: "round", neck: "ribbed" } },
+      { id: skyRoundPlain.id, choices: { yoke: "round", neck: "plain" } },
     ],
   },
 ];

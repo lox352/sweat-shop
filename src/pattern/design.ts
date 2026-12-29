@@ -219,7 +219,7 @@ export interface Design {
    * globe/lay), and not a chart: which globe, the yoke it is laid by,
    * and whose other maps it can be laid by instead: see library/maps.
    */
-  globe?: { of: "earth"; yoke: string; maps: string };
+  globe?: { of: "earth" | "sky"; yoke: string; maps: string };
   /** Anything the design says about its stitches. See StitchNote. */
   stitchNotes?: Partial<Record<StitchKeyId, StitchNote>>;
   /**

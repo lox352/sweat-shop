@@ -102,9 +102,11 @@ const kb = 1024;
  * 130KB. The Whole Earth, which a jumper planned again has laid on it again,
  * brings it to 160KB: the map (17KB, its half a million cells written as
  * runs from coast to coast) and how each size hangs, which the map is laid by
- * (11KB): 180KB.
+ * (11KB): 180KB. The Night Sky, laid again the same way, brings it to 201KB,
+ * nearly all of it the sky: 2,851 stars, two directions, a brightness and a
+ * colour each (25KB), and the Milky Way (8KB): 215KB.
  */
-const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb, globe: 50 * kb };
+const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 215 * kb, yarns: 50 * kb, globe: 50 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

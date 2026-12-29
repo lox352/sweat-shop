@@ -670,9 +670,12 @@ describe("Thirteen Strips planned for its knitter", () => {
  * time. Every design the site has is one or the other.
  */
 describe("a design planned only from the cast-on", () => {
-  const plain = ({ type, slot, links }: { type: string; slot: string; links: number[] }) => ({ type, slot, links });
+  const plain = ({ type, slot, links, bead }: { type: string; slot: string; links: number[]; bead?: string }) => ({ type, slot, links, bead });
   const earths = ["raglan", "round", "fitted"].flatMap((yoke) => [`earth-${yoke}`, `earth-${yoke}-plain`]);
-  const wholeOnly = ["feline-raglan", "feline-yoke", "paul-klee", ...earths];
+  const skies = earths.map((id) => id.replace("earth", "sky"));
+  // The same knitting as the Earth's: one of them, and another with its neck plain, stand for the rest where a size is planned in full.
+  const someSkies = ["sky-raglan", "sky-round-plain"];
+  const wholeOnly = ["feline-raglan", "feline-yoke", "paul-klee", ...earths, ...skies];
   const tensionOf = (design: string, sizeId: string) => {
     const { stitchesPer10cm, roundsPer10cm } = sweaterById(design)!.sizes.find((size) => size.id === sizeId)!;
     return { stitchesPer10cm, roundsPer10cm };
@@ -693,7 +696,7 @@ describe("a design planned only from the cast-on", () => {
   }, 600000);
 
   it("at the pattern's own tension is the size as published, to the stitch", () => {
-    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)], ...earths.map((id) => [id, ["k1", "m"]] as const)] as const) {
+    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)], ...[...earths, ...someSkies].map((id) => [id, ["k1", "m"]] as const)] as const) {
       for (const sizeId of sizes) {
         const published = buildSweater(sweaterById(design)!, sizeId);
         const fitted = fit({ design, sizeId, tension: tensionOf(design, sizeId) });
@@ -708,15 +711,17 @@ describe("a design planned only from the cast-on", () => {
 
   it("a globe at a knitter's own: the size's measurements in their stitches, the globe laid on those, and in words where it can't be done", () => {
     const slotsOf = (ids: number[], built: SweaterStitches) => new Set(ids.map((id) => built.stitches[id].slot));
-    for (const [design, sizeId] of earths.flatMap((id) => [[id, "k1"], [id, "m"]] as const)) {
+    for (const [design, sizeId] of [...earths, ...someSkies].flatMap((id) => [[id, "k1"], [id, "m"]] as const)) {
       const size = sweaterById(design)!.sizes.find((one) => one.id === sizeId)!;
       for (const tension of [{ stitchesPer10cm: 22, roundsPer10cm: 28 }, { stitchesPer10cm: 34, roundsPer10cm: 42 }]) {
         const name = `${design} ${sizeId} at ${tension.stitchesPer10cm}`;
         const { knitted, finished, written } = fit({ design, sizeId, tension });
         expect(knitted.roundPieces.at(-1), name).toBe("sleeve-left");
         expect(Math.abs(finished.chestCm - size.finished.chestCm), name).toBeLessThan(3);
-        // The four yarns of the Earth, and the hem in the one.
-        expect([...slotsOf(knitted.rounds.flat(), knitted)].sort(), name).toEqual(["A", "B", "C", "D"]);
+        // The four yarns of the Earth, or the two of the sky and its beads, and the hem in the one.
+        const sky = design.startsWith("sky");
+        expect([...slotsOf(knitted.rounds.flat(), knitted)].sort(), name).toEqual(sky ? ["A", "B"] : ["A", "B", "C", "D"]);
+        expect(knitted.stitches.filter(({ bead }) => bead).length > 1300, name).toBe(sky);
         expect(slotsOf(knitted.rounds[knitted.roundPieces.lastIndexOf("body") - 2], knitted).size, name).toBe(1);
         expect(written, name).not.toMatch(/\bin A\b/);
       }

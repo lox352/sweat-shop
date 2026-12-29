@@ -108,6 +108,7 @@ export const writtenPattern = (pattern: SweaterPattern, sizeId: string, counts: 
     `${pattern.name}, size ${size.label}`,
     `${size.stitchesPer10cm} sts and ${size.roundsPer10cm} rounds to 10cm on ${size.needlesMm}mm needles${size.ribNeedlesMm ? `, ribbing on ${size.ribNeedlesMm}mm` : ""}${size.colourNeedlesMm ? `, colourwork on ${size.colourNeedlesMm}mm` : ""}.`,
     ...(pattern.lay ? ["The yarn of every stitch is on the chart: its picture is laid over the whole jumper, and is not in these rounds."] : []),
+    ...(pattern.globe?.of === "sky" ? ["So are its beads, each of them a star."] : []),
   ];
   const sections = size.sections.map((section) => [`${section.label} (${section.piece})`, ...section.rounds.map((spec) => `  ${line(spec, counts, !!pattern.lay)}`)].join("\n"));
   return `${[head.join("\n"), ...sections].join("\n\n")}\n`;

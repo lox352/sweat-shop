@@ -1,4 +1,5 @@
-import { HEIGHT, WIDTH, Yarn } from "./earth";
+import { lookUp } from "./cells";
+import { Yarn } from "./earth";
 import { type Fabric, fine } from "./fabric";
 import type { Mat3 } from "./turn";
 
@@ -7,35 +8,6 @@ import type { Mat3 } from "./turn";
  * own function, and paint, which is all of them. Fast enough for every frame
  * of a drag - a hundred thousand stitches in a few milliseconds.
  */
-
-/**
- * A hair past the edge of a cell, as parts of one: a millimetre or two of the
- * Earth. A jumper is full of stitches that look exactly along the edge between
- * two cells - every one level with the underarms is on the equator - and which
- * side of it one falls should not turn on the last place of a device's sines.
- */
-const HAIR = 1e-7;
-
-/** The Earth under each of some directions, turned: the point it meets, looked up. */
-const lookUp = (dir: Float32Array, turned: Mat3, cells: Uint8Array, out: Uint8Array): Uint8Array => {
-  const m = turned.map((x) => Math.round(x * 2 ** 30) / 2 ** 30);
-  const toRow = HEIGHT / Math.PI;
-  const toCol = WIDTH / (2 * Math.PI);
-  for (let i = 0, n = out.length; i < n; i++) {
-    const x = dir[i * 3];
-    const y = dir[i * 3 + 1];
-    const z = dir[i * 3 + 2];
-    const up = m[6] * x + m[7] * y + m[8] * z;
-    const lat = Math.asin(up > 1 ? 1 : up < -1 ? -1 : up);
-    const lon = Math.atan2(m[3] * x + m[4] * y + m[5] * z, m[0] * x + m[1] * y + m[2] * z);
-    let row = Math.floor((Math.PI / 2 - lat) * toRow + HAIR);
-    if (row >= HEIGHT) row = HEIGHT - 1;
-    let col = Math.floor((lon + Math.PI) * toCol + HAIR);
-    if (col >= WIDTH) col -= WIDTH;
-    out[i] = cells[row * WIDTH + col];
-  }
-  return out;
-};
 
 /*
  * What the neck's edge and the hem's take their yarn from: the Arctic, and the

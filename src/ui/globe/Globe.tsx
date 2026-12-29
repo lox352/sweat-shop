@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { slots } from "../../globe/lay";
-import { HEIGHT, WIDTH, Yarn, earthCells } from "../../globe/earth";
+import { HEIGHT, WIDTH } from "../../globe/cells";
+import { Yarn, earthCells } from "../../globe/earth";
 import { type Turn, rotationOf } from "../../globe/turn";
 import { type Drag, along, dragOf, dragged, leant, tipped, wrapped } from "../../globe/turning";
 import { type Palette, rgbOf, yarnFor } from "../../reading/palette";

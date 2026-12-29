@@ -368,6 +368,8 @@ export interface SweaterPattern extends Omit<Design, "sizes"> {
    * of the design's yarns out: a small one has room for less of each.
    */
   slotsVaryBySize?: boolean;
+  /** Slots in none of its sizes as they are published, for what a knitter can choose to have instead: the sky's stars, knitted and not beads. */
+  spareSlots?: SlotId[];
   /**
    * Its picture is of the whole sweater and not of a round, and is laid on it
    * once it is knitted: which yarn each stitch is in, by id, for a knitting
