@@ -213,15 +213,19 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
   await expect(card(/^Twice/)).toHaveAttribute("aria-busy", "true");
   await expect(card(/^Twice/)).toBeFocused();
   await expect(page.locator(".ready-start")).toBeDisabled();
+  // Another pressed before it has come is as well as it, as it would be after.
+  await card(/^Shapes kept/).click();
+  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-busy", "true");
   come();
+  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-pressed", "true");
   await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".ready-start")).toBeEnabled();
   await page.unroute("**/maps/*");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
-  // Another map of the two is laid the same way by the arms. From the chest that is not a question; and back again, each place is once.
-  await card(/^Shapes kept/).click();
-  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-pressed", "true");
+  // The other of the two maps is laid the same way by the arms. From the chest that is not a question; and back again, each place is once.
+  await card(/^Sizes kept/).click();
+  await expect(card(/^Sizes kept/)).toHaveAttribute("aria-pressed", "true");
   await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
   await card(/^From your chest/).click();
   await expect(arms).toHaveCount(0);

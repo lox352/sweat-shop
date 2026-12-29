@@ -21,12 +21,14 @@ const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning,
   const heading = useId();
   const chosen = mapOf(earth);
   const twice = isTwice(earth);
+  // What is on its way is what a press now is over, so that two quick ones come to the same as two slow ones.
   const next = coming && mapOf(coming);
+  const over = next && canRepeat(next) ? next : chosen;
   return (
     <div className="earth-laid">
       <div className="earth-choices">
         {layings.map(({ map, label, about }) => (
-          <OptionCard key={map} className="earth-place" label={label} about={about} chosen={map === chosen} coming={map === next && map !== chosen} onChoose={() => choose(map, twice)} />
+          <OptionCard key={map} className="earth-place" label={label} about={about} chosen={map === chosen} coming={map === next && map !== chosen} onChoose={() => choose(map, isTwice(coming ?? earth))} />
         ))}
       </div>
       {failed && <p role="alert">{failed}</p>}
@@ -34,8 +36,8 @@ const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning,
         <section aria-labelledby={heading}>
           <h3 id={heading}>Places by the arms</h3>
           <div className="earth-choices">
-            <OptionCard className="earth-place" label="Once" about="On the body or a sleeve" chosen={!twice} onChoose={() => choose(chosen, false)} />
-            <OptionCard className="earth-place" label="Twice" about="On the body and a sleeve" chosen={twice} coming={next === chosen} onChoose={() => choose(chosen, true)} />
+            <OptionCard className="earth-place" label="Once" about="On the body or a sleeve" chosen={!twice} onChoose={() => choose(over, false)} />
+            <OptionCard className="earth-place" label="Twice" about="On the body and a sleeve" chosen={twice} coming={next === chosen} onChoose={() => choose(over, true)} />
           </div>
         </section>
       )}

@@ -229,7 +229,7 @@ other: a sequence of stitches, each with its yarn.
   its longitude from where its column begins at the neck, its latitude from
   how far down the jumper it is, by a map that keeps shapes true as the jumper
   hangs, or one that keeps sizes true. This depends on the knitting alone, and
-  has each place on the jumper once.
+  has each place on the jumper once, but for a strip by each underarm.
 - **Or by another map** (`maps.ts`, `mapped.ts`): shapes or sizes kept
   true from the body on down the sleeves beside it, so that what is by the arms
   is on both, or simply what is seen from the middle of the chest. These are worked out on a jumper as it hangs, a

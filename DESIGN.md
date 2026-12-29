@@ -924,18 +924,21 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
   longitudes it covers. The distances are the jumper's as it hangs and not as
   it lies flat: `hangs.json` has how much each part stretches when it is worn.
 - **Or sizes.** A knitter can have those kept instead, each place still on it
-  once: every square centimetre of the jumper as it hangs has as much of the
-  globe as any other, down to where the ice is drawn south. There is more of a
-  jumper below its divide than above, so the divide is at about 30 degrees
-  north and not the equator. The body and the sleeves are each stretched to
-  reach the pole at their own ends.
+  once: in the yoke, in the body and in each sleeve, a square centimetre as it
+  hangs has as much of the globe as the next, down to where the ice is drawn
+  south. There is more of a jumper below its divide than above, so the divide
+  is at about 30 degrees north and not the equator. The body and the sleeves
+  each go from there to the pole at their own ends, so whichever is longer has
+  less to a centimetre: a child's are much the same, and the largest sizes'
+  bodies have about half as much again as their sleeves.
 - **Antarctica at every edge.** Mercator never reaches a pole, so the last
   fifteen centimetres above each rib are drawn south, more and more, until the
   last plain round is at 80 degrees, and the rib has the rest.
 - **The map is cut under the arms and down the sides.** The sleeves take the
   longitudes over the shoulders, the body the rest. The underarm's stitches
   carry on from the ones beside them, rather than squeeze a sleeve's worth of
-  the world into a dozen stitches.
+  the world into a dozen stitches; so a strip about ten degrees wide by each
+  cut is on the body and the sleeve both.
 - **Each edge in one yarn.** A rib of stranded colours has no give, so each is
   in the commonest yarn over it. But the neck and the hem go round holes, and
   are the colour of what would be in them: the neck's yarn is the commonest

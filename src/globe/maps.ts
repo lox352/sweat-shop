@@ -24,7 +24,8 @@ export const mapIds: MapId[] = ["shapes", "sizes", "chest"];
  * side has, its share of the map cut down the underarm, where the two ends
  * meet in a `seam`. With sizes kept `once`, each place is on the jumper once
  * instead: that is worked out from the knitting, as the published is, and
- * wants none of these (see latitudes).
+ * wants none of these (see latitudes). Once, but for a strip either side of
+ * each cut, where the underarm's stitches carry on from the ones beside them.
  *
  * Without a seam, a sleeve's map is folded back on itself under the arm. That
  * was offered once and is no longer, but a jumper laid so is still made again

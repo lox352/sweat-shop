@@ -24,7 +24,8 @@ import type { Hang } from "./hangs";
  *   of the globe is the same share of the sine of the latitude. The neck's
  *   opening is counted as the disc it is. There is more of a jumper below
  *   the dividing round than above it, so that is some way north of the
- *   equator, and level all round.
+ *   equator, and level all round; and as the body and the sleeves all go from
+ *   there to the pole, whichever is the longer has less to a centimetre.
  * - "As it hangs": the distances up the columns and round the rounds are the
  *   fabric's, as knitted, times how much longer or shorter the jumper came
  *   out where it hung on a body (see hangs). Without that, the fabric's own.
@@ -139,7 +140,9 @@ export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmP
   const spread = (piece: string) => byPiece.get(piece)!.reduce((sum, r) => sum + (fab[r].reduce((a, id) => a + rise(id, r), 0) / fab[r].length) * radius[r], 0);
   const evenly = () => {
     const north = radius[0] ** 2 / 2 + edge.reduce((sum, at) => sum + at.m, 0) / edge.length;
-    const south = [...byPiece.keys()].filter((piece) => piece !== "yoke").reduce((sum, piece) => sum + (spanOf(byPiece.get(piece)![0]) / (2 * Math.PI)) * spread(piece), 0);
+    // The pieces below come to rather more than one turn between them, as an underarm's stitches carry on the longitudes beside them: what counts is what they have to a turn.
+    const below = [...byPiece.keys()].filter((piece) => piece !== "yoke").map((piece) => ({ span: spanOf(byPiece.get(piece)![0]), spread: spread(piece) }));
+    const south = below.reduce((sum, piece) => sum + piece.span * piece.spread, 0) / below.reduce((sum, piece) => sum + piece.span, 0);
     const unit = (north + south) / 2;
     return { unit, divide: 1 - north / unit };
   };

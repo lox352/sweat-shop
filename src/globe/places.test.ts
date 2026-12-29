@@ -19,9 +19,9 @@ describe("saying what is at the front", () => {
     expect(particulars({ ...publishedEarth, seaIce: false, two: true })).toEqual(["no sea ice", "two yarns a round"]);
     expect(particulars({ ...publishedEarth, map: "sizes", seam: true, newZealand: false })).toEqual(["sizes kept, some places twice", "no New Zealand"]);
     expect(particulars({ ...publishedEarth, map: "sizes", once: true })).toEqual(["sizes kept"]);
-    expect(particulars({ ...publishedEarth, map: "shapes", seam: true })).toEqual(["some places twice"]);
+    expect(particulars({ ...publishedEarth, map: "shapes", seam: true })).toEqual(["shapes kept, some places twice"]);
     expect(particulars({ ...publishedEarth, map: "chest" })).toEqual(["from the chest"]);
     // As was once offered.
-    expect(particulars({ ...publishedEarth, map: "shapes" })).toEqual(["some places twice, folded under the arms"]);
+    expect(particulars({ ...publishedEarth, map: "shapes" })).toEqual(["shapes kept, some places twice, folded under the arms"]);
   });
 });

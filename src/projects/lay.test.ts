@@ -127,7 +127,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
     const mapped = async (earth: Partial<Earth>) => (await withOwnEarth(design, size.id, { down }, size, { ...publishedEarth, ...earth }, maps)).file.edition;
     expect([await mapped({ map: "shapes" }), await mapped({ map: "shapes", seam: true }), await mapped({ map: "sizes" }), await mapped({ map: "chest" })]).toEqual(["cadd9be47cc4", "be5dfdef0db2", "e159eda4145a", "cc19f45d0431"]);
     // Sizes kept with each place once, which wants none of them.
-    expect([await named({ map: "sizes", once: true }), await named({ map: "sizes", once: true }, true)]).toEqual(["2cfa5353805b", "f6472ccbc878"]);
+    expect([await named({ map: "sizes", once: true }), await named({ map: "sizes", once: true }, true)]).toEqual(["38fccf0a55cb", "e1a39141c959"]);
   }, 30000);
 
   it("can't be made on a design that is no globe", async () => {

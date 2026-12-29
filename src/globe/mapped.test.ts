@@ -136,7 +136,9 @@ describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yok
       return shares[Math.floor(shares.length * 0.95)] / shares[Math.floor(shares.length * 0.05)];
     };
     const fabric = on({ map: "sizes", once: true })!;
-    expect(spread(fabric)).toBeLessThan(2);
+    expect(spread(fabric)).toBeLessThan(1.65);
+    // By the published map it is more: seen on a medium, as there is little of a child's body above the ice's reach.
+    if (sizeId === "m") expect(spread(on({})!)).toBeGreaterThan(1.8);
     // North at the neck, the south at every foot, and all three pieces from the one latitude.
     const north = (round: number[]) => round.reduce((sum, i) => sum + (Math.asin(fabric.dir[i * 3 + 2]) * 180) / Math.PI, 0) / round.length;
     const plain = (piece: string) => roundsOf(fabric).filter((round, r) => round.length > 0 && knitting.roundPieces[r] === piece);
@@ -146,7 +148,7 @@ describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yok
       expect(Math.abs(north(plain(piece)[0]) - divide)).toBeLessThan(2);
       expect(north(plain(piece).at(-1)!)).toBeLessThan(-75);
     }
-    // And the longitudes are the published jumper's: nothing on it twice.
+    // And the longitudes are the published jumper's, which are cut down the sides.
     expect(fabric.turn).toEqual(on({})!.turn);
   });
 });
@@ -210,4 +212,22 @@ it("lays the same by sines that differ in the last place, and wants maps only fo
   }
   expect(without({ map: "sizes" })).toBeUndefined();
   expect(without({})).toBeDefined();
+});
+
+/*
+ * Sizes kept with each place once is worked out as it is wanted, and is what
+ * a jumper laid so is made again by. Where these change so does every one of
+ * them, and none that was shared can be made again.
+ */
+it("lays sizes kept with each place once as it did when these were written", () => {
+  const jumpers = ["raglan", "fitted", "round"].flatMap((yoke) => [yoke, `${yoke}-plain`]);
+  const laid = Object.fromEntries(jumpers.map((name) => [name, ["k1", "m"].map((size) => hashOf(Buffer.from(sized(name, size).on({ map: "sizes", once: true })!.dir.buffer)))]));
+  expect(laid).toEqual({
+    raglan: ["8ec7de182d2c", "dbe6e2a76dd6"],
+    "raglan-plain": ["233aeddd2e51", "aeff17df0b78"],
+    fitted: ["6bc93bbdd3da", "368aa210bf6f"],
+    "fitted-plain": ["9586967b9c01", "0697b3d5e722"],
+    round: ["affc52aacdf8", "4c612ae124a2"],
+    "round-plain": ["7b92715e61a4", "b8ed94f9cbe8"],
+  });
 });
