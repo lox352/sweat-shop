@@ -502,18 +502,20 @@ The rules every screen keeps, so that none has to be learnt twice:
   they are the chosen colourway's.
 - **A globe is turned by a globe** (`ui/globe/`). A design that is one has a
   tab of its own between its size and its colours, *Earth*, opening on what is
-  at the front. The control is the Earth itself, in the jumper's own wool,
-  with a dot where the middle of the front will be: dragged along its equator
-  it spins about its poles, dragged to or from one it tips, never both at
-  once, and two fingers twist it. Whichever way it leans it goes with the
-  finger (`globe/turning.ts`). Beside it is a dial for each of those three,
-  which says where it has got to and steps a degree at a time, for the last
-  few and for anybody who would rather not drag; its arrows, and the arrow
-  keys, move the Earth the way they point. And under it, the places most knitters would
-  start from. The jumper on the stage turns with it as it is dragged, since
-  only its yarns change; its chart, its wool and its pictures follow once the
-  globe has been let go, and left a moment (`useTurning.ts`). Dragging the jumper itself still
-  turns the jumper.
+  at the front. The control is the Earth itself, in the jumper's own wool, with
+  a dot where the middle of the front will be: dragged along its equator it
+  spins about its poles, dragged to or from a pole it tips, never both at once,
+  and two fingers twist it. Whichever way it leans it goes with the finger
+  (`globe/turning.ts`). Beside it is a dial for each of those three, which says
+  where it has got to and steps a degree at a time, for the last few and for
+  anybody who would rather not drag; its arrows, and the arrow keys, move the
+  Earth the way they point. And under it, the places most knitters would start
+  from. The jumper on the stage turns with it as it is dragged, since only its
+  yarns change; its chart, its wool and its pictures follow once the globe has
+  been let go, and left a moment (`useTurning.ts`). Dragging the jumper itself
+  still turns the jumper. The tab's second page is what is on it: the sea ice
+  and New Zealand, on or off, and whether a round has all the yarns the map
+  does or Fair Isle's two, with how many of this jumper's rounds that is about.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

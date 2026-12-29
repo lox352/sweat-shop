@@ -1,3 +1,4 @@
+import type { Earth } from "./which";
 import type { Turn } from "./turn";
 
 /** A place to have at the front, north straight up the jumper: what it is called, and what comes with it. */
@@ -37,3 +38,6 @@ export const longitude = (lon: number) => (Math.round(Math.abs(lon)) === 180 ? "
 /** What is at the middle of the front, in a word or two: a place offered, or where it is. */
 export const frontOf = (turn: Turn): string => placeAt(turn)?.label ??
   `${latitude(turn.lat)} ${longitude(turn.lon)}${Math.abs(turn.tilt) < 0.5 ? "" : Math.abs(turn.tilt) >= 179.5 ? ", upside down" : ", leaning"}`;
+
+/** What is knitted of the Earth besides all of it, in a few words each: nothing, where that is what it is. */
+export const without = ({ seaIce, newZealand, two }: Earth): string[] => [...(seaIce ? [] : ["no sea ice"]), ...(newZealand ? [] : ["no New Zealand"]), ...(two ? ["two yarns a round"] : [])];

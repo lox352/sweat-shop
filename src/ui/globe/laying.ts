@@ -6,4 +6,5 @@
 export { layableOf, withEarth, withTwinsEarth } from "../../globe/laid";
 export { withOwnEarth } from "../../projects/lay";
 export { default as EarthStage } from "./EarthStage";
+export { default as OnItPage } from "./OnItPage";
 export { default as TurnPage } from "./TurnPage";
