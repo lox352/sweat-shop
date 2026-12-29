@@ -246,17 +246,18 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
   await card(/^Seamed/).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 
-  // Another size is laid by its own maps.
+  // Another size is laid by its own maps, a child's like any other.
   await tab(page, "Construction").click();
-  const theirs = page.waitForResponse(/maps\/raglan-s\.bin/);
-  await size(/^S/).click();
+  const theirs = page.waitForResponse(/maps\/raglan-k1\.bin/);
+  await expect(size(/^Kids 1/)).toContainText("3–4 years");
+  await size(/^Kids 1/).click();
   await theirs;
-  await expect(badge(page)).toHaveText("S · From above", landing);
+  await expect(badge(page)).toHaveText("Kids 1 · From above", landing);
   await tab(page, "Start").click();
   await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toContainText("Africa sizes kept, seamed under the arms");
   await page.getByRole("button", { name: "Start knitting" }).click();
   await expect(page).toHaveURL(/\/chart/, landing);
-  expect((await started(page)).made.steps).toEqual([{ lay: { lat: 0, lon: 15, tilt: 0, seaIce: true, newZealand: true, two: false, map: "sizes", seam: true } }]);
+  expect(await started(page)).toMatchObject({ sizeId: "k1", made: { steps: [{ lay: { lat: 0, lon: 15, tilt: 0, seaIce: true, newZealand: true, two: false, map: "sizes", seam: true } }] } });
 });
 
 test("a design that is no globe has no such tab", async ({ page }) => {

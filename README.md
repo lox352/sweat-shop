@@ -180,10 +180,10 @@ without them.
   Earth in four yarns, wrapped once round a jumper - the North Pole at the
   neck, the equator level with the underarms, Antarctica round the hem and
   each cuff - with Africa and Europe at the front. Made with a raglan, a
-  fitted or a round yoke, and a ribbed neck or a plain one, in eight sizes
-  from 86 to 156cm finished chest. Its picture is of the whole jumper and not
-  of a round, so it is laid on once the jumper is knitted: see "A globe on a
-  jumper".
+  fitted or a round yoke, and a ribbed neck or a plain one, in twelve sizes:
+  four children's, from three years to eleven, and eight from 86 to 156cm
+  finished chest. Its picture is of the whole jumper and not of a round, so it
+  is laid on once the jumper is knitted: see "A globe on a jumper".
 
 A jumper made more than one way is a **family** of designs
 (`src/compiler/designs/families.ts`): one card on Home, and on its page a
@@ -235,10 +235,11 @@ other: a sequence of stitches, each with its yarn.
   place for every stitch at once, which no page could wait for; so they are
   worked out beforehand by jumpers.whichlooklike.earth, whose maps they are,
   and kept as small tables of which way each piece looks (`npm run maps`, and
-  `public/maps/`). A table is within a stitch of what was worked out, or a few
-  at the back of the neck, and one does for every tension and both ways up. A
-  map that can't be fetched leaves the Earth laid as the jumper is published,
-  and the page says so.
+  `public/maps/`). That site has no children's sizes, so theirs were worked
+  out by a copy of it that does (`scripts/maps-children`). A table is within a
+  stitch of what was worked out, or a few at the back of the neck, and one does
+  for every tension and both ways up. A map that can't be fetched leaves the
+  Earth laid as the jumper is published, and the page says so.
 - **How the globe is turned** inside the jumper (`turn.ts`): the place at the
   middle of the front, and how far north leans.
 - **What is there** (`earth.ts`), and so the yarn (`dye.ts`): the cell of the
@@ -255,7 +256,7 @@ says how the globe is turned, how it is laid and what is on it. It is laid
 before the cast-on, and the pattern's updates are not joined to it: they have
 the design's Earth and not the knitter's.
 
-The map is 17KB and how each size hangs another 11, which only a globe wants.
+The map is 17KB and how each size hangs another 16, which only a globe wants.
 So which Earth a jumper has - its turn, its map and what is on it (`which.ts`) -
 is all the site's pages know of one, and the rest is fetched when there is one
 to lay.

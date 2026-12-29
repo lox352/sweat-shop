@@ -693,7 +693,7 @@ describe("a design planned only from the cast-on", () => {
   }, 600000);
 
   it("at the pattern's own tension is the size as published, to the stitch", () => {
-    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)], ...earths.map((id) => [id, ["m"]] as const)] as const) {
+    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)], ...earths.map((id) => [id, ["k1", "m"]] as const)] as const) {
       for (const sizeId of sizes) {
         const published = buildSweater(sweaterById(design)!, sizeId);
         const fitted = fit({ design, sizeId, tension: tensionOf(design, sizeId) });
@@ -708,11 +708,11 @@ describe("a design planned only from the cast-on", () => {
 
   it("a globe at a knitter's own: the size's measurements in their stitches, the globe laid on those, and in words where it can't be done", () => {
     const slotsOf = (ids: number[], built: SweaterStitches) => new Set(ids.map((id) => built.stitches[id].slot));
-    for (const design of earths) {
-      const size = sweaterById(design)!.sizes.find((one) => one.id === "m")!;
+    for (const [design, sizeId] of earths.flatMap((id) => [[id, "k1"], [id, "m"]] as const)) {
+      const size = sweaterById(design)!.sizes.find((one) => one.id === sizeId)!;
       for (const tension of [{ stitchesPer10cm: 22, roundsPer10cm: 28 }, { stitchesPer10cm: 34, roundsPer10cm: 42 }]) {
-        const name = `${design} at ${tension.stitchesPer10cm}`;
-        const { knitted, finished, written } = fit({ design, sizeId: "m", tension });
+        const name = `${design} ${sizeId} at ${tension.stitchesPer10cm}`;
+        const { knitted, finished, written } = fit({ design, sizeId, tension });
         expect(knitted.roundPieces.at(-1), name).toBe("sleeve-left");
         expect(Math.abs(finished.chestCm - size.finished.chestCm), name).toBeLessThan(3);
         // The four yarns of the Earth, and the hem in the one.
@@ -721,9 +721,9 @@ describe("a design planned only from the cast-on", () => {
         expect(written, name).not.toMatch(/\bin A\b/);
       }
       try {
-        fit({ design, sizeId: "m", tension: { stitchesPer10cm: 6, roundsPer10cm: 3.5 } });
+        fit({ design, sizeId, tension: { stitchesPer10cm: 6, roundsPer10cm: 3.5 } });
       } catch (error) {
-        expect((error as Error).message, design).toMatch(/at this tension/);
+        expect((error as Error).message, `${design} ${sizeId}`).toMatch(/at this tension/);
       }
     }
   }, 600000);

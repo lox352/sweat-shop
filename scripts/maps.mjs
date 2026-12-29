@@ -14,6 +14,9 @@ import { createServer } from "vite";
  *
  *   npm run maps -- ../jumpers-which-look-like-earth
  *
+ * That site hasn't the children's sizes: scripts/maps-children has the patch
+ * that gives it them, and without it only the grown-ups' maps are made again.
+ *
  * One file for each yoke, neck and size, whichever way up it is knitted: 83KB, fetched only once a knitter asks for one of them. An
  * Earth jumper somebody has started is made again from its link by laying
  * the Earth on it again, so a table that changes is another jumper: made
@@ -25,6 +28,7 @@ const pieces = ["yoke", "body", "sleeve-right", "sleeve-left"];
 const yokes = ["raglan", "fitted", "round"];
 const necks = ["rib", "plain"];
 const out = "public/maps";
+const listed = "src/library/maps/maps.json";
 
 /** A direction halfway, or part of the way, from one to another. */
 const between = (a, b, w) => {
@@ -43,6 +47,38 @@ const lookAt = (round, dir, t, closed) => {
   const [last, first] = [round[n - 1], round[0]];
   const gap = first.t + 1 - last.t;
   return between(of(last), of(first), (next === 0 ? t + 1 - last.t : t - last.t) / gap);
+};
+
+/**
+ * A jumper is the same on both sides, but it does not always settle so: a
+ * child's came to rest with the top of one sleeve as much as 4cm below the
+ * other's, and its Earth leant with it. So a child's maps are each evened with
+ * themselves seen in a mirror, every stitch of a round with the one as far
+ * round it the other way, and a sleeve's with the other sleeve's - as the
+ * shapes on the stage are (src/worn/balance). By how far round, and not by
+ * where a column began at the neck: a round yoke's increases drift a little
+ * round it, so that on the way down those come to be different places.
+ *
+ * The grown-ups' were published as their jumpers settled, a little uneven at
+ * most, and a map that is published stays as it is.
+ */
+const children = new Set(["k1", "k2", "k3", "k4"]);
+const mirrored = { yoke: "yoke", body: "body", "sleeve-right": "sleeve-left", "sleeve-left": "sleeve-right" };
+/** `around` is each piece's whole plain rounds, their stitches in the order they are knitted. */
+const evened = (dir, around) => {
+  const out = Float64Array.from(dir);
+  const look = (i) => [dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2]];
+  for (const piece of pieces) {
+    around[piece].forEach((round, r) => {
+      const across = around[mirrored[piece]][r];
+      if (across.length !== round.length) throw new Error(`the ${piece}'s round ${r} has no mirror image`);
+      round.forEach((i, k) => {
+        const [ahead, left, up] = look(across[round.length - 1 - k]);
+        out.set(between(look(i), [ahead, -left, up], 0.5), i * 3);
+      });
+    });
+  }
+  return out;
 };
 
 /** The maps of a yoke, neck and size, as Earth's own site lays them: each fabric stitch's direction, and each piece's whole plain rounds. */
@@ -83,17 +119,20 @@ const laid = async (site, root, yoke, neck, size) => {
   fabric.ids.forEach((id, i) => places.set(hangs.subarray(id * 3, id * 3 + 3), i * 3));
 
   const rounds = Object.fromEntries(pieces.map((piece) => [piece, []]));
+  const around = Object.fromEntries(pieces.map((piece) => [piece, []]));
   knitting.rounds.forEach((round, r) => {
     const stitches = fabricIn(round).map((id) => fabric.index[id]);
     if (!stitches.length || (knitting.roundKinds[r] ?? "round") !== "round" || rib[stitches[0]] >= 0) return;
     const piece = knitting.roundPieces[r];
     // Round the yoke by where a stitch's column comes from, which a round need not begin at the start of, and round the rest evenly: as src/globe/maps reads them.
     const places = stitches.map((i, k) => ({ i, t: piece === "yoke" ? fabric.lon[i] / 360 + 0.5 : (k + 0.5) / stitches.length }));
+    around[piece].push(stitches);
     rounds[piece].push(places.sort((a, b) => a.t - b.t));
   });
   const seam = (kind) => fittedMap(kind, jumper.garment, loose.garment, n).seam;
   // In the order of maps' mapIds.
-  return { rounds, maps: [seam("conformal"), seam("even"), fromPoint(places, middle)] };
+  const maps = [seam("conformal"), seam("even"), fromPoint(places, middle)];
+  return { rounds, maps: children.has(size) ? maps.map((dir) => evened(dir, around)) : maps };
 };
 
 const tableOf = (rounds, dir, closed) =>
@@ -112,7 +151,8 @@ const site = await createServer({ root, configFile: false, server: { middlewareM
 try {
   mkdirSync(out, { recursive: true });
   const { sizes } = await site.ssrLoadModule("/src/design/grade.ts");
-  const names = {};
+  // Those of a size that checkout hasn't got are kept as they are.
+  const names = JSON.parse(readFileSync(listed, "utf8"));
   for (const [yoke, neck] of necks.flatMap((neck) => yokes.map((yoke) => [yoke, neck]))) {
     for (const { id } of sizes) {
       const name = `${yoke}${neck === "plain" ? "-plain" : ""}-${id}`;
@@ -125,7 +165,7 @@ try {
       console.log(`${name}: ${Math.round(file.length / 1024)}KB`);
     }
   }
-  writeFileSync("src/library/maps/maps.json", `${JSON.stringify(names, undefined, 1)}\n`);
+  writeFileSync(listed, `${JSON.stringify(names, undefined, 1)}\n`);
   console.log(`From ${execFileSync("git", ["-C", root, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim()}.`);
 } finally {
   await site.close();
