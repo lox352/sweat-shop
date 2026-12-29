@@ -45,9 +45,14 @@ export interface SweaterModelProps {
   bottomUp?: boolean;
   /** A knitting of the size that is nobody's project yet, drawn in place of the size's own: see OwnKnitting. */
   own?: OwnKnitting;
+  /** Yarns to draw it in instead of its own: see SweaterStage. */
+  dyed?: Dyed;
   /** As tall as what it is put in, where that has a height of its own: a stage. */
   fill?: boolean;
 }
+
+/** The yarn of each of a sweater's stitches, where something is being laid on it: see SweaterStage. */
+export type Dyed = { yarns: Uint8Array; slots: SlotId[] };
 
 /** A pattern recalculated for a knitter on the design's page: pictured whole and in its wool, worn as its size is. */
 export interface OwnKnitting {
@@ -77,12 +82,13 @@ const Drawn: React.FC<{
   worked?: Float32Array;
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
+  dyed?: Dyed;
   fill?: boolean;
-}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, onPick, soFar, worked, turned, fill }) => {
+}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, onPick, soFar, worked, turned, dyed, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
   const ready = useMemo(
-    () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned } : undefined),
-    [waiting, knitting, tension, shape, palette, soFar, worked, turned],
+    () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned, dyed } : undefined),
+    [waiting, knitting, tension, shape, palette, soFar, worked, turned, dyed],
   );
   const [last, setLast] = useState(ready);
   if (ready && ready !== last) setLast(ready);
@@ -131,6 +137,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   onPick,
   soFar,
   own,
+  dyed,
   fill,
 }) => {
   const sweater = sweaterById(sweaterId)!;
@@ -143,7 +150,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const size = sweater.sizes.find((one) => one.id === sizeId)!;
   // One stage, whichever it shows, so that going from one to the other it is still there.
   const shown = own ? { ...own, soFar: everything } : { knitting: drawn, coming, tension, soFar, worked, turned: !!from };
-  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} onPick={onPick} fill={fill} {...shown} />;
+  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} onPick={onPick} dyed={dyed} fill={fill} {...shown} />;
 };
 
 export default SweaterModel;

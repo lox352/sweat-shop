@@ -1,0 +1,93 @@
+import { test, expect } from "playwright/test";
+
+/*
+ * A design that is a globe has a tab of its own to turn it on (see
+ * src/ui/globe), and a jumper started with another Earth than the one it is
+ * published with knits that one.
+ */
+test.use({ serviceWorkers: "block" });
+
+const landing = { timeout: 30_000 };
+const tab = (page, name) => page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name, exact: true });
+const dial = (page, name) => page.getByRole("group", { name, exact: true });
+const reading = (page, name) => dial(page, name).locator("output");
+const badge = (page) => page.locator(".stage-badge");
+const globe = (page) => page.getByRole("application", { name: /^The Earth inside the jumper/ });
+const started = (page) => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((key) => key.startsWith("project-")))));
+
+const open = async (page, query = "?tab=earth") => {
+  await page.goto(`#/sweater/earth-raglan${query}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Whole Earth, raglan", landing);
+};
+/** The globe dragged from its middle, by so much of its width across and down. */
+const drag = async (page, across, down) => {
+  const { x, y, width } = await globe(page).boundingBox();
+  await page.mouse.move(x + width / 2, y + width / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width * (0.5 + across), y + width * (0.5 + down), { steps: 8 });
+  await page.mouse.up();
+};
+
+test("the globe is turned by hand, by its dials, by the keys and by a place, and the page stays where it is", async ({ page }) => {
+  await open(page);
+  await expect(reading(page, "Spin")).toHaveText("15°E");
+  await expect(badge(page)).toHaveText("M · From above");
+  // Across, it spins about its poles and nothing else; and no page is swiped to under it.
+  await drag(page, 0.3, 0.05);
+  await expect(reading(page, "Spin")).toHaveText(/^\d+°W$/);
+  await expect(reading(page, "Tip")).toHaveText("0°");
+  await expect(tab(page, "Earth")).toHaveAttribute("aria-selected", "true");
+  await expect(badge(page)).toHaveText(/^M · 0° \d+°W · From above$/);
+  // Down, it tips to the north.
+  await drag(page, 0.02, 0.25);
+  await expect(reading(page, "Tip")).toHaveText(/^\d+°N$/);
+
+  await page.getByRole("button", { name: /^Australia/ }).click();
+  await expect(page.getByRole("button", { name: /^Australia/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(badge(page)).toHaveText("M · Australia · From above");
+  await expect(reading(page, "Tip")).toHaveText("0°");
+  await dial(page, "Spin").getByRole("button", { name: "Further west" }).click();
+  await expect(reading(page, "Spin")).toHaveText("134°E");
+  await dial(page, "Lean").getByRole("button", { name: "Lean to the right" }).click();
+  await expect(reading(page, "Lean")).toHaveText("1° right");
+  await globe(page).focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(reading(page, "Tip")).toHaveText("5°S");
+  await expect(reading(page, "Spin")).toHaveText("133°E");
+  // As it was published: a jumper like any other.
+  await page.getByRole("button", { name: /^Africa/ }).click();
+  await expect(badge(page)).toHaveText("M · From above");
+});
+
+test("a jumper started with an Earth of its knitter's own knits it, the way up chosen, and its link makes it again", async ({ page }) => {
+  await open(page, "?tab=earth&size=xs&knit=up");
+  await page.getByRole("button", { name: /^Asia/ }).click();
+  await expect(badge(page)).toHaveText("XS · bottom up · Asia · From above", landing);
+  await tab(page, "Start").click();
+  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toContainText("Asia at the front");
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  const project = await started(page);
+  expect(project).toMatchObject({ sweaterId: "earth-raglan", sizeId: "xs", bottomUp: true, made: { from: project.upTo, steps: [{ lay: { lat: 0, lon: 100, tilt: 0 } }] } });
+  expect(project.edition).not.toBe(project.upTo);
+  // Kept on the device, with the jumper from the neck down that it is drawn as.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("edition-earth-raglan--xs--")).length)).toBe(2);
+
+  // Cleared, and opened again by its address.
+  await page.goto(`#/project/${project.id.replace("project-", "")}`);
+  await expect(page).toHaveURL(/jumper=/, landing);
+  const address = page.url();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("about:blank");
+  await page.goto(address);
+  await expect(page.getByText("with an Earth of its knitter's own")).toBeVisible(landing);
+  await page.getByRole("button", { name: "Start knitting it" }).click();
+  await expect.poll(async () => (await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("project-")))) && (await started(page)).edition, landing).toBe(project.edition);
+});
+
+test("a design that is no globe has no such tab", async ({ page }) => {
+  await page.goto("#/sweater/feline-raglan?tab=earth");
+  await expect(tab(page, "About")).toHaveAttribute("aria-selected", "true", landing);
+  await expect(tab(page, "Earth")).toHaveCount(0);
+});

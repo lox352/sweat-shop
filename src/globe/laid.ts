@@ -43,9 +43,9 @@ export const withEarth = (knitted: SweaterStitches, fabric: Fabric, earth: Earth
  * And on the same jumper knitted from the hem and the cuffs up: each stitch
  * in its twin's yarn (see pattern/knitted's Twins), and a step in the yarn in
  * hand, as they are when it is turned over. `twin` is the jumper from the
- * neck down with the Earth on it, and `from` the edition that is.
+ * neck down with the Earth on it, and `from` the edition that is, where it is to be one.
  */
-export const withTwinsEarth = (up: SweaterStitches, twin: SweaterStitches, from: string): SweaterStitches => {
+export const withTwinsEarth = (up: SweaterStitches, twin: SweaterStitches, from?: string): SweaterStitches => {
   if (!up.twins) throw new Error("it is not knitted from the bottom up");
   const theirs = twin.stitches.filter(isFabric);
   const { fabric } = up.twins;
@@ -56,5 +56,7 @@ export const withTwinsEarth = (up: SweaterStitches, twin: SweaterStitches, from:
     if (stitch.id === 0) return theirs[fabric[0]].slot;
     return made[stitch.type === "graft" ? stitch.links[0] : stitch.id - 1].slot;
   });
-  return { ...laid, twins: { ...up.twins, from } };
+  const { from: was, ...twins } = up.twins;
+  void was;
+  return { ...laid, twins: { ...(from === undefined ? {} : { from }), ...twins } };
 };
