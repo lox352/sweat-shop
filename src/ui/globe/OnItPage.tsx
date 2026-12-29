@@ -1,12 +1,18 @@
 import React, { useId } from "react";
-import type { Earth } from "../../globe/which";
+import type { Globe } from "../../globe/kinds";
+import { type Earth, sameEarth } from "../../globe/which";
 import OptionCard from "../components/OptionCard";
 import { SettingRow, Toggle } from "../components/ui/SettingRow";
 import { type Turning, useLive } from "./useTurning";
 import "./globe.css";
 
-/** How many of a jumper's rounds there are, how many of them are in three yarns or more, and how many stars are on it, of a sky. */
+/**
+ * How many of a jumper's rounds there are, how many of them are in three yarns
+ * or more, and how many stars are on it, of a sky. Counted from the knitting,
+ * which is a moment behind the globe in hand: `on` is the one they are of.
+ */
 export interface Crowded {
+  on: Globe;
   rounds: number;
   crowded: number;
   stars?: number;
@@ -17,7 +23,7 @@ export interface Crowded {
  * knitter has over the map itself, whichever way it is turned. Each is in the
  * jumper on the stage as soon as it is made.
  */
-const OnItPage: React.FC<{ turning: Turning<Earth>; crowds: Crowded }> = ({ turning, crowds: { rounds, crowded } }) => {
+const OnItPage: React.FC<{ turning: Turning<Earth>; crowds: Crowded }> = ({ turning, crowds: { on, rounds, crowded } }) => {
   const earth = useLive(turning);
   const heading = useId();
   const change = (what: Partial<Earth>) => turning.turn({ ...turning.now(), ...what }, true);
@@ -37,7 +43,7 @@ const OnItPage: React.FC<{ turning: Turning<Earth>; crowds: Crowded }> = ({ turn
           <OptionCard
             className="earth-place"
             label="All the map has"
-            about={!earth.two && crowded > 0 ? `Three or more in ${crowded} of ${rounds} rounds` : "Three or more in many a round"}
+            about={sameEarth(earth, on as Earth) && !earth.two && crowded > 0 ? `Three or more in ${crowded} of ${rounds} rounds` : "Three or more in many a round"}
             chosen={!earth.two}
             onChoose={() => change({ two: false })}
           />

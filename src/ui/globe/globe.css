@@ -157,12 +157,17 @@
 }
 
 @media (hover: hover) {
-  .dial-step:hover {
+  .dial-step:not([aria-disabled]):hover {
     color: var(--crimson);
   }
 }
 
-.dial-step:active {
+.dial-step[aria-disabled] {
+  color: var(--rule);
+  cursor: default;
+}
+
+.dial-step:not([aria-disabled]):active {
   background: var(--paper-sunk);
 }
 
@@ -237,6 +242,16 @@
 .earth-choices .earth-place {
   min-height: 44px;
   padding: 0.5rem 0.7rem;
+}
+
+/* A sky's: a pair to choose between, with the dial of how much of it under them. */
+.sky-page {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.sky-page > p {
+  margin: 0.2rem 0 0;
 }
 
 /* On a phone, but for a very tall one, all of it closer, and the places without what comes with them: so that the last of them are at least seen to be there. */

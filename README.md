@@ -291,7 +291,8 @@ what is on the globe is its own (`src/globe/sky/`):
   goes out with the site (`public/licences/`). It is seen from the Earth, which
   is inside it, so its longitudes run the other way about from a globe's: then
   Orion is on a jumper as he is in the sky, and all the rest is as it is for
-  the Earth.
+  the Earth. A knitter can have it as on a globe of the stars instead
+  (`outside`), with everything the other way about.
 - **What goes on each stitch** (`lay.ts`): the Milky Way is looked up under a
   stitch as land is. A star is a point, and goes the other way about: onto the
   stitch that looks nearest to it, the brighter having it where two would
@@ -575,7 +576,10 @@ The rules every screen keeps, so that none has to be learnt twice:
   dials read as an atlas of the stars does, in hours and in degrees, and it is
   started from a constellation, or from the Milky Way laid round the jumper or
   over its shoulders. Turned anywhere else, its front is called after the
-  constellation nearest.
+  constellation nearest. How it is laid also asks which side of the stars it is
+  seen from. Its third page is the stars: beads or stitches of white yarn, how
+  many of them, and in how many rounds white is a third yarn; and its fourth
+  the Milky Way, solid to one of five outlines or faded out through them all.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

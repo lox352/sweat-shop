@@ -1000,6 +1000,10 @@ its children's sizes too, with the sky laid on it by `src/globe/sky/`.
 - **The Milky Way** is all of it, to the widest of the five outlines the
   catalogue has: 208 of the medium raglan's 480 rounds have two yarns, and its
   long floats are caught behind the work as the ocean's are.
+- **Or its stars are knitted**, where a knitter would rather: a stitch of white
+  each, all alike. White is then a third yarn in many of the rounds that have the
+  Milky Way, and the tab says in how many; or they can be left out as it is
+  knitted, and Swiss-darned on when it is done.
 - **Colours.** A the night, B the Milky Way, C white, for stars that are
   knitted: no size as published has any. Five colourways of Spindrift, opening
   in *Deep space*, Dark Navy and Aubretia.

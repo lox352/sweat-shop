@@ -34,6 +34,8 @@ export interface GlobeKind {
   lean(globe: Globe): string | undefined;
   /** What a knitter has chosen of it but the way it is turned, in a few words each. */
   chosen(globe: Globe): string[];
+  /** The page of its tab where the first of that is chosen, where there is any: see useLaying's kits, whose pages they are. */
+  chosenOn(globe: Globe): string | undefined;
 }
 
 export const kinds: Record<GlobeKindId, GlobeKind> = {
@@ -48,6 +50,7 @@ export const kinds: Record<GlobeKindId, GlobeKind> = {
     front: (globe) => frontOf(globe),
     lean: (globe) => leanOf(globe),
     chosen: (globe) => particulars(globe as Earth),
+    chosenOn: (globe) => (globe.map ? "laid" : particulars(globe as Earth).length > 0 ? "on-it" : undefined),
   },
   sky: {
     name: "Sky",
@@ -60,6 +63,10 @@ export const kinds: Record<GlobeKindId, GlobeKind> = {
     front: (globe) => skyFront(globe as Sky),
     lean: (globe) => leanOf(globe, skyPlaceAt(globe as Sky) !== undefined),
     chosen: (globe) => [...laidBy(globe), ...inTheSky(globe as Sky)],
+    chosenOn: (globe) => {
+      const { map, outside, stars, faintest, edge, faded } = globe as Sky;
+      return map || outside ? "laid" : stars !== publishedSky.stars || faintest !== publishedSky.faintest ? "stars" : faded || edge !== publishedSky.edge ? "milky-way" : undefined;
+    },
   },
 };
 
