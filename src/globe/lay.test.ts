@@ -11,15 +11,17 @@ import { type Earth, publishedEarth } from "./which";
 
 const tension = { stitchesPer10cm: 28, roundsPer10cm: 32 };
 const laid = new Map<string, { knitted: SweaterStitches; fabric: Fabric }>();
-/** A medium of a construction, knitted, with the Earth ready to be laid on it. */
-const medium = (construction: string) => {
-  let found = laid.get(construction);
+/** A construction in a size, knitted, with the Earth ready to be laid on it. */
+const jumper = (construction: string, size: string) => {
+  const key = `${construction} ${size}`;
+  let found = laid.get(key);
   if (!found) {
-    const knitted = buildSweater(sweaterById(`earth-${construction}`)!, "m");
-    laid.set(construction, (found = { knitted, fabric: layable(knitted.knitting, construction, "m", tension) }));
+    const knitted = buildSweater(sweaterById(`earth-${construction}`)!, size);
+    laid.set(key, (found = { knitted, fabric: layable(knitted.knitting, construction, size, tension) }));
   }
   return found;
 };
+const medium = (construction: string) => jumper(construction, "m");
 const everything = { seaIce: true, newZealand: true };
 const at = (cells: Uint8Array, lat: number, lon: number) => cells[Math.floor(((90 - lat) / 180) * HEIGHT) * WIDTH + Math.floor(((lon + 180) / 360) * WIDTH)];
 
@@ -79,10 +81,10 @@ describe("turning it", () => {
   });
 });
 
-describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (construction) => {
+describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yoke, "k1"]] as const))("on a jumper with a %s yoke, in %s", (construction, size) => {
   const degrees = (z: number) => (Math.asin(z) * 180) / Math.PI;
   const latsOf = (piece: string) => {
-    const { knitted, fabric } = medium(construction);
+    const { knitted, fabric } = jumper(construction, size);
     return [...fabric.ids.keys()].filter((i) => knitted.knitting.roundPieces[fabric.round[i]] === piece).map((i) => degrees(fabric.dir[i * 3 + 2]));
   };
 
@@ -98,7 +100,7 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
   });
 
   it("keeps each column in step with the next, so no coast jogs from one stitch to the one beside it", () => {
-    const { fabric } = medium(construction);
+    const { fabric } = jumper(construction, size);
     let worst = 0;
     for (let i = 1; i < fabric.ids.length; i++) {
       if (fabric.round[i] !== fabric.round[i - 1]) continue;
@@ -108,7 +110,7 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
   });
 
   it("knits each rib in one yarn: the poles' ice at the neck and the hem, and the ice round each cuff", () => {
-    const { fabric } = medium(construction);
+    const { fabric } = jumper(construction, size);
     expect(fabric.edges).toEqual(["yoke", "body", "sleeve-right", "sleeve-left"]);
     const yarns = yarnsOf(fabric, publishedEarth);
     fabric.edges.forEach((_, e) => expect(new Set(yarns.filter((__, i) => fabric.edge[i] === e))).toEqual(new Set([Yarn.Ice])));
@@ -118,7 +120,7 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
   });
 
   it("keeps to two yarns a round where it is asked to, the sea and the land left as they are", () => {
-    const { fabric } = medium(construction);
+    const { fabric } = jumper(construction, size);
     const turns: Partial<Earth>[] = [{}, { lat: 30 }, { lat: 20, lon: 150, tilt: 30 }, { lat: 90, lon: 0 }];
     for (const turn of turns) {
       const free = yarnsOf(fabric, { ...publishedEarth, ...turn });
@@ -137,7 +139,7 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
   });
 
   it("is what the design is published in", () => {
-    const { knitted, fabric } = medium(construction);
+    const { knitted, fabric } = jumper(construction, size);
     const yarns = yarnsOf(fabric, publishedEarth);
     expect([...fabric.ids].every((id, i) => knitted.stitches[id].slot === slots[yarns[i]])).toBe(true);
   });

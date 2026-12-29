@@ -16,7 +16,7 @@ import { type Project, earthOf, isMade, madeWith, startProject } from "./project
 import { NotRemade, remake } from "./remake";
 
 const design = sweaterById("earth-round")!;
-const size = design.sizes[0];
+const size = design.sizes.find(({ id }) => id === "xs")!;
 const mine: Earth = keptEarth({ ...publishedEarth, lat: -33.86882, lon: 151.20929, tilt: -7, seaIce: false });
 const colourway = design.colourways[0].id;
 

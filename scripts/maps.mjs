@@ -14,6 +14,9 @@ import { createServer } from "vite";
  *
  *   npm run maps -- ../jumpers-which-look-like-earth
  *
+ * That site hasn't the children's sizes: scripts/maps-children has the patch
+ * that gives it them, and without it only the grown-ups' maps are made again.
+ *
  * One file for each yoke, neck and size, whichever way up it is knitted: 83KB, fetched only once a knitter asks for one of them. An
  * Earth jumper somebody has started is made again from its link by laying
  * the Earth on it again, so a table that changes is another jumper: made
@@ -25,6 +28,7 @@ const pieces = ["yoke", "body", "sleeve-right", "sleeve-left"];
 const yokes = ["raglan", "fitted", "round"];
 const necks = ["rib", "plain"];
 const out = "public/maps";
+const listed = "src/library/maps/maps.json";
 
 /** A direction halfway, or part of the way, from one to another. */
 const between = (a, b, w) => {
@@ -106,26 +110,57 @@ const tableOf = (rounds, dir, closed) =>
     });
   }).flat(2);
 
+/*
+ * A jumper is the same on both sides, but it does not always settle so: a
+ * child's came to rest with the top of one sleeve as much as 3cm below the
+ * other's, and its Earth leant with it. So a child's maps are each evened with
+ * themselves seen in a mirror, a place on one side with the same place on the
+ * other. The grown-ups' were published as their jumpers settled, a little
+ * uneven at most, and a map that is published stays as it is.
+ */
+const children = new Set(["k1", "k2", "k3", "k4"]);
+const mirrored = { yoke: "yoke", body: "body", "sleeve-right": "sleeve-left", "sleeve-left": "sleeve-right" };
+const evened = (tables) =>
+  Object.fromEntries(
+    pieces.map((piece) => {
+      const [mine, theirs] = [tables[piece], tables[mirrored[piece]]];
+      const at = (table, row, col) => table.slice((row * cols + col) * 3, (row * cols + col) * 3 + 3);
+      return [
+        piece,
+        Array.from({ length: rows * cols }, (_, i) => {
+          const [row, col] = [Math.floor(i / cols), i % cols];
+          const [ahead, left, up] = at(theirs, row, cols - 1 - col);
+          return between(at(mine, row, col), [ahead, -left, up], 0.5);
+        }).flat(),
+      ];
+    }),
+  );
+
 const root = process.argv[2] && resolve(process.argv[2]);
 if (!root) throw new Error("npm run maps -- <a checkout of jumpers-which-look-like-earth>");
 const site = await createServer({ root, configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true }, logLevel: "error", appType: "custom" });
 try {
   mkdirSync(out, { recursive: true });
   const { sizes } = await site.ssrLoadModule("/src/design/grade.ts");
-  const names = {};
+  // Those of a size that checkout hasn't got are kept as they are.
+  const names = JSON.parse(readFileSync(listed, "utf8"));
   for (const [yoke, neck] of necks.flatMap((neck) => yokes.map((yoke) => [yoke, neck]))) {
     for (const { id } of sizes) {
       const name = `${yoke}${neck === "plain" ? "-plain" : ""}-${id}`;
       const { rounds, maps } = await laid(site, root, yoke, neck, id);
       const numbers = [1, rows, cols, 0];
-      for (const dir of maps) for (const piece of pieces) for (const x of tableOf(rounds[piece], dir, !piece.startsWith("sleeve"))) numbers.push(Math.round(x * 32767));
+      for (const dir of maps) {
+        const tables = Object.fromEntries(pieces.map((piece) => [piece, tableOf(rounds[piece], dir, !piece.startsWith("sleeve"))]));
+        const even = children.has(id) ? evened(tables) : tables;
+        for (const piece of pieces) for (const x of even[piece]) numbers.push(Math.round(x * 32767));
+      }
       const file = Buffer.from(Int16Array.from(numbers).buffer);
       writeFileSync(join(out, `${name}.bin`), file);
       names[name] = createHash("sha256").update(file).digest("hex").slice(0, 12);
       console.log(`${name}: ${Math.round(file.length / 1024)}KB`);
     }
   }
-  writeFileSync("src/library/maps/maps.json", `${JSON.stringify(names, undefined, 1)}\n`);
+  writeFileSync(listed, `${JSON.stringify(names, undefined, 1)}\n`);
   console.log(`From ${execFileSync("git", ["-C", root, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim()}.`);
 } finally {
   await site.close();

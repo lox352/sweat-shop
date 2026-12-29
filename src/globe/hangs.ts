@@ -5,7 +5,9 @@ import hangs from "./hangs.json";
  * of its lengths then to its lengths as knitted, at evenly spaced places down
  * each piece: what a map laid on it is measured by (see latitudes). Worked
  * out once, by jumpers.whichlooklike.earth, from its own jumpers settled on a
- * body - the same knitting, at 28 stitches and 32 rounds to 10cm.
+ * body - the same knitting, at 28 stitches and 32 rounds to 10cm. The
+ * children's sizes were settled for this site in the same way: see
+ * scripts/maps-children.
  */
 export interface Hang {
   /** Up the columns of the yoke, by place from the neck (rows) and longitude from -180 (columns). */

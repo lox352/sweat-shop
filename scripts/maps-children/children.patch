@@ -1,0 +1,197 @@
+diff --git a/experiments/settle/body.py b/experiments/settle/body.py
+index a10be10..79cb033 100644
+--- a/experiments/settle/body.py
++++ b/experiments/settle/body.py
+@@ -3,7 +3,7 @@
+ # her arms let down to hang ARM degrees from upright or further out, as far as they must to clear her sides, and written out twice: as a
+ # signed distance field of the body filled in as a 5cm ball rolled over it would leave it (what knitting lies on), and as a mesh, whole, to
+ # draw her by.
+-# usage: python3 body.py <out dir> [chest cm] [stature cm] [gender 0 man .. 1 woman] [arm degrees]
++# usage: python3 body.py <out dir> [chest cm] [stature cm] [gender 0 man .. 1 woman] [arm degrees] [a child's age]
+ import sys, json, math, os
+ import numpy as np, torch, anny
+ from scipy import ndimage
+@@ -13,7 +13,10 @@ CHEST = float(sys.argv[2]) if len(sys.argv) > 2 else 96.0
+ STATURE = float(sys.argv[3]) if len(sys.argv) > 3 else 175.5
+ GENDER = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
+ ARM = float(sys.argv[5]) if len(sys.argv) > 5 else 9.0
+-AGE, FILL = 0.78, 5.0
++# A child: her age, as Anny counts it - 0.175 at three or four. Every length below that is a grown-up's is as much shorter as she is.
++CHILD = len(sys.argv) > 6
++AGE, FILL = float(sys.argv[6]) if CHILD else 0.78, 5.0
++TALL = STATURE / 175.5 if CHILD else 1.0
+ os.makedirs(out, exist_ok=True)
+ 
+ model = anny.Anny().to(dtype=torch.float32)
+@@ -23,7 +26,7 @@ if F.shape[1] == 4:  # quads to triangles
+     F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
+ 
+ def body(height, weight, pose=None):
+-    return model(phenotype_kwargs=dict(gender=GENDER, age=AGE, muscle=weight, weight=weight, height=height, proportions=0.5), pose_parameters=pose)
++    return model(phenotype_kwargs=dict(gender=GENDER, age=AGE, muscle=0.3 if CHILD else weight, weight=weight, height=height, proportions=0.5), pose_parameters=pose)
+ 
+ # Anny: x to her left, y to her back, z up, metres. Here: x to the wearer's left, y up, z to the front, centimetres.
+ def mine(a):
+@@ -56,7 +59,7 @@ def measures(height, weight):
+     best = 0
+     for dy in np.arange(13.0, 21.1, 1.0):
+         pts = section(V, notch - dy * stature / 175.5)
+-        xs = np.sort(np.abs(pts[:, 0])); jump = np.diff(xs) > 1.5
++        xs = np.sort(np.abs(pts[:, 0])); jump = np.diff(xs) > 1.5 * TALL
+         if not np.any(jump): continue
+         gap = np.argmax(jump); best = max(best, girth(hull(pts[np.abs(pts[:, 0]) <= xs[gap] + 1e-6])))
+     return dict(stature=stature, chest=best)
+@@ -120,6 +123,12 @@ for k, side in ((1, "L"), (2, "R")):
+     arm_weight[side] = (wts * arm_bone[side][idx]).sum(axis=1)
+     label[arm_weight[side] > 0.5] = k
+ 
++def in_head(i):
++    while i is not None and i >= 0:
++        if labels[i] == "head": return True
++        i = parents[i]
++    return False
++HEAD = (wts * np.array([in_head(i) for i in range(model.bone_count)])[idx]).sum(axis=1) > 0.5
+ # Anny is only so big round the chest - about 110cm at this stature - and only so small. Where she cannot be made the size's chest, the nearest
+ # she can be is made wider and deeper (not taller) to it, as Sweat Shop's bodies are: all of her from the armpits down, none of her at the neck,
+ # and between them part - a bigger chest does not have as much bigger a neck. Her arms are not made bigger, where she is widened - a bigger chest has no bigger wrists,
+@@ -127,7 +136,7 @@ for k, side in ((1, "L"), (2, "R")):
+ # her skin as much as its arm moves it, by its bones' weights, so that arm and shoulder still meet.
+ WIDEN = CHEST / m["chest"]
+ def scaled(P, about, mid_z):
+-    t = np.clip((about - P[:, 1]) / 12.0, 0.0, 1.0); f = 1 + (WIDEN - 1) * (t * t * (3 - 2 * t))
++    t = np.clip((about - P[:, 1]) / (12.0 * TALL), 0.0, 1.0); f = 1 + (WIDEN - 1) * (t * t * (3 - 2 * t))
+     Q = P.copy(); Q[:, 0] *= f; Q[:, 2] = mid_z + (P[:, 2] - mid_z) * f
+     return Q
+ def widened(P, about, mid_z, hs, arm_of):
+@@ -144,8 +153,8 @@ def widened(P, about, mid_z, hs, arm_of):
+ def made(arm):
+     o = posed(sgn * (start - arm), bend)
+     V = mine(o["vertices"][0].numpy()); hs = mine(o["bone_poses"][0][:, :3, 3].numpy())
+-    about = hs[labels.index("clavicle.L")][1] + 6.5  # a little above the notch at the top of the breastbone
+-    band = V[(label == 0) & (np.abs(V[:, 1] - (about - 25)) < 3) & (np.abs(V[:, 0]) < 10)]
++    about = hs[labels.index("clavicle.L")][1] + 6.5 * TALL  # a little above the notch at the top of the breastbone
++    band = V[(label == 0) & (np.abs(V[:, 1] - (about - 25 * TALL)) < 3 * TALL) & (np.abs(V[:, 0]) < 10 * TALL)]
+     mid_z = float((band[:, 2].max() + band[:, 2].min()) / 2)  # widened about the middle of her chest, front to back
+     joints = hs.copy()
+     widened(V, about, mid_z, joints, arm_weight); widened(hs, about, mid_z, joints, {side: arm_bone[side].astype(float) for side in "LR"})
+@@ -156,10 +165,10 @@ def made(arm):
+ from scipy.spatial import cKDTree
+ def clearance(V, hs):
+     top = hs[labels.index("upperarm01.L")][1]; wrist = hs[labels.index("wrist.L")][1]
+-    trunk = cKDTree(V[(label == 0) & (V[:, 1] > top - 75)])
++    trunk = cKDTree(V[(label == 0) & (V[:, 1] > top - 75 * TALL)])
+     def gap(lo, hi): return min(float(trunk.query(V[(label == k) & (V[:, 1] > lo) & (V[:, 1] < hi)])[0].min()) for k in (1, 2))
+-    return gap(top - 25, top - 10), gap(top - 40, top - 25), gap(wrist, top - 40)
+-CLEAR = 4.9
++    return gap(top - 25 * TALL, top - 10 * TALL), gap(top - 40 * TALL, top - 25 * TALL), gap(wrist, top - 40 * TALL)
++CLEAR = 4.9 * TALL
+ arm = ARM
+ o, V, hs = made(arm)
+ while arm < ARM + 20:
+@@ -177,14 +186,14 @@ joint = hs[labels.index("clavicle.L")][1]
+ def front_at(y):
+     p = section(V, y); p = p[np.abs(p[:, 0]) < 1.0]
+     return p[:, 1].max() if len(p) else np.nan
+-ys = np.arange(joint - 2, joint + 9, 0.1); notch = float(ys[np.nanargmin([front_at(y) for y in ys])])
++ys = np.arange(joint - 2 * TALL, joint + 9 * TALL, 0.1); notch = float(ys[np.nanargmin([front_at(y) for y in ys])])
+ V[:, 1] -= notch; hs[:, 1] -= notch
+-neck = section(V, 6.0); neck = neck[np.abs(neck[:, 0]) < 9]
++neck = section(V, 6.0 * TALL); neck = neck[np.abs(neck[:, 0]) < 9 * TALL]
+ cx, cz = float(neck[:, 0].mean()), float((neck[:, 1].max() + neck[:, 1].min()) / 2)
+ V[:, 0] -= cx; V[:, 2] -= cz; hs[:, 0] -= cx; hs[:, 2] -= cz
+ lean0 = math.atan2(hs[labels.index("head")][2] - hs[labels.index("neck01")][2], hs[labels.index("head")][1] - hs[labels.index("neck01")][1])
+ throat = front_at(0.0)
+-p15 = section(V, 1.5); neck_half = min(7.5, float(np.abs(p15[:, 0][np.abs(p15[:, 1] - front_at(1.5)) < 5.0]).max()))
++p15 = section(V, 1.5 * TALL); neck_half = min(7.5 * TALL, float(np.abs(p15[:, 0][np.abs(p15[:, 1] - front_at(1.5 * TALL)) < 5.0 * TALL]).max()))
+ 
+ # Solid, level by level (inside between odd and even crossings), then filled as a 5cm ball would leave it.
+ VOX = 0.5
+@@ -209,20 +218,24 @@ def raster(y):
+     tog = np.zeros((nz, nx + 1), dtype=np.int32); np.add.at(tog, (zi, col), 1)
+     return (np.cumsum(tog, axis=1)[:, :nx] % 2).astype(bool)
+ # The highest the shoulders go, beside the neck and out to the arms: everything up to there is kept, and only above it is the head taken off.
+-side = (np.abs(V[:, 0]) > 10) & (np.abs(V[:, 0]) < 24) & (V[:, 1] < 20)
++side = (np.abs(V[:, 0]) > 10 * TALL) & (np.abs(V[:, 0]) < 24 * TALL) & (V[:, 1] < 20 * TALL) & ~(CHILD & HEAD)
+ SHOULDER_TOP = float(V[side, 1].max())
+ print(f"shoulders rise to {SHOULDER_TOP:.1f} above the notch")
+ solid = np.zeros((ny, nz, nx), dtype=bool)
+ for iy in range(ny):
+     y = Y0 + VOX * iy; mask = raster(y)
+     throat_at = throat + y * math.tan(lean0) + 0.6
+-    if y > 9.0:  # the head: only the neck is kept, for the collar to rest on
++    if y > 9.0 * TALL:  # the head: only the neck is kept, for the collar to rest on
+         axis = hs[labels.index("neck01")][2] + (y - hs[labels.index("neck01")][1]) * math.tan(lean0)
+-        keep = (zs[:, None] <= throat_at) & ((zs[:, None] < axis) | (np.abs(xs)[None, :] < neck_half + 0.4)) & (np.abs(xs)[None, :] < 24)
++        keep = (zs[:, None] <= throat_at) & ((zs[:, None] < axis) | (np.abs(xs)[None, :] < neck_half + 0.4)) & (np.abs(xs)[None, :] < 24 * TALL)
+         mask &= keep
+     elif y > SHOULDER_TOP + 0.5:  # above the shoulders, below the ears: the jaw off, in front of the throat; the neck and the shoulders' slope to it kept
+-        mask &= ~((zs[:, None] > throat_at) & (np.abs(xs)[None, :] < 9.0))
++        mask &= ~((zs[:, None] > throat_at) & (np.abs(xs)[None, :] < 9.0 * TALL))
+     solid[iy] = mask
++if CHILD:  # her head is as big as a grown-up's beside the rest of her, and low: taken off by its bones, whatever the height
++    iy, iz, ix = np.nonzero(solid)
++    off = HEAD[cKDTree(V).query(np.stack([X0 + VOX * ix, Y0 + VOX * iy, Z0 + VOX * iz], axis=1))[1]]
++    solid[iy[off], iz[off], ix[off]] = False
+ def filled_of(mask, radius=FILL):
+     grown = mask | (ndimage.distance_transform_edt(~mask, sampling=VOX) <= radius)
+     return mask | (ndimage.distance_transform_edt(grown, sampling=VOX) > radius)
+diff --git a/experiments/settle/hang.run.ts b/experiments/settle/hang.run.ts
+index a30050a..6a3a680 100644
+--- a/experiments/settle/hang.run.ts
++++ b/experiments/settle/hang.run.ts
+@@ -94,8 +94,10 @@ it("measures how each jumper hangs", () => {
+       // The yoke's rise: each longitude's profile, then smoothed round the yoke too.
+       const cols = yokeRise.map(profile);
+       const rows = Array.from({ length: N }, (_, t) => smooth(cols.map((col) => col[t]), true).map(r3));
++      // A child's is evened with itself seen in a mirror: theirs do not all settle the same on both sides.
++      const yoke = size.startsWith("k") ? rows.map((row) => row.map((x, col) => r3((x + row[N - 1 - col]) / 2))) : rows;
+       const hang: Hang = {
+-        yokeRise: rows,
++        yokeRise: yoke,
+         yokeRound: profile(round.yoke).map(r3),
+         bodyRise: profile(rise.body).map(r3),
+         bodyRound: profile(round.body).map(r3),
+diff --git a/experiments/settle/settle-sizes.sh b/experiments/settle/settle-sizes.sh
+index 35025e6..344132a 100755
+--- a/experiments/settle/settle-sizes.sh
++++ b/experiments/settle/settle-sizes.sh
+@@ -6,7 +6,9 @@ PY=${PY:-/tmp/claude-0/s/446854119624/scratchpad/anny-env/bin/python}
+ OUT=experiments/settle/out
+ # The size's chest to fit, from src/design/grade.ts.
+ declare -A CHEST=([xs]=76 [s]=86 [m]=96 [l]=106 [xl]=116 [2xl]=126 [3xl]=136 [4xl]=146)
++# A child's, with a stature, a sex and an age as well: Sweat Shop's wearers of that chest (its scripts/wearers), so a cm bigger than two of the sizes.
++declare -A CHILD=([k1]="57 106 0.5 9 0.175" [k2]="62 118 0.5 9 0.23" [k3]="66 130 0.5 9 0.28" [k4]="71 155 1.0 9 0.72")
+ for size in ${SIZES:-xs s l xl 2xl 3xl 4xl}; do
+-  [ -f $OUT/body-$size/sdf.f32 ] || $PY experiments/settle/body.py $OUT/body-$size ${CHEST[$size]} 175.5 0 9
++  [ -f $OUT/body-$size/sdf.f32 ] || $PY experiments/settle/body.py $OUT/body-$size ${CHILD[$size]:-${CHEST[$size]} 175.5 0 9}
+   SIZE=$size WHICH=${WHICH:-round,fitted,raglan} SECONDS=6 npx vitest run --config experiments/settle/vitest.config.ts settle.run
+ done
+diff --git a/src/design/grade.ts b/src/design/grade.ts
+index 5a2160f..008b83e 100644
+--- a/src/design/grade.ts
++++ b/src/design/grade.ts
+@@ -58,6 +58,10 @@ const size = (id: string, label: string, toFitChestCm: number, chestCm: number,
+   id, label, toFitChestCm, finished: { chestCm, neckCm, yokeDepthCm, bodyLengthCm, upperArmCm, sleeveLengthCm, cuffCm },
+ });
+ export const sizes: SizeSpec[] = [
++  size("k1", "Kids 1", 56, 66, 39, 16, 25, 24, 27, 15.5),
++  size("k2", "Kids 2", 61, 71, 39, 17, 28, 25.5, 31, 16),
++  size("k3", "Kids 3", 66, 76, 40, 18, 31.5, 26.5, 35, 17),
++  size("k4", "Kids 4", 71, 81, 42, 19, 35, 28, 39, 18),
+   size("xs", "XS", 76, 86, 44, 19, 35, 29, 43, 19),
+   size("s", "S", 86, 96, 45, 20, 36, 31, 44, 19.5),
+   size("m", "M", 96, 106, 46, 21, 37, 33, 45, 20),
+diff --git a/src/knitting/fitted/body.ts b/src/knitting/fitted/body.ts
+index 31c198a..71cd7eb 100644
+--- a/src/knitting/fitted/body.ts
++++ b/src/knitting/fitted/body.ts
+@@ -62,7 +62,8 @@ const bodies = Object.values(data.sizes as Record<string, { chestCm: number; roo
+ /** The bodies of the size whose chest is nearest. */
+ export const bodyFor = (toFitChestCm: number): Body => {
+   const nearest = bodies.reduce((best, b) => (Math.abs(b.chestCm - toFitChestCm) < Math.abs(best.chestCm - toFitChestCm) ? b : best));
+-  return { stepCm: data.stepCm, room: nearest.room };
++  // A child's, as Sweat Shop has it: the smallest made smaller all over.
++  return { stepCm: data.stepCm * (toFitChestCm < 76 ? (toFitChestCm + 10) / 86 : 1), room: nearest.room };
+ };
+ 
+ /** The back neck's short rows: how far each pair reaches either side of the beginning of the round, in stitches of the neck. */

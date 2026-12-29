@@ -1,6 +1,7 @@
 import type { Measurements, SizeAbout, Tension } from "../../../pattern/design";
 import type { DivideSegment, MarkerAt, RoundSpec, Section, ShapingOp } from "../types";
 import { Shaper, bodyFor } from "../wool-week/strips/body";
+import { children } from "../wool-week/strips/design";
 
 /**
  * The knitting of an Earth jumper, worked out from a size's measurements, a
@@ -353,13 +354,14 @@ export const knit = (finished: Measurements, tension: Tension, construction: Con
   };
 };
 
-/** A size: who it is for, and what it is to measure. */
-export type EarthSize = Pick<SizeAbout, "id" | "label" | "toFitChestCm" | "finished">;
+/** A size: who it is for, and what it is to measure. `fits` is a child's, by age, said in place of the chest. */
+export type EarthSize = Pick<SizeAbout, "id" | "label" | "fits" | "toFitChestCm" | "finished">;
 
 /*
  * Standard body measurements with about ten centimetres of ease at the chest,
  * five at the upper arm, and a neck wide enough to go over a head: the
- * grading the site this comes from took from Hamefarin.
+ * grading the site this comes from took from Hamefarin. The children's, which
+ * that site hasn't got, are the samplers' four, from three years to eleven.
  */
 const size = (id: string, label: string, toFitChestCm: number, [chestCm, neckCm, yokeDepthCm, bodyLengthCm, upperArmCm, sleeveLengthCm, cuffCm]: number[]): EarthSize => ({
   id,
@@ -368,6 +370,7 @@ const size = (id: string, label: string, toFitChestCm: number, [chestCm, neckCm,
   finished: { chestCm, neckCm, yokeDepthCm, bodyLengthCm, upperArmCm, sleeveLengthCm, cuffCm },
 });
 export const sizes: EarthSize[] = [
+  ...children,
   size("xs", "XS", 76, [86, 44, 19, 35, 29, 43, 19]),
   size("s", "S", 86, [96, 45, 20, 36, 31, 44, 19.5]),
   size("m", "M", 96, [106, 46, 21, 37, 33, 45, 20]),
