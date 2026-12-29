@@ -83,6 +83,9 @@ export const countsFor = (m: Measurements, tension: Tension): Counts => {
   const top = even(m.upperArmCm * st);
   const sleeve = top - underarm;
   const neckRib = Math.max(6, Math.round(2.5 * rd));
+  // The short rows add six rows at the back but none at the front, where the yoke is measured.
+  const yokeRounds = Math.round(m.yokeDepthCm * rd) - neckRib - 1;
+  if (yokeRounds < 3) throw new Error("the yoke has no rounds left under its neck at this tension: more rounds to 10cm will do it");
   const rib = Math.max(8, Math.round(5 * rd));
   return {
     neck: even(m.neckCm * st),
@@ -94,8 +97,7 @@ export const countsFor = (m: Measurements, tension: Tension): Counts => {
     cuff: sameParity(m.cuffCm * st, top),
     yoke: 2 * half + 2 * sleeve,
     neckRib,
-    // The short rows add six rows at the back but none at the front, where the yoke is measured.
-    yokeRounds: Math.round(m.yokeDepthCm * rd) - neckRib - 1,
+    yokeRounds,
     bodyRounds: Math.round(m.bodyLengthCm * rd) - 1,
     hemRib: rib,
     sleeveRounds: Math.round(m.sleeveLengthCm * rd),
@@ -165,6 +167,18 @@ const neckAndRib = (c: Counts, neck: Neck, raglan: MarkerAt[]): RoundSpec[] => {
   ];
 };
 
+/** Where the next increases of a yoke of `n` stitches go, to make it `count`: where a body needs them, or evenly. Or, where so few stitches have no room for them, that, in words for whoever's tension it is. */
+const increases = (count: number, n: number, shaper?: Shaper): Set<number> => {
+  let places: Set<number> | undefined;
+  try {
+    places = shaper ? new Set(shaper.place(count)) : evenly(count, count - n, 0.25);
+  } catch {
+    // Said below, in the yoke's own words.
+  }
+  if (places?.size !== count - n) throw new Error("the yoke needs more increases than its rounds have stitches for at this tension: a finer one will do it");
+  return places;
+};
+
 /** The yoke of a round or a fitted sweater: the same counts, the increases placed evenly, or where a body needs them. */
 const roundYoke = (c: Counts, m: Measurements, tension: Tension, fitted: boolean): RoundSpec[] => {
   const shaper = fitted ? new Shaper({ body: bodyFor(m.chestCm), neck: c.neck, roundsPerCm: tension.roundsPer10cm / 10, shortRows: shortRowsFor(c.neck) }) : undefined;
@@ -183,7 +197,7 @@ const roundYoke = (c: Counts, m: Measurements, tension: Tension, fitted: boolean
       plain++;
       continue;
     }
-    const places = shaper ? new Set(shaper.place(count)) : evenly(count, count - n, (rounds.length % 2) * 0.5 + 0.25);
+    const places = increases(count, n, shaper);
     shaper?.knitAt(count, [...places]);
     flush();
     rounds.push({ type: "shaping", slot: SLOT, ops: opsFor(count, places), to: count });
@@ -213,7 +227,7 @@ const raglanYoke = (c: Counts, start: { back: number; sleeve: number }): RoundSp
   const growBody = (c.half - start.back) / 2;
   const growSleeve = (c.sleeve - start.sleeve) / 2;
   if (growBody > 2 * R || growSleeve > 2 * R) {
-    throw new Error("the raglan needs more increases than its yoke has rounds for at this tension: a round yoke or a fitted one will do it, or more rounds to 10cm");
+    throw new Error("the raglan needs more increases than its yoke has rounds for at this tension: a round yoke may do it, or more rounds to 10cm");
   }
   // How many each kind of panel has made by the end of round r, spread evenly over the rounds.
   const upTo = (total: number, r: number) => Math.round((total * (r + 1)) / R);
@@ -300,7 +314,7 @@ const sleeve = (c: Counts, held: string): RoundSpec[] => {
     out.push({ type: "shaping", slot: SLOT, ops: [{ work: "k", times: 1 }, { work: "k2tog" }, { work: "k", times: count - 4 }, { work: "ssk" }, { work: "k", times: 1 }], to: count });
   }
   if (run) out.push({ type: "rounds", count: run, slot: SLOT });
-  if (count !== c.cuff) throw new Error(`a sleeve comes to ${count} stitches in the rounds it has, not its cuff's ${c.cuff}`);
+  if (count !== c.cuff) throw new Error("a sleeve has too few rounds to come down to its cuff at this tension: more rounds to 10cm will do it");
   return [...out, ...ribbed(c.cuffRib)];
 };
 

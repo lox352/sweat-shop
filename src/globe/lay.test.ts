@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { sweaterById } from "../compiler/designs";
 import { buildSweater } from "../compiler/engine/engine";
 import type { SweaterStitches } from "../pattern/knitted";
-import { crowdedRounds, paint } from "./dye";
+import { crowdedRounds } from "./dye";
 import { HEIGHT, WIDTH, Yarn, earthCells } from "./earth";
 import type { Fabric } from "./fabric";
 import { type Earth, layable, publishedEarth, slots, yarnsOf } from "./lay";
@@ -143,10 +143,23 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
 });
 
 it("draws the same Earth from sines that differ in the last place", () => {
-  // As another browser's do: a turn whose every number is off by one part in 2^52, and directions off by as much before they are kept.
-  const { fabric } = medium("raglan");
-  const m = rotationOf(publishedEarth);
-  const off = m.map((x, i) => x * (1 + (i % 2 ? 1 : -1) * Number.EPSILON) + (i % 3 ? 1 : -1) * Number.EPSILON) as typeof m;
-  const cells = earthCells(everything);
-  expect(paint(fabric, off, cells, false)).toEqual(paint(fabric, m, cells, false));
+  // As another browser's do: every one of them off by a part in 2^52, one way or the other, while the jumper is laid out and the Earth laid on it.
+  const { knitted, fabric } = medium("raglan");
+  const turn: Earth = { ...publishedEarth, lat: 21.37, lon: -48.21, tilt: 12.6 };
+  const yarns = yarnsOf(fabric, turn);
+  const names = ["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "log", "sinh", "tanh", "hypot"] as const;
+  const kept = names.map((name) => Math[name] as (...of: number[]) => number);
+  let calls = 0;
+  names.forEach((name, i) => {
+    vi.spyOn(Math, name).mockImplementation((...of: number[]) => kept[i](...of) * (1 + ((calls++ % 3) - 1) * Number.EPSILON));
+  });
+  try {
+    // The knitting's own copy, so that nothing worked out for the other is used again.
+    const other = layable({ ...knitted.knitting }, "raglan", "m", tension);
+    expect(calls).toBeGreaterThan(1000);
+    expect(other.dir).toEqual(fabric.dir);
+    expect(yarnsOf(other, turn)).toEqual(yarns);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

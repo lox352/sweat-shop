@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } 
 import { sweaterById } from "../../library/catalogue";
 import type { Placement, SlotId, Tension } from "../../pattern/design";
 import { useKnitted, useKnitting, usePlaces } from "../useSweater";
+import { useTwin } from "../useTwin";
+import { yokeRounds } from "../../reading/counted";
 import { useColourway } from "../useColourway";
 import { viewChart } from "../../reading/counted";
 import { currentEdition, editionOf, isSuperseded, errataOf } from "../../library/editions";
@@ -670,9 +672,10 @@ const ProjectView: React.FC<{
 
   // Fitted to its knitter, the knitting is in their stitches, not the size's: what it measures, and the yarn a stitch takes.
   const fitted = useMemo(() => project.fit && { finished: project.fit.finished, ...project.fit.tension }, [project.fit]);
+  const carriesAll = !!sweater.globe;
   const metres = useMemo(
-    () => (fitted ? metresFor({}, stitches, rounds, yarnPerStitch(size, fitted)) : metresFor(size, stitches, rounds)),
-    [size, fitted, stitches, rounds],
+    () => (fitted ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, fitted)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
+    [size, fitted, stitches, rounds, carriesAll],
   );
 
   const counts = totals(index, soFar);
@@ -703,8 +706,10 @@ const ProjectView: React.FC<{
   };
 
   // The yoke's bands, for the strips that show the wool being chosen: placed, where a strip would not do. See yokePicture.
-  const placed = yokePicture(built, !!sweater.globe);
-  const body = useMemo(() => ({ stitches, rounds: yoke, front: placed }), [stitches, yoke, placed]);
+  // A globe's is a map, the right way up only as it is worn: knitted from the bottom up, the yoke of the sweater it was turned over from, once that is to hand.
+  const topDown = useTwin(sweater, size.id, sweater.globe ? built.twins?.from : undefined).twin;
+  const placed = sweater.globe && built.twins && !topDown ? undefined : yokePicture(topDown ?? built, !!sweater.globe);
+  const body = useMemo(() => ({ stitches: topDown?.stitches ?? stitches, rounds: topDown ? yokeRounds(topDown) : yoke, front: placed }), [topDown, stitches, yoke, placed]);
 
   // The full key, over the lower part of the screen while knitting.
   const [keyOpen, setKeyOpen] = useState(false);

@@ -62,10 +62,11 @@ const meanTurn = (us: number[]): number => {
 /**
  * How finely a direction is kept: a millionth of the globe's radius or so, a
  * few metres. Every device then lays a globe on a jumper stitch for stitch the
- * same, though their sines and logarithms may differ in the last place.
+ * same, though their sines and logarithms may differ in the last place. Nor
+ * is there a nought below nought, which would be the other side of the date line.
  */
 const FINE = 2 ** 20;
-export const fine = (x: number) => Math.round(x * FINE) / FINE;
+export const fine = (x: number) => Math.round(x * FINE) / FINE + 0;
 
 /** Lay out a knitting, knitted from the neck down, given the centimetres in one of its units and how it hangs. */
 export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang): Fabric => {

@@ -464,6 +464,33 @@ const groundOf = (rounds: number[][], stitches: Stitch[]): SlotId => {
 };
 
 /**
+ * What a globe has either side of its body: the sleeves, which have the rest
+ * of the map, in the room the body's rows leave for them. Each of a sleeve's
+ * rounds is drawn out to the width it was held at, as the yoke's are to
+ * theirs, and stands by the round of the body that is as far down the map as
+ * it: a sleeve narrows, and goes down the map the faster for it.
+ */
+const fillSleeves = ({ stitches, rounds, roundPieces }: SweaterStitches, rows: FrontRow[], body: number[][], placeOf: Map<number, number>) => {
+  for (const piece of ["sleeve-right", "sleeve-left"]) {
+    const sleeve = rounds.filter((_, index) => roundPieces[index] === piece);
+    if (sleeve.length === 0) continue;
+    const wide = sleeve[0].length;
+    /** Where each stitch held for it stands under the yoke, and how far round the sleeve it is. */
+    const held = sleeve[0].flatMap((id, index) => {
+      const place = placeOf.get(worksInto(stitches[id])[0]);
+      return place === undefined ? [] : [{ place, along: index / wide }];
+    });
+    let round = 0;
+    let [down, sleeves] = [0, 0];
+    rows.forEach((row, index) => {
+      down += body[0].length / body[index].length;
+      while (round < sleeve.length - 1 && sleeves + wide / sleeve[round].length < down) sleeves += wide / sleeve[round++].length;
+      for (const { place, along } of held) if (row.at[place] < 0) row.at[place] = sleeve[round][Math.floor(along * sleeve[round].length)];
+    });
+  }
+};
+
+/**
  * A sweater whose yoke's pattern runs on into the body - a picture down the
  * front, not bands round the yoke - as its card shows it: the front, from the
  * yoke's first patterned round to the picture's last, about the middle of the
@@ -471,7 +498,8 @@ const groundOf = (rounds: number[][], stitches: Stitch[]): SlotId => {
  *
  * The yoke's rounds are placed as `placeYoke` has them. The body's stand
  * under the yoke's last, each stitch under the one it was worked into, so
- * whatever has begun in the yoke carries straight on.
+ * whatever has begun in the yoke carries straight on. A globe's has its
+ * sleeves beside it, so that the map is whole: see `fillSleeves`.
  */
 const front = (built: SweaterStitches, globe: boolean): FrontPicture | undefined => {
   const { stitches, rounds, roundPieces } = built;
@@ -497,16 +525,22 @@ const front = (built: SweaterStitches, globe: boolean): FrontPicture | undefined
   const placeOf = new Map<number, number>();
   last.at.forEach((id, place) => id >= 0 && placeOf.set(id, place));
   const places: number[] = [];
+  /** A globe's body is drawn without them, whose part of the map is a sleeve's: see `fillSleeves`. */
+  const underarm = new Set<number>();
   rounds[yokeCount].forEach((id, index) => {
     const parent = worksInto(stitches[id])[0];
+    if (globe && !placeOf.has(parent)) underarm.add(index);
     // A stitch cast on at the underarm goes on from the stitch before it.
     places.push(placeOf.get(parent) ?? (places[index - 1] ?? 0) + 1);
   });
   for (const round of rounds.slice(yokeCount, end)) {
     const at = new Int32Array(last.period).fill(-1);
-    round.forEach((id, index) => (at[mod(places[index], last.period)] = id));
+    round.forEach((id, index) => {
+      if (!underarm.has(index)) at[mod(places[index], last.period)] = id;
+    });
     rows.push({ period: last.period, at });
   }
+  if (globe) fillSleeves(built, rows.slice(rows.length - (end - yokeCount)), rounds.slice(yokeCount, end), placeOf);
   return { rows, ground: groundOf(rounds.slice(first, end), stitches), shown: "top" };
 };
 

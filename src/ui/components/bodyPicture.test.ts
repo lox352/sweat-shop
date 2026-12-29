@@ -354,4 +354,9 @@ it("shows a globe as a flat map, every round of its yoke as wide as the last", (
     expect(new Set(row.at)).toEqual(new Set(round));
     expect(row.at[0]).toBe(round[round.length / 2]);
   });
+  // And under the equator the sleeves are beside the body, so the map is whole there too.
+  const body = built.rounds.filter((_, index) => built.roundPieces[index] === "body").slice(0, 60);
+  const from = rows.findIndex((row) => row.at.includes(body[0][0]));
+  body.forEach((_, i) => expect(rows[from + i].at.every((id) => id >= 0)).toBe(true));
+  expect(new Set(body.flatMap((_, i) => [...rows[from + i].at].filter((id) => id >= 0).map((id) => built.stitches[id].piece)))).toEqual(new Set(["body", "sleeve-left", "sleeve-right"]));
 }, 60000);

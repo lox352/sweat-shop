@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { sweaterById } from "../designs";
+import { bottomUp } from "./bottom-up";
 import { buildSweater } from "./engine";
 import { floatCatches, longestFloat } from "./rules";
-import type { Stitch } from "../../pattern/Stitch";
+import { type Stitch, isFabric } from "../../pattern/Stitch";
+import type { SweaterStitches } from "../../pattern/knitted";
 
 const round = (slots: string) =>
   [...slots].map((slot, k) => ({ id: k + 1, type: "k1", slot, piece: "yoke", links: [] }) as unknown as Stitch);
 
 describe("catching the floats", () => {
-  const caught = (slots: string, index = 0, every = false) => {
+  const caught = (slots: string, index = 0, every = false, kind = "round") => {
     const stitches = [{ id: 0, type: "castOn", slot: "A", piece: "yoke", links: [] } as unknown as Stitch, ...round(slots)];
     const rounds: number[][] = [];
     rounds[index] = stitches.slice(1).map((stitch) => stitch.id);
-    return floatCatches(stitches, rounds, Array(index + 1).fill("round"), { every }).map((id) => slots[id - 1] + id);
+    return floatCatches(stitches, rounds, Array(index + 1).fill(kind), { every }).map((id) => slots[id - 1] + id);
   };
 
   it("catches a float longer than seven, inside it and never at either end, and leaves seven alone", () => {
@@ -43,6 +45,48 @@ describe("catching the floats", () => {
     // And in a round of two yarns it comes to the same as not asking.
     expect(caught("A" + "B".repeat(16) + "A", 0, true)).toEqual(["B6", "B12"]);
   });
+
+  it("follows them along a short row, where it is asked to, and not from its end to its beginning", () => {
+    const long = "B".repeat(16);
+    expect(caught(`A${long}A`, 0, false, "wrong")).toEqual([]);
+    expect(caught(`A${long}A`, 0, true, "wrong")).toEqual(["B6", "B12"]);
+    // Nothing the other side of a run at either end for a float to hang from.
+    expect(caught(`${long}A`, 0, true, "wrong")).toEqual([]);
+    expect(caught(`A${long}`, 0, true, "wrong")).toEqual([]);
+    expect(caught(`${"AAABBB".repeat(5)}CC`, 0, true, "wrong")).toEqual([]);
+    expect(caught(`C${"AAABBB".repeat(5)}C`, 0, true, "wrong").length).toBeGreaterThanOrEqual(3);
+  });
+
+  /** The longest any yarn goes without being knitted or caught, between two stitches of it in a round, or a row. */
+  const uncaught = (built: SweaterStitches) => {
+    const longest = { round: 0, row: 0 };
+    built.rounds.forEach((ids, index) => {
+      const fabric = ids.map((id) => built.stitches[id]).filter(isFabric);
+      const closed = built.roundKinds[index] === "round";
+      for (const yarn of new Set(fabric.map((stitch) => stitch.slot))) {
+        const from = fabric.findIndex((stitch) => stitch.slot === yarn);
+        let gap = 0;
+        for (let k = 1; k <= (closed ? fabric.length : fabric.length - 1 - from); k++) {
+          const stitch = fabric[(from + k) % fabric.length];
+          if (stitch.slot === yarn && new Set(fabric.map((each) => each.slot)).size > 1) longest[closed ? "round" : "row"] = Math.max(longest[closed ? "round" : "row"], gap);
+          gap = stitch.slot === yarn || stitch.catch ? 0 : gap + 1;
+        }
+      }
+    });
+    return longest;
+  };
+
+  it("leaves none in the Whole Earth longer than eight, in its rounds or its short rows, whichever way up", () => {
+    for (const neck of ["", "-plain"]) {
+      const down = buildSweater(sweaterById(`earth-raglan${neck}`)!, "m");
+      const up = bottomUp(down);
+      for (const built of [down, up]) {
+        const { round, row } = uncaught(built);
+        expect(round).toBeLessThanOrEqual(8);
+        expect(row).toBeLessThanOrEqual(8);
+      }
+    }
+  }, 120000);
 
   it("leaves no float in a sampler longer than seven between catches", () => {
     const built = buildSweater(sweaterById("wool-week-strips-once-oldest")!, "l");

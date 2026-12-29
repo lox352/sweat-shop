@@ -1,301 +1,301 @@
 {
  "earth-fitted": {
   "2xl": {
-   "current": "161123b01aaf",
+   "current": "881b5e10c6c8",
    "up": {
-    "current": "fa5e22e77efe"
+    "current": "6952a76829d0"
    }
   },
   "3xl": {
-   "current": "3b8607de33da",
+   "current": "492b43213f47",
    "up": {
-    "current": "cd867af6e344"
+    "current": "eb3563856e87"
    }
   },
   "4xl": {
-   "current": "762c5ad7fca4",
+   "current": "709c95ca6ea0",
    "up": {
-    "current": "7699b1dc1cea"
+    "current": "1558decfcf90"
    }
   },
   "l": {
-   "current": "749b2eae9326",
+   "current": "0b86cea0e596",
    "up": {
-    "current": "765245f87740"
+    "current": "850e0c5596e6"
    }
   },
   "m": {
-   "current": "197ebc5c7f0a",
+   "current": "202a30ec8d38",
    "up": {
-    "current": "eb1b2dd9b012"
+    "current": "ea9b93470e67"
    }
   },
   "s": {
-   "current": "65e1f84f0ab2",
+   "current": "f88578b0cd55",
    "up": {
-    "current": "ff2e2352a55d"
+    "current": "e2e4b82b1f94"
    }
   },
   "xl": {
-   "current": "5e86a9b7d23b",
+   "current": "1340b6b87a13",
    "up": {
-    "current": "3e1105a80dd6"
+    "current": "bb76806c7937"
    }
   },
   "xs": {
-   "current": "162e701c7346",
+   "current": "a6611a9a85f3",
    "up": {
-    "current": "bcf52d74b03c"
+    "current": "dc4d67fb7586"
    }
   }
  },
  "earth-fitted-plain": {
   "2xl": {
-   "current": "0c199b1b524d",
+   "current": "466c3464b7a4",
    "up": {
-    "current": "8f30e6879f49"
+    "current": "ed799dbed428"
    }
   },
   "3xl": {
-   "current": "8a9a2ffa98ff",
+   "current": "5fc978d69a15",
    "up": {
-    "current": "b34a5f442f1e"
+    "current": "372f1682de05"
    }
   },
   "4xl": {
-   "current": "94b32e67040b",
+   "current": "25deb1188e93",
    "up": {
-    "current": "3442a30ad884"
+    "current": "fdeea46c98d2"
    }
   },
   "l": {
-   "current": "ef5fb5ee1d47",
+   "current": "14bbfb3a9657",
    "up": {
-    "current": "45fc86e60b80"
+    "current": "755b65553543"
    }
   },
   "m": {
-   "current": "c62bc19a2474",
+   "current": "7a0f7e7ac3e9",
    "up": {
-    "current": "f21ecccec679"
+    "current": "3735539fd024"
    }
   },
   "s": {
-   "current": "23ee9fdef014",
+   "current": "4c54dc029084",
    "up": {
-    "current": "e1331e220df1"
+    "current": "291964b752bc"
    }
   },
   "xl": {
-   "current": "c79a7373ea7d",
+   "current": "a1d4614b9fa0",
    "up": {
-    "current": "c39738742236"
+    "current": "fc51003cd1bd"
    }
   },
   "xs": {
-   "current": "1895a40bb082",
+   "current": "a07e9a0dd005",
    "up": {
-    "current": "c65866cf89c4"
+    "current": "74d497df39d5"
    }
   }
  },
  "earth-raglan": {
   "2xl": {
-   "current": "49d6cdd830e0",
+   "current": "974ea4b69526",
    "up": {
-    "current": "2d7760b93f35"
+    "current": "ade2b2f9d94f"
    }
   },
   "3xl": {
-   "current": "eb1bcc7ab1d0",
+   "current": "dd82e637fdd5",
    "up": {
-    "current": "e4b9ce1c6b0c"
+    "current": "f5163fac4d73"
    }
   },
   "4xl": {
-   "current": "af72bd3dd601",
+   "current": "9af3ad3f8a7e",
    "up": {
-    "current": "e5bbd5e09d54"
+    "current": "7bf852c1604d"
    }
   },
   "l": {
-   "current": "6ab5814ce651",
+   "current": "829edb3196de",
    "up": {
-    "current": "81b11ddb5365"
+    "current": "6ea8ba5bf083"
    }
   },
   "m": {
-   "current": "0af0d7ec2b1d",
+   "current": "42305fd9a2da",
    "up": {
-    "current": "5d97e070bbf1"
+    "current": "87955e2d8b8a"
    }
   },
   "s": {
-   "current": "9768f0ed5383",
+   "current": "d47343269c3a",
    "up": {
-    "current": "04e27e1fcf67"
+    "current": "e03e7e0c40fe"
    }
   },
   "xl": {
-   "current": "6c1a883e018e",
+   "current": "48f8d37e0a5e",
    "up": {
-    "current": "2eefdb2f829e"
+    "current": "9e245acbe1a0"
    }
   },
   "xs": {
-   "current": "9cfeaf75a744",
+   "current": "22b78ac284b1",
    "up": {
-    "current": "d1fc9bb25ed6"
+    "current": "920579955d38"
    }
   }
  },
  "earth-raglan-plain": {
   "2xl": {
-   "current": "21149a86d8ed",
+   "current": "cb9260a3e5d3",
    "up": {
-    "current": "e420df889c3b"
+    "current": "62c39bc65724"
    }
   },
   "3xl": {
-   "current": "b1ad2bd064aa",
+   "current": "378c8974f12d",
    "up": {
-    "current": "3796e5e09719"
+    "current": "677992d55012"
    }
   },
   "4xl": {
-   "current": "12983ccadc0a",
+   "current": "396357823a66",
    "up": {
-    "current": "9b30613d1831"
+    "current": "331197c487dd"
    }
   },
   "l": {
-   "current": "f66a48ee9713",
+   "current": "bf1d8f736a0c",
    "up": {
-    "current": "b34d585d91e7"
+    "current": "942c4abe2ae9"
    }
   },
   "m": {
-   "current": "2c4e45d006cc",
+   "current": "3aacefa05e24",
    "up": {
-    "current": "0ca5d5ab4f42"
+    "current": "7de821f5af96"
    }
   },
   "s": {
-   "current": "7ae8045103ca",
+   "current": "fa756ea47a8e",
    "up": {
-    "current": "0d422cd1c65b"
+    "current": "03b3aa88bcae"
    }
   },
   "xl": {
-   "current": "493e3d087dca",
+   "current": "81b3ace02be0",
    "up": {
-    "current": "de15a154838a"
+    "current": "b033b37dce14"
    }
   },
   "xs": {
-   "current": "7f9418d9abf0",
+   "current": "5f38364d2431",
    "up": {
-    "current": "4f16c7c9ae6a"
+    "current": "4cb6db59f77f"
    }
   }
  },
  "earth-round": {
   "2xl": {
-   "current": "f024afdb7813",
+   "current": "34a6eb98c790",
    "up": {
-    "current": "1f4559e3425d"
+    "current": "4c5fbb865e1c"
    }
   },
   "3xl": {
-   "current": "13ff003a3bed",
+   "current": "01210670a71a",
    "up": {
-    "current": "9f70956ab1d8"
+    "current": "c492c64a3352"
    }
   },
   "4xl": {
-   "current": "549689a7aa7b",
+   "current": "238496fb3966",
    "up": {
-    "current": "f86447e9d5d0"
+    "current": "657cdba6ea1e"
    }
   },
   "l": {
-   "current": "bcba3be4ab77",
+   "current": "cf298b2e62d1",
    "up": {
-    "current": "d4454a665b51"
+    "current": "698f455d8dd1"
    }
   },
   "m": {
-   "current": "6485e65d09bb",
+   "current": "7cabebaff553",
    "up": {
-    "current": "cc241bee3cef"
+    "current": "775970243178"
    }
   },
   "s": {
-   "current": "77ebe7d492b7",
+   "current": "dfc12713d482",
    "up": {
-    "current": "2a35e558a041"
+    "current": "b3d2a07982ff"
    }
   },
   "xl": {
-   "current": "f1674b5e51af",
+   "current": "03a46eb921df",
    "up": {
-    "current": "c831e54a57d3"
+    "current": "01a390b84733"
    }
   },
   "xs": {
-   "current": "1d38beede218",
+   "current": "aceb66e202c4",
    "up": {
-    "current": "e84371345afa"
+    "current": "fa899c6c7fd9"
    }
   }
  },
  "earth-round-plain": {
   "2xl": {
-   "current": "b33f16c96d03",
+   "current": "afeab39912e4",
    "up": {
-    "current": "23e9c5cb7a04"
+    "current": "090aed551169"
    }
   },
   "3xl": {
-   "current": "a4d99e43e700",
+   "current": "f0fe9bfa9dc2",
    "up": {
-    "current": "49c8fbae2295"
+    "current": "c3aace5f0034"
    }
   },
   "4xl": {
-   "current": "62140f655304",
+   "current": "d71c8315c73f",
    "up": {
-    "current": "e4c1347b061f"
+    "current": "3c6c4e2fa16c"
    }
   },
   "l": {
-   "current": "c2bde6559dbe",
+   "current": "9595e18c51b2",
    "up": {
-    "current": "740009e492a5"
+    "current": "5390dc8f120d"
    }
   },
   "m": {
-   "current": "138d7629186f",
+   "current": "200766c58c3b",
    "up": {
-    "current": "a0596fb05679"
+    "current": "339f56cb0069"
    }
   },
   "s": {
-   "current": "f80e7756becc",
+   "current": "d91e81fe4824",
    "up": {
-    "current": "819590d67420"
+    "current": "3d7d2d90cae2"
    }
   },
   "xl": {
-   "current": "8ae9d61a17a9",
+   "current": "26cc08bae5b4",
    "up": {
-    "current": "54269bb0e89e"
+    "current": "fa559c6d9814"
    }
   },
   "xs": {
-   "current": "1d6940eaa8dd",
+   "current": "a581f361a36d",
    "up": {
-    "current": "738ef9ba7388"
+    "current": "18d37272a7cb"
    }
   }
  },

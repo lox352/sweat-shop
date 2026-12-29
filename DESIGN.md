@@ -939,13 +939,14 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
   a third of a degree, in sea, land, ice and desert. Bare ground past 54
   degrees is taken for ice, and specks of ice in the deserts for desert. The
   sea ice is drawn by hand from its usual least extent at the end of summer.
-- **What it asks of a knitter.** In the medium raglan 220 of the 480 rounds
+- **What it asks of a knitter.** In the medium raglan 226 of the 480 rounds
   are in three yarns and one is in four. Three
   yarns or more means one can be carried a long way behind short runs of the
   others, where no single run is long enough to be caught: so each is followed
-  round, and caught every seven stitches or so (`everyYarn` in
-  `src/compiler/engine/rules.ts`). The ocean's own long floats are caught as
-  any design's are.
+  round, and along the short rows behind the neck, and caught every seven
+  stitches or so (`everyYarn` in `src/compiler/engine/rules.ts`). The ocean's
+  own long floats are caught as any design's are. The balls to buy count every
+  yarn a round has as carried all the way round it.
 - **Colours.** A the sea, B land, C ice, D desert, in five colourways of
   Spindrift. *From above* is the site's own: Clyde Blue, Moss, White, Camel.
 

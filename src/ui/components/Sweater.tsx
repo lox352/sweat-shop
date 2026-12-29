@@ -223,9 +223,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   // What that adds to the wools the design lists.
   const added = useMemo(() => woolsAdded(trimmed(published, trim), colourway), [published, trim, colourway]);
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
+  const carriesAll = !!sweater.globe;
   const metres = useMemo(
-    () => (pageOf ? metresFor({}, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor(size, stitches, rounds)),
-    [size, pageOf, stitches, rounds],
+    () => (pageOf ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
+    [size, pageOf, stitches, rounds, carriesAll],
   );
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
   // Pictured whole, every stitch in its wool.

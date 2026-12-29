@@ -1,175 +1,176 @@
 Whole Earth, raglan, size L
 28 sts and 32 rounds to 10cm on 3.25mm needles, ribbing on 2.75mm.
+The yarn of every stitch is on the chart: its picture is laid over the whole jumper, and is not in these rounds.
 
 Neck and yoke (yoke)
-  Cast on 132 in A. (132 sts) [rib]
+  Cast on 132. (132 sts) [rib]
   Join to work in the round.
-  8 rounds of k1, p1 in A. Markers: after 0, place for the start of the round; after 22, place for the right back raglan line; after 44, place for the right front raglan line; after 88, place for the left front raglan line; after 110, place for the left back raglan line. [rib]
+  8 rounds of k1, p1. Markers: after 0, place for the start of the round; after 22, place for the right back raglan line; after 44, place for the right front raglan line; after 88, place for the left front raglan line; after 110, place for the left back raglan line. [rib]
   Change to the main needles.
-  German short rows in A: 3 pairs, the first 21 sts past the beginning of the round, each 7 further.
-  Shaping round in A: k21, m1, [k1] x 2, m1, k20, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k20, m1, [k1] x 2, m1, k21, to 140 sts.
-  Shaping round in A: k22, m1, k1, k24, k1, m1, k44, m1, k1, k24, k1, m1, k22, to 144 sts.
-  Shaping round in A: k23, m1, [k1] x 2, m1, k22, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k22, m1, [k1] x 2, m1, k23, to 152 sts.
-  1 round of k1 in A.
-  Shaping round in A: k24, m1, [k1] x 2, m1, k24, m1, [k1] x 2, m1, k48, m1, [k1] x 2, m1, k24, m1, [k1] x 2, m1, k24, to 160 sts.
-  Shaping round in A: k25, m1, k1, k28, k1, m1, k50, m1, k1, k28, k1, m1, k25, to 164 sts.
-  Shaping round in A: k26, m1, [k1] x 2, m1, k26, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k26, m1, [k1] x 2, m1, k26, to 172 sts.
-  Shaping round in A: k27, m1, k1, k30, k1, m1, k54, m1, k1, k30, k1, m1, k27, to 176 sts.
-  Shaping round in A: k28, m1, [k1] x 2, m1, k28, m1, [k1] x 2, m1, k56, m1, [k1] x 2, m1, k28, m1, [k1] x 2, m1, k28, to 184 sts.
-  Shaping round in A: k29, m1, k1, k32, k1, m1, k58, m1, k1, k32, k1, m1, k29, to 188 sts.
-  Shaping round in A: k30, m1, [k1] x 2, m1, k30, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k30, m1, [k1] x 2, m1, k30, to 196 sts.
-  1 round of k1 in A.
-  Shaping round in A: k31, m1, [k1] x 2, m1, k32, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k32, m1, [k1] x 2, m1, k31, to 204 sts.
-  Shaping round in A: k32, m1, [k1] x 2, m1, k34, m1, [k1] x 2, m1, k64, m1, [k1] x 2, m1, k34, m1, [k1] x 2, m1, k32, to 212 sts.
-  Shaping round in A: k33, m1, k1, k38, k1, m1, k66, m1, k1, k38, k1, m1, k33, to 216 sts.
-  Shaping round in A: k34, m1, [k1] x 2, m1, k36, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k36, m1, [k1] x 2, m1, k34, to 224 sts.
-  Shaping round in A: k35, m1, k1, k40, k1, m1, k70, m1, k1, k40, k1, m1, k35, to 228 sts.
-  Shaping round in A: k36, m1, [k1] x 2, m1, k38, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k38, m1, [k1] x 2, m1, k36, to 236 sts.
-  Shaping round in A: k37, m1, k1, k42, k1, m1, k74, m1, k1, k42, k1, m1, k37, to 240 sts.
-  Shaping round in A: k39, k1, m1, k40, m1, k1, k78, k1, m1, k40, m1, k1, k39, to 244 sts.
-  Shaping round in A: k38, m1, k1, k44, k1, m1, k76, m1, k1, k44, k1, m1, k38, to 248 sts.
-  Shaping round in A: k39, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k39, to 256 sts.
-  Shaping round in A: k40, m1, k1, k46, k1, m1, k80, m1, k1, k46, k1, m1, k40, to 260 sts.
-  Shaping round in A: k41, m1, [k1] x 2, m1, k44, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k44, m1, [k1] x 2, m1, k41, to 268 sts.
-  Shaping round in A: k42, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k42, to 276 sts.
-  Shaping round in A: k43, m1, k1, k50, k1, m1, k86, m1, k1, k50, k1, m1, k43, to 280 sts.
-  Shaping round in A: k45, k1, m1, k48, m1, k1, k90, k1, m1, k48, m1, k1, k45, to 284 sts.
-  Shaping round in A: k44, m1, k1, k52, k1, m1, k88, m1, k1, k52, k1, m1, k44, to 288 sts.
-  Shaping round in A: k45, m1, [k1] x 2, m1, k50, m1, [k1] x 2, m1, k90, m1, [k1] x 2, m1, k50, m1, [k1] x 2, m1, k45, to 296 sts.
-  Shaping round in A: k46, m1, k1, k54, k1, m1, k92, m1, k1, k54, k1, m1, k46, to 300 sts.
-  Shaping round in A: k47, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k94, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k47, to 308 sts.
-  Shaping round in A: k48, m1, k1, k56, k1, m1, k96, m1, k1, k56, k1, m1, k48, to 312 sts.
-  Shaping round in A: k49, m1, [k1] x 2, m1, k54, m1, [k1] x 2, m1, k98, m1, [k1] x 2, m1, k54, m1, [k1] x 2, m1, k49, to 320 sts.
-  Shaping round in A: k50, m1, k1, k58, k1, m1, k100, m1, k1, k58, k1, m1, k50, to 324 sts.
-  Shaping round in A: k52, k1, m1, k56, m1, k1, k104, k1, m1, k56, m1, k1, k52, to 328 sts.
-  Shaping round in A: k51, m1, k1, k60, k1, m1, k102, m1, k1, k60, k1, m1, k51, to 332 sts.
-  Shaping round in A: k52, m1, [k1] x 2, m1, k58, m1, [k1] x 2, m1, k104, m1, [k1] x 2, m1, k58, m1, [k1] x 2, m1, k52, to 340 sts.
-  Shaping round in A: k53, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k106, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k53, to 348 sts.
-  Shaping round in A: k54, m1, k1, k64, k1, m1, k108, m1, k1, k64, k1, m1, k54, to 352 sts.
-  Shaping round in A: k55, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k110, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k55, to 360 sts.
-  Shaping round in A: k56, m1, k1, k66, k1, m1, k112, m1, k1, k66, k1, m1, k56, to 364 sts.
-  Shaping round in A: k58, k1, m1, k64, m1, k1, k116, k1, m1, k64, m1, k1, k58, to 368 sts.
-  Shaping round in A: k57, m1, k1, k68, k1, m1, k114, m1, k1, k68, k1, m1, k57, to 372 sts.
-  Shaping round in A: k58, m1, [k1] x 2, m1, k66, m1, [k1] x 2, m1, k116, m1, [k1] x 2, m1, k66, m1, [k1] x 2, m1, k58, to 380 sts.
-  Shaping round in A: k59, m1, k1, k70, k1, m1, k118, m1, k1, k70, k1, m1, k59, to 384 sts.
-  Shaping round in A: k60, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k120, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k60, to 392 sts.
-  Shaping round in A: k61, m1, k1, k72, k1, m1, k122, m1, k1, k72, k1, m1, k61, to 396 sts.
-  Shaping round in A: k62, m1, [k1] x 2, m1, k70, m1, [k1] x 2, m1, k124, m1, [k1] x 2, m1, k70, m1, [k1] x 2, m1, k62, to 404 sts.
-  Shaping round in A: k63, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k126, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k63, to 412 sts.
-  1 round of k1 in A.
-  Shaping round in A: k64, m1, [k1] x 2, m1, k74, m1, [k1] x 2, m1, k128, m1, [k1] x 2, m1, k74, m1, [k1] x 2, m1, k64, to 420 sts.
-  Shaping round in A: k65, m1, k1, k78, k1, m1, k130, m1, k1, k78, k1, m1, k65, to 424 sts.
-  Shaping round in A: k66, m1, [k1] x 2, m1, k76, m1, [k1] x 2, m1, k132, m1, [k1] x 2, m1, k76, m1, [k1] x 2, m1, k66, to 432 sts.
-  Shaping round in A: k67, m1, k1, k80, k1, m1, k134, m1, k1, k80, k1, m1, k67, to 436 sts.
-  Shaping round in A: k68, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k136, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k68, to 444 sts.
-  Shaping round in A: k69, m1, k1, k82, k1, m1, k138, m1, k1, k82, k1, m1, k69, to 448 sts.
-  Shaping round in A: k70, m1, [k1] x 2, m1, k80, m1, [k1] x 2, m1, k140, m1, [k1] x 2, m1, k80, m1, [k1] x 2, m1, k70, to 456 sts.
-  1 round of k1 in A.
-  Shaping round in A: k71, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k142, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k71, to 464 sts.
-  Shaping round in A: k72, m1, k1, k86, k1, m1, k144, m1, k1, k86, k1, m1, k72, to 468 sts.
-  Shaping round in A: k73, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k146, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k73, to 476 sts.
+  German short rows: 3 pairs, the first 21 sts past the beginning of the round, each 7 further.
+  Shaping round: k21, m1, [k1] x 2, m1, k20, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k20, m1, [k1] x 2, m1, k21, to 140 sts.
+  Shaping round: k22, m1, k1, k24, k1, m1, k44, m1, k1, k24, k1, m1, k22, to 144 sts.
+  Shaping round: k23, m1, [k1] x 2, m1, k22, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k22, m1, [k1] x 2, m1, k23, to 152 sts.
+  1 round of k1.
+  Shaping round: k24, m1, [k1] x 2, m1, k24, m1, [k1] x 2, m1, k48, m1, [k1] x 2, m1, k24, m1, [k1] x 2, m1, k24, to 160 sts.
+  Shaping round: k25, m1, k1, k28, k1, m1, k50, m1, k1, k28, k1, m1, k25, to 164 sts.
+  Shaping round: k26, m1, [k1] x 2, m1, k26, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k26, m1, [k1] x 2, m1, k26, to 172 sts.
+  Shaping round: k27, m1, k1, k30, k1, m1, k54, m1, k1, k30, k1, m1, k27, to 176 sts.
+  Shaping round: k28, m1, [k1] x 2, m1, k28, m1, [k1] x 2, m1, k56, m1, [k1] x 2, m1, k28, m1, [k1] x 2, m1, k28, to 184 sts.
+  Shaping round: k29, m1, k1, k32, k1, m1, k58, m1, k1, k32, k1, m1, k29, to 188 sts.
+  Shaping round: k30, m1, [k1] x 2, m1, k30, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k30, m1, [k1] x 2, m1, k30, to 196 sts.
+  1 round of k1.
+  Shaping round: k31, m1, [k1] x 2, m1, k32, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k32, m1, [k1] x 2, m1, k31, to 204 sts.
+  Shaping round: k32, m1, [k1] x 2, m1, k34, m1, [k1] x 2, m1, k64, m1, [k1] x 2, m1, k34, m1, [k1] x 2, m1, k32, to 212 sts.
+  Shaping round: k33, m1, k1, k38, k1, m1, k66, m1, k1, k38, k1, m1, k33, to 216 sts.
+  Shaping round: k34, m1, [k1] x 2, m1, k36, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k36, m1, [k1] x 2, m1, k34, to 224 sts.
+  Shaping round: k35, m1, k1, k40, k1, m1, k70, m1, k1, k40, k1, m1, k35, to 228 sts.
+  Shaping round: k36, m1, [k1] x 2, m1, k38, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k38, m1, [k1] x 2, m1, k36, to 236 sts.
+  Shaping round: k37, m1, k1, k42, k1, m1, k74, m1, k1, k42, k1, m1, k37, to 240 sts.
+  Shaping round: k39, k1, m1, k40, m1, k1, k78, k1, m1, k40, m1, k1, k39, to 244 sts.
+  Shaping round: k38, m1, k1, k44, k1, m1, k76, m1, k1, k44, k1, m1, k38, to 248 sts.
+  Shaping round: k39, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k42, m1, [k1] x 2, m1, k39, to 256 sts.
+  Shaping round: k40, m1, k1, k46, k1, m1, k80, m1, k1, k46, k1, m1, k40, to 260 sts.
+  Shaping round: k41, m1, [k1] x 2, m1, k44, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k44, m1, [k1] x 2, m1, k41, to 268 sts.
+  Shaping round: k42, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k46, m1, [k1] x 2, m1, k42, to 276 sts.
+  Shaping round: k43, m1, k1, k50, k1, m1, k86, m1, k1, k50, k1, m1, k43, to 280 sts.
+  Shaping round: k45, k1, m1, k48, m1, k1, k90, k1, m1, k48, m1, k1, k45, to 284 sts.
+  Shaping round: k44, m1, k1, k52, k1, m1, k88, m1, k1, k52, k1, m1, k44, to 288 sts.
+  Shaping round: k45, m1, [k1] x 2, m1, k50, m1, [k1] x 2, m1, k90, m1, [k1] x 2, m1, k50, m1, [k1] x 2, m1, k45, to 296 sts.
+  Shaping round: k46, m1, k1, k54, k1, m1, k92, m1, k1, k54, k1, m1, k46, to 300 sts.
+  Shaping round: k47, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k94, m1, [k1] x 2, m1, k52, m1, [k1] x 2, m1, k47, to 308 sts.
+  Shaping round: k48, m1, k1, k56, k1, m1, k96, m1, k1, k56, k1, m1, k48, to 312 sts.
+  Shaping round: k49, m1, [k1] x 2, m1, k54, m1, [k1] x 2, m1, k98, m1, [k1] x 2, m1, k54, m1, [k1] x 2, m1, k49, to 320 sts.
+  Shaping round: k50, m1, k1, k58, k1, m1, k100, m1, k1, k58, k1, m1, k50, to 324 sts.
+  Shaping round: k52, k1, m1, k56, m1, k1, k104, k1, m1, k56, m1, k1, k52, to 328 sts.
+  Shaping round: k51, m1, k1, k60, k1, m1, k102, m1, k1, k60, k1, m1, k51, to 332 sts.
+  Shaping round: k52, m1, [k1] x 2, m1, k58, m1, [k1] x 2, m1, k104, m1, [k1] x 2, m1, k58, m1, [k1] x 2, m1, k52, to 340 sts.
+  Shaping round: k53, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k106, m1, [k1] x 2, m1, k60, m1, [k1] x 2, m1, k53, to 348 sts.
+  Shaping round: k54, m1, k1, k64, k1, m1, k108, m1, k1, k64, k1, m1, k54, to 352 sts.
+  Shaping round: k55, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k110, m1, [k1] x 2, m1, k62, m1, [k1] x 2, m1, k55, to 360 sts.
+  Shaping round: k56, m1, k1, k66, k1, m1, k112, m1, k1, k66, k1, m1, k56, to 364 sts.
+  Shaping round: k58, k1, m1, k64, m1, k1, k116, k1, m1, k64, m1, k1, k58, to 368 sts.
+  Shaping round: k57, m1, k1, k68, k1, m1, k114, m1, k1, k68, k1, m1, k57, to 372 sts.
+  Shaping round: k58, m1, [k1] x 2, m1, k66, m1, [k1] x 2, m1, k116, m1, [k1] x 2, m1, k66, m1, [k1] x 2, m1, k58, to 380 sts.
+  Shaping round: k59, m1, k1, k70, k1, m1, k118, m1, k1, k70, k1, m1, k59, to 384 sts.
+  Shaping round: k60, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k120, m1, [k1] x 2, m1, k68, m1, [k1] x 2, m1, k60, to 392 sts.
+  Shaping round: k61, m1, k1, k72, k1, m1, k122, m1, k1, k72, k1, m1, k61, to 396 sts.
+  Shaping round: k62, m1, [k1] x 2, m1, k70, m1, [k1] x 2, m1, k124, m1, [k1] x 2, m1, k70, m1, [k1] x 2, m1, k62, to 404 sts.
+  Shaping round: k63, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k126, m1, [k1] x 2, m1, k72, m1, [k1] x 2, m1, k63, to 412 sts.
+  1 round of k1.
+  Shaping round: k64, m1, [k1] x 2, m1, k74, m1, [k1] x 2, m1, k128, m1, [k1] x 2, m1, k74, m1, [k1] x 2, m1, k64, to 420 sts.
+  Shaping round: k65, m1, k1, k78, k1, m1, k130, m1, k1, k78, k1, m1, k65, to 424 sts.
+  Shaping round: k66, m1, [k1] x 2, m1, k76, m1, [k1] x 2, m1, k132, m1, [k1] x 2, m1, k76, m1, [k1] x 2, m1, k66, to 432 sts.
+  Shaping round: k67, m1, k1, k80, k1, m1, k134, m1, k1, k80, k1, m1, k67, to 436 sts.
+  Shaping round: k68, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k136, m1, [k1] x 2, m1, k78, m1, [k1] x 2, m1, k68, to 444 sts.
+  Shaping round: k69, m1, k1, k82, k1, m1, k138, m1, k1, k82, k1, m1, k69, to 448 sts.
+  Shaping round: k70, m1, [k1] x 2, m1, k80, m1, [k1] x 2, m1, k140, m1, [k1] x 2, m1, k80, m1, [k1] x 2, m1, k70, to 456 sts.
+  1 round of k1.
+  Shaping round: k71, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k142, m1, [k1] x 2, m1, k82, m1, [k1] x 2, m1, k71, to 464 sts.
+  Shaping round: k72, m1, k1, k86, k1, m1, k144, m1, k1, k86, k1, m1, k72, to 468 sts.
+  Shaping round: k73, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k146, m1, [k1] x 2, m1, k84, m1, [k1] x 2, m1, k73, to 476 sts.
 
 Body (body)
-  Divide, in A: k75, remove marker for the right back raglan line, put 88 on hold for sleeve-right, remove marker for the right front raglan line, cast on 12, k150, remove marker for the left front raglan line, put 88 on hold for sleeve-left, remove marker for the left back raglan line, cast on 12, k75. (324 sts)
-  104 rounds of k1 in A.
+  Divide: k75, remove marker for the right back raglan line, put 88 on hold for sleeve-right, remove marker for the right front raglan line, cast on 12, k150, remove marker for the left front raglan line, put 88 on hold for sleeve-left, remove marker for the left back raglan line, cast on 12, k75. (324 sts)
+  104 rounds of k1.
   Change to the ribbing needles.
-  16 rounds of k1, p1 in A. [rib]
-  Bind off in pattern, (k1, p1), in A. [rib]
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]
 
 Right sleeve (sleeve-right)
-  Begin sleeve-right: pick up and knit 6, knit the held stitches, pick up and knit 6, in A.
-  13 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k94, ssk, k1, to 98 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k92, ssk, k1, to 96 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k90, ssk, k1, to 94 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k88, ssk, k1, to 92 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k86, ssk, k1, to 90 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k84, ssk, k1, to 88 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k82, ssk, k1, to 86 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k80, ssk, k1, to 84 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k78, ssk, k1, to 82 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k76, ssk, k1, to 80 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k74, ssk, k1, to 78 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k72, ssk, k1, to 76 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k70, ssk, k1, to 74 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k68, ssk, k1, to 72 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k66, ssk, k1, to 70 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k64, ssk, k1, to 68 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k62, ssk, k1, to 66 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k60, ssk, k1, to 64 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k58, ssk, k1, to 62 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k56, ssk, k1, to 60 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k54, ssk, k1, to 58 sts.
-  15 rounds of k1 in A.
+  Begin sleeve-right: pick up and knit 6, knit the held stitches, pick up and knit 6.
+  13 rounds of k1.
+  Shaping round: k1, k2tog, k94, ssk, k1, to 98 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k92, ssk, k1, to 96 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k90, ssk, k1, to 94 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k88, ssk, k1, to 92 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k86, ssk, k1, to 90 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k84, ssk, k1, to 88 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k82, ssk, k1, to 86 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k80, ssk, k1, to 84 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k78, ssk, k1, to 82 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k76, ssk, k1, to 80 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k74, ssk, k1, to 78 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k72, ssk, k1, to 76 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k70, ssk, k1, to 74 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k68, ssk, k1, to 72 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k66, ssk, k1, to 70 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k64, ssk, k1, to 68 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k62, ssk, k1, to 66 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k60, ssk, k1, to 64 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k58, ssk, k1, to 62 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k56, ssk, k1, to 60 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k54, ssk, k1, to 58 sts.
+  15 rounds of k1.
   Change to the ribbing needles.
-  16 rounds of k1, p1 in A. [rib]
-  Bind off in pattern, (k1, p1), in A. [rib]
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]
 
 Left sleeve (sleeve-left)
-  Begin sleeve-left: pick up and knit 6, knit the held stitches, pick up and knit 6, in A.
-  13 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k94, ssk, k1, to 98 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k92, ssk, k1, to 96 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k90, ssk, k1, to 94 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k88, ssk, k1, to 92 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k86, ssk, k1, to 90 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k84, ssk, k1, to 88 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k82, ssk, k1, to 86 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k80, ssk, k1, to 84 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k78, ssk, k1, to 82 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k76, ssk, k1, to 80 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k74, ssk, k1, to 78 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k72, ssk, k1, to 76 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k70, ssk, k1, to 74 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k68, ssk, k1, to 72 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k66, ssk, k1, to 70 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k64, ssk, k1, to 68 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k62, ssk, k1, to 66 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k60, ssk, k1, to 64 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k58, ssk, k1, to 62 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k56, ssk, k1, to 60 sts.
-  4 rounds of k1 in A.
-  Shaping round in A: k1, k2tog, k54, ssk, k1, to 58 sts.
-  15 rounds of k1 in A.
+  Begin sleeve-left: pick up and knit 6, knit the held stitches, pick up and knit 6.
+  13 rounds of k1.
+  Shaping round: k1, k2tog, k94, ssk, k1, to 98 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k92, ssk, k1, to 96 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k90, ssk, k1, to 94 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k88, ssk, k1, to 92 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k86, ssk, k1, to 90 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k84, ssk, k1, to 88 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k82, ssk, k1, to 86 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k80, ssk, k1, to 84 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k78, ssk, k1, to 82 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k76, ssk, k1, to 80 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k74, ssk, k1, to 78 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k72, ssk, k1, to 76 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k70, ssk, k1, to 74 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k68, ssk, k1, to 72 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k66, ssk, k1, to 70 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k64, ssk, k1, to 68 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k62, ssk, k1, to 66 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k60, ssk, k1, to 64 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k58, ssk, k1, to 62 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k56, ssk, k1, to 60 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k54, ssk, k1, to 58 sts.
+  15 rounds of k1.
   Change to the ribbing needles.
-  16 rounds of k1, p1 in A. [rib]
-  Bind off in pattern, (k1, p1), in A. [rib]
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]
