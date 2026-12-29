@@ -4,7 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { cmPerUnit } from "../../constants";
 import type { Body } from "../../body/body";
-import type { Tension } from "../../pattern/design";
+import type { SlotId, Tension } from "../../pattern/design";
 import { isFabric } from "../../pattern/Stitch";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { type Palette, type Pulse, rgbOf, yarnFor } from "../../reading/palette";
@@ -44,10 +44,17 @@ export interface SweaterStageProps {
   surface?: HTMLElement;
   /** Knitted the other way up from this knitting, which it is drawn as: every stitch turned over. See StitchInstances. */
   turned?: boolean;
+  /**
+   * Yarns to draw it in instead of its own, where something is being laid on
+   * it (see globe/lay): each stitch's, in the order they are drawn, by its
+   * number among `slots`. The stitches are where they were, so another set
+   * costs their colours and no more.
+   */
+  dyed?: { yarns: Uint8Array; slots: SlotId[] };
 }
 
 /** A sweater as it is drawn: what it is, where its stitches are, and who is in it. */
-interface Scene extends Pick<SweaterStageProps, "knitting" | "palette" | "soFar" | "worked" | "tension" | "turned"> {
+interface Scene extends Pick<SweaterStageProps, "knitting" | "palette" | "soFar" | "worked" | "tension" | "turned" | "dyed"> {
   /** Which sweater it is, and which way up its stitches are: its wools and what is worked of it may change, and it is still that one. */
   key: string;
   positions: Float32Array;
@@ -65,7 +72,7 @@ const keyOf = (positions: Float32Array, turned: boolean | undefined): string => 
 
 /** A sweater, and whoever is wearing it. */
 const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; reducedMotion: boolean; pulse?: Pulse; onLook?: SweaterStageProps["onLook"] }> = ({
-  scene: { knitting: built, palette, soFar, worked: given, tension, turned, positions, body },
+  scene: { knitting: built, palette, soFar, worked: given, tension, turned, dyed, positions, body },
   hidden,
   onPlaced,
   reducedMotion,
@@ -74,14 +81,24 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
 }) => {
   // In the order StitchInstances draws them, which the colours have to match.
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
+  const laid = dyed && dyed.yarns.length === drawn.length ? dyed : undefined;
+  const slotAt = useRef<(index: number) => SlotId | undefined>(() => undefined);
+  slotAt.current = (index) => (laid ? laid.slots[laid.yarns[index]] : drawn[index]?.slot);
   const colours = useMemo(() => {
     const out = new Float32Array(drawn.length * 3);
-    drawn.forEach((stitch, index) => {
-      const [r, g, b] = rgbOf(yarnFor(palette, stitch.slot).hex);
-      out.set([r / 255, g / 255, b / 255], index * 3);
-    });
+    // Each yarn's colour, worked out once and not once a stitch.
+    const wools = new Map<SlotId, [number, number, number]>();
+    const woolOf = (slot: SlotId) => {
+      let wool = wools.get(slot);
+      if (!wool) {
+        const [r, g, b] = rgbOf(yarnFor(palette, slot).hex);
+        wools.set(slot, (wool = [r / 255, g / 255, b / 255]));
+      }
+      return wool;
+    };
+    drawn.forEach((stitch, index) => out.set(woolOf(laid ? laid.slots[laid.yarns[index]] : stitch.slot), index * 3));
     return out;
-  }, [drawn, palette]);
+  }, [drawn, palette, laid]);
 
   const worked = useMemo(
     () => (given && given.length === drawn.length ? given : new Float32Array(drawn.map((stitch) => (isWorked(soFar, stitch.id) ? 1 : 0)))),
@@ -90,7 +107,7 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
 
   const stitchesRef = useRef<THREE.InstancedMesh>(null);
   const bodyRef = useRef<THREE.Mesh>(null);
-  useLook({ drawn, stitches: stitchesRef, body: bodyRef, hidden }, onLook);
+  useLook({ slotAt, stitches: stitchesRef, body: bodyRef, hidden }, onLook);
 
   return (
     <group visible={!hidden}>
@@ -121,14 +138,14 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
  * going from one to another there is always a sweater to see. And it is seen
  * from the same place, unless somebody else is wearing it: see FrameModel.
  */
-export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, onLook, frame, surface, turned }: SweaterStageProps) {
+export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, onLook, frame, surface, turned, dyed }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   const { positions, extremes } = useMemo(() => place(knitting, tension, worn), [knitting, tension, worn]);
   // With whoever wears it, a little of their neck too.
   const seen = useMemo(() => (body ? [...extremes, neckOf(body)] : extremes), [extremes, body]);
   const scene: Scene = useMemo(
-    () => ({ key: keyOf(positions, turned), knitting, tension, palette, soFar, worked, turned, positions, seen, body }),
-    [knitting, tension, palette, soFar, worked, turned, positions, seen, body],
+    () => ({ key: keyOf(positions, turned), knitting, tension, palette, soFar, worked, turned, dyed, positions, seen, body }),
+    [knitting, tension, palette, soFar, worked, turned, dyed, positions, seen, body],
   );
   const [shown, setShown] = useState(scene);
   /** The sweater to come that has every stitch in its place. */

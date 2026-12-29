@@ -1,0 +1,39 @@
+import type { Turn } from "./turn";
+
+/** A place to have at the front, north straight up the jumper: what it is called, and what comes with it. */
+export interface Place extends Pick<Turn, "lat" | "lon"> {
+  id: string;
+  label: string;
+  about: string;
+}
+
+/** The places offered: the continents, each where most of it is on the front, the first the one a jumper is published with. */
+export const places: Place[] = [
+  { id: "africa", label: "Africa", about: "and Europe", lat: 0, lon: 15 },
+  { id: "americas", label: "Americas", about: "North and South", lat: 0, lon: -75 },
+  { id: "asia", label: "Asia", about: "and the Indies", lat: 0, lon: 100 },
+  { id: "australia", label: "Australia", about: "and Japan", lat: 0, lon: 135 },
+  { id: "pacific", label: "Pacific", about: "mostly sea", lat: 0, lon: -160 },
+  { id: "north-pole", label: "North Pole", about: "on your chest", lat: 90, lon: 0 },
+];
+
+/** How far one bearing is from another, in degrees, the short way round. */
+const between = (a: number, b: number) => Math.abs(a - b - 360 * Math.round((a - b) / 360));
+
+/** The place a globe is turned to, where it is one of those offered, to the degree. With a pole at the front, a lean is only the longitude by another name. */
+export const placeAt = ({ lat, lon, tilt }: Turn): Place | undefined =>
+  places.find((place) =>
+    Math.abs(place.lat - lat) < 0.5 && (Math.abs(place.lat) === 90 ? between(lon + Math.sign(lat) * tilt, place.lon) < 0.5 : between(lon, place.lon) < 0.5 && between(tilt, 0) < 0.5),
+  );
+
+const degrees = (value: number, [more, less]: [string, string]) => {
+  const whole = Math.round(Math.abs(value));
+  return whole === 0 ? "0°" : `${whole}°${value > 0 ? more : less}`;
+};
+export const latitude = (lat: number) => degrees(lat, ["N", "S"]);
+/** Either side of 180 degrees it is neither east nor west. */
+export const longitude = (lon: number) => (Math.round(Math.abs(lon)) === 180 ? "180°" : degrees(lon, ["E", "W"]));
+
+/** What is at the middle of the front, in a word or two: a place offered, or where it is. */
+export const frontOf = (turn: Turn): string => placeAt(turn)?.label ??
+  `${latitude(turn.lat)} ${longitude(turn.lon)}${Math.abs(turn.tilt) < 0.5 ? "" : Math.abs(turn.tilt) >= 179.5 ? ", upside down" : ", leaning"}`;

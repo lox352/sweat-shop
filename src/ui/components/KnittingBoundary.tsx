@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { NoKnitting, retryKnitting } from "../../library/knitting";
+import { askForLayingAgain } from "../globe/useLaying";
 
 /**
  * Where a pattern could be had no way - not fetched, and nor could what works
@@ -18,6 +19,7 @@ export default class KnittingBoundary extends Component<{ children: ReactNode; c
 
   retry = () => {
     retryKnitting();
+    askForLayingAgain();
     this.setState({ failed: false });
   };
 

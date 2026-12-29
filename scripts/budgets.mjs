@@ -22,7 +22,8 @@
  * - the yarns: every shade there is and the cards they are laid out on,
  *   fetched only when a wool is to be changed (see ui/components/useYarns);
  * - the globe: the map of the Earth, and what lays it on a jumper, fetched
- *   only for a jumper that has one on it (see globe/laid).
+ *   only for a jumper that has one on it (see globe/laid
+ *   and ui/globe/laying).
  *
  * Each budget leaves some room over what the site costs now, so that it
  * fails on a real jump rather than on every change.
@@ -80,6 +81,9 @@ const kb = 1024;
  * 253KB. The yarns had been counted here, though no visit fetches them until
  * a wool is changed: with a budget of their own, and a card of their shades
  * to look at from nearer or farther, the page is 222KB: 230KB.
+ * What there is to know of a globe before one is laid - which Earth a jumper
+ * has, kept with it and in its link, and the tab it is turned on - brings it
+ * to 230KB, the map and the laying being fetched only for a globe: 240KB.
  */
 // The yarns were 33KB, and every one's shades laid out by colour, at three distances, bring them to 39KB.
 // A frozen edition of the largest size is 28KB: Thirteen Strips, shaped, in 4XL from the bottom up.
@@ -98,7 +102,7 @@ const kb = 1024;
  * runs from coast to coast) and how each size hangs, which the map is laid by
  * (11KB): 180KB.
  */
-const budgets = { page: 230 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb, globe: 50 * kb };
+const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb, globe: 50 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -107,7 +111,7 @@ const files = (dir) =>
 const gzipped = (path) => gzipSync(readFileSync(path), { level: 9 }).length;
 const served = (path) => statSync(path).size;
 const kind = (path) =>
-  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : /\/yarns-[^/]+\.js$/.test(path) ? "yarns" : /\/(lay|globe)-[^/]+\.js$/.test(path) ? "globe" : "page";
+  /\/Sweater(Stage|Comparison)-[^/]+\.js$/.test(path) ? "stage" : /\/fit\.worker-[^/]+\.js$/.test(path) ? "fitting" : /\/yarns-[^/]+\.js$/.test(path) ? "yarns" : /\/(lay|laying)-[^/]+\.js$/.test(path) ? "globe" : "page";
 
 const assets = files("dist/assets").filter((path) => /\.(js|css)$/.test(path));
 const page = assets.filter((path) => kind(path) === "page").reduce((total, path) => total + gzipped(path), 0);

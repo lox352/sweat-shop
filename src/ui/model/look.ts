@@ -3,7 +3,6 @@ import type { RefObject } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import type { SlotId } from "../../pattern/design";
-import type { Stitch } from "../../pattern/Stitch";
 import { stitchMet } from "./met";
 
 /** The sweater on the stage looked at closely. Places on it are the stage's own pixels, from its top left. */
@@ -19,7 +18,7 @@ export interface Look {
  * while there is one: see Look.
  */
 export const useLook = (
-  { drawn, stitches, body, hidden }: { drawn: Stitch[]; stitches: RefObject<THREE.InstancedMesh>; body: RefObject<THREE.Mesh>; hidden: boolean },
+  { slotAt, stitches, body, hidden }: { /** The yarn of each stitch, in the order they are drawn. */ slotAt: RefObject<(index: number) => SlotId | undefined>; stitches: RefObject<THREE.InstancedMesh>; body: RefObject<THREE.Mesh>; hidden: boolean },
   onLook: ((look: Look | undefined) => void) | undefined,
 ) => {
   const get = useThree((state) => state.get);
@@ -37,7 +36,7 @@ export const useLook = (
         const met = stitchMet(mesh.instanceMatrix.array, mesh.count, origin.toArray(), direction.toArray());
         // Behind a hand or an arm it is not seen.
         const skin = met && body.current ? sight.intersectObject(body.current, false)[0]?.distance : undefined;
-        return met && !(skin !== undefined && skin < met.distance) ? drawn[met.index]?.slot : undefined;
+        return met && !(skin !== undefined && skin < met.distance) ? slotAt.current?.(met.index) : undefined;
       },
       closeUp: (canvas, x, y, across) => {
         const { gl, scene, camera, size } = get();
@@ -60,5 +59,5 @@ export const useLook = (
       },
     });
     return () => onLook(undefined);
-  }, [onLook, hidden, drawn, stitches, body, get]);
+  }, [onLook, hidden, slotAt, stitches, body, get]);
 };
