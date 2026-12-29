@@ -75,3 +75,63 @@ test("a jumper started with a sky of its own keeps it, and is made again from it
   expect((await started(elsewhere)).edition).toBe(edition);
   await elsewhere.close();
 });
+
+test("its stars are beads or white yarn, as many as are wanted, and the Milky Way is solid or faded", async ({ page }) => {
+  await open(page);
+  await turnTo(page, "Stars");
+  const said = page.locator(".sky-page").filter({ has: page.getByRole("button", { name: /^Beads/ }) });
+  const stars = async () => Number(((await reading(page, "How faint").textContent()).split(": ")[1] ?? "").replace(/\D/g, ""));
+  await expect(page.getByRole("button", { name: /^Beads/ })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(stars, landing).toBeGreaterThan(1000);
+  const published = await stars();
+  await page.getByRole("button", { name: /^White yarn/ }).click();
+  await expect(said).toContainText(/Three yarns in [1-9]\d* of \d+ rounds/, landing);
+  await page.getByRole("button", { name: "Fewer stars" }).click();
+  await page.getByRole("button", { name: "Fewer stars" }).click();
+  await expect(reading(page, "How faint")).toHaveText(/^To magnitude 4: /, landing);
+  await expect.poll(stars, landing).toBeLessThan(published / 2);
+
+  await turnTo(page, "The Milky Way");
+  // All of it is as far as it goes that way.
+  await expect(page.getByRole("button", { name: "More of it" })).toHaveAttribute("aria-disabled", "true");
+  await page.getByRole("button", { name: "Less of it" }).click();
+  await expect(reading(page, "How much")).toHaveText("About a quarter");
+  await page.getByRole("button", { name: /^Faded/ }).click();
+  await expect(dial(page, "How much")).toBeHidden();
+  // From outside, the same stars are at the front.
+  await turnTo(page, "How it's laid");
+  await page.getByRole("button", { name: /^Outside/ }).click();
+  await turnTo(page, "What's at the front");
+  await expect(page.getByRole("button", { name: /^Orion(?!,)/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(reading(page, "Spin")).toHaveText("5h 35m");
+
+  await tab(page, "Start").click();
+  await expect(page.getByRole("button", { name: /^Sky/ })).toContainText("knitted stars, stars to magnitude 4, a faded Milky Way, as on a globe");
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  expect((await started(page)).made.steps[0].lay).toMatchObject({ lon: 83.8, stars: "yarn", faintest: 4, faded: true, outside: true });
+});
+
+test("the way back from Start is to where it was chosen, and the white is asked for only while there are stars in it", async ({ page }) => {
+  await open(page);
+  await turnTo(page, "Stars");
+  await page.getByRole("button", { name: /^White yarn/ }).click();
+  await tab(page, "Start").click();
+  const colours = page.getByRole("button", { name: /^Colours/ });
+  await expect(colours).toContainText("3 shades", landing);
+  await expect(colours).not.toContainText("beads");
+  // Changed for another, it is the knitter's own.
+  await tab(page, "Colours").click();
+  await page.locator(".pages-foot").getByRole("button", { name: /^Change wool/ }).click();
+  const shades = page.getByRole("dialog", { name: "Customise the colours" });
+  await page.getByRole("group", { name: "Your wools" }).getByRole("button", { name: /^White/ }).click();
+  await shades.locator(".shade-card").getByRole("button", { name: "Poppy 524", exact: true }).click();
+  await shades.getByRole("button", { name: "Done", exact: true }).click();
+  await tab(page, "Start").click();
+  await expect(colours).toContainText("Your own, from Deep space 3 shades");
+  await page.getByRole("button", { name: /^Sky/ }).click();
+  await expect(page.getByRole("tablist", { name: "Sky: its pages" }).getByRole("tab", { name: "Stars" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: /^Beads/ }).click();
+  await tab(page, "Start").click();
+  await expect(colours).toContainText(/^ColoursDeep space 2 shades, \d+ balls, [\d,]+ beads/, landing);
+});

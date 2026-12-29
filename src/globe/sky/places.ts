@@ -56,6 +56,6 @@ export const declination = (lat: number): string => {
 export const inTheSky = (sky: Sky): string[] => [
   ...(sky.stars === "yarn" ? ["knitted stars"] : []),
   ...(sky.faintest === 5 ? [] : [`stars to magnitude ${sky.faintest}`]),
-  ...(sky.faded ? ["a faded Milky Way"] : sky.edge > 1 ? ["a narrower Milky Way"] : []),
+  ...(sky.faded ? ["a faded Milky Way"] : sky.edge > 1 ? ["less of the Milky Way"] : []),
   ...(sky.outside ? ["as on a globe"] : []),
 ];

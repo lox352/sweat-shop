@@ -268,11 +268,13 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     () => (pageOf ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
     [size, pageOf, stitches, rounds, carriesAll],
   );
+  // The wools they have changed, of those that are knitted: the white of a sky's stars, once the stars are beads again, is kept but is not one.
+  const changedWools = useMemo(() => (sweater.globe ? Object.fromEntries(Object.entries(own).filter(([slot]) => (metres[slot] ?? 0) > 0)) : own), [sweater, own, metres]);
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
   // A globe's rounds, those of them in three yarns or more, and the stars on it: see OnItPage.
   const crowds = useMemo(
-    () => ({ rounds: rounds.length, crowded: of ? crowdedOf(stitches, rounds) : 0, ...(of === "sky" ? { stars: stitches.filter(({ bead, slot }) => bead || slot === "C").length } : {}) }),
-    [of, stitches, rounds],
+    () => ({ on: asLaid.globe, rounds: rounds.length, crowded: of ? crowdedOf(stitches, rounds) : 0, ...(of === "sky" ? { stars: stitches.filter(({ bead, slot }) => bead || slot === "C").length } : {}) }),
+    [of, stitches, rounds, asLaid.globe],
   );
   // Pictured whole, every stitch in its wool.
   const allWorked = useMemo(() => upTo(stitches[stitches.length - 1]?.id ?? 0), [stitches]);
@@ -303,7 +305,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     setTrim(undefined);
     setOwn({});
   }, []);
-  const choice = useColourwayChoice({ colourways: sweater.colourways, colourway, overrides: own, onStartFrom: startFrom });
+  const choice = useColourwayChoice({ colourways: sweater.colourways, colourway, overrides: changedWools, onStartFrom: startFrom });
 
   const [starting, setStarting] = useState(false);
   /*
@@ -323,7 +325,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     if ((file && !keepKnitting(file)) || (twin && !keepKnitting(twin))) return setStarting(false);
     // How it was made, to be made again where it is not kept: see projects' Made.
     const steps: Step[] = [...(fitted ? [{ fit: fitted.tension, ...(fitted.option ? { option: fitted.option } : {}) }] : []), ...(globe ? [{ lay: globe }] : [])];
-    const project = startProject(sweater.id, size.id, colourway.id, own, trim, {
+    const project = startProject(sweater.id, size.id, colourway.id, changedWools, trim, {
       ...(file ? { edition: file.edition } : {}),
       ...(up ? { bottomUp: true as const } : {}),
       ...(tension ? { tension: fitted?.tension ?? tension } : {}),
@@ -559,7 +561,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
         {of && (
-          <button type="button" onClick={() => go(of, settled.map || asLaid.choosing.failed ? "laid" : chosenOfIt.length > 0 ? "on-it" : undefined)}>
+          <button type="button" onClick={() => go(of, asLaid.choosing.failed ? "laid" : kind.chosenOn(settled))}>
             <span className="ready-what">{kind.name}</span>
             <span className="ready-chosen">
               <strong>{front(settled)}</strong> <span className="quiet">{globeSaid}</span>
@@ -569,7 +571,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         <button type="button" onClick={() => go("colours")}>
           <span className="ready-what">Colours</span>
           <span className="ready-chosen">
-            <strong>{colourwayLabel(colourway, own)}</strong>{" "}
+            <strong>{colourwayLabel(colourway, changedWools)}</strong>{" "}
             <span className="quiet">
               {balls.length} {balls.length === 1 ? "shade" : "shades"}, {bought} {bought === 1 ? "ball" : "balls"}
               {beads > 0 && <>, {beads.toLocaleString()} beads</>}
@@ -692,7 +694,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           laying ? <laying.Stage {...onIt} turning={turning} layable={layable} /> : <SweaterModel {...onIt} />
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
-        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${turnedTo ? `${turnedTo} · ` : ""}${colourwayLabel(colourway, own)}`}
+        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${turnedTo ? `${turnedTo} · ` : ""}${colourwayLabel(colourway, changedWools)}`}
         tabsLabel="This design"
         groups={groups}
         first={first}
@@ -706,7 +708,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
               sweater={sweater}
               built={built}
               colourway={colourway}
-              overrides={own}
+              overrides={changedWools}
               metres={metres}
               onChange={choose}
               onReset={resetOwn}

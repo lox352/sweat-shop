@@ -14,9 +14,10 @@ import "./globe.css";
  * body and a sleeve, and are asked which.
  *
  * Some want a file of the size's maps. Until it is to hand the one chosen
- * turns a ring, and the jumper stays as it was: see useLaid.
+ * turns a ring, and the jumper stays as it was: see useLaid. What only one
+ * kind of globe is asked comes after, as `children`.
  */
-const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning, choosing: { coming, failed, choose } }) => {
+const LaidPage: React.FC<{ turning: Turning; choosing: Choosing; children?: React.ReactNode }> = ({ turning, choosing: { coming, failed, choose }, children }) => {
   const globe = useLive(turning);
   const heading = useId();
   const chosen = mapOf(globe);
@@ -41,6 +42,7 @@ const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning,
           </div>
         </section>
       )}
+      {children}
     </div>
   );
 };
