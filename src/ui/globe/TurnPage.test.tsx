@@ -114,3 +114,28 @@ it("is not at rest while it is held, however still", async () => {
   await pass(700);
   expect(told).toMatchObject({ resting: true, settled: { lon: -7.92 } });
 });
+
+it("can be asked again where you are, where the browser's question was put away and nothing said", async () => {
+  const asked: PositionCallback[] = [];
+  vi.stubGlobal("isSecureContext", true);
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (found: PositionCallback) => asked.push(found) } });
+  try {
+    await act(async () => root.render(<Page key="with a place" />));
+    await press("Put where you are at the front");
+    await press("Put where you are at the front");
+    expect(asked).toHaveLength(1);
+    await pass(21_000);
+    await press("Put where you are at the front");
+    expect(asked).toHaveLength(2);
+    // Whichever answers first is the one it is turned to, once.
+    const answer = (nth: number, latitude: number) => act(async () => asked[nth]({ coords: { latitude, longitude: 20.4 } } as GeolocationPosition));
+    await answer(1, 59.6);
+    await pass(1000);
+    await answer(0, 10);
+    await pass(1000);
+    expect(readings()).toEqual(["20°E", "60°N", "Upright"]);
+  } finally {
+    Reflect.deleteProperty(navigator, "geolocation");
+    vi.unstubAllGlobals();
+  }
+});

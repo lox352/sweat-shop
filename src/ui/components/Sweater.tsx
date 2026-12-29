@@ -17,7 +17,7 @@ import { upTo } from "../../reading/places";
 import { crowdedOf, metresFor } from "../../reading/yardage";
 import { type Step, chartPath, keepKnitting, startProject } from "../../projects/projects";
 import { publishedEarth, sameEarth } from "../../globe/which";
-import { frontOf, particulars } from "../../globe/places";
+import { frontOf, leanOf, particulars } from "../../globe/places";
 import { mapsToHand } from "../../library/maps";
 import { fetchLaying, useLaying } from "../globe/useLaying";
 import { useLaid } from "../globe/useLaid";
@@ -233,6 +233,15 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const pictured = laidOn?.down ?? plain.down;
   const built = useKnitted(sweater, laidOn ? (laidOn.up ?? laidOn.down) : (recalculated ?? written));
   const { stitches, rounds, index } = built;
+  /** What there is to say of the Earth but what is at the front. */
+  const chosenOfIt = particulars(settled);
+  const lean = leanOf(settled);
+  /** And for the stage, where it is turned from how it is published. */
+  const turnedTo = earth && (lean || frontOf(earth) !== frontOf(publishedEarth)) ? [frontOf(earth), lean].filter(Boolean).join(", ") : "";
+  const earthSaid = [
+    [...(chosenOfIt.length > 0 ? [] : ["at the front"]), ...(lean ? [lean] : []), ...chosenOfIt].join(", "),
+    ...(asLaid.choosing.failed ? ["the map chosen could not be fetched"] : []),
+  ].join("; ");
   /** The size as it will be knitted: recalculated, at the knitter's tension and what that comes to. */
   const sized: SizeAbout = useMemo(() => (pageOf ? { ...size, ...pageOf.tension, finished: pageOf.finished } : size), [size, pageOf]);
   /** What is up from the foot over the pages, if anything: the trim, or the colourway's wools to change. See Sheet. */
@@ -542,10 +551,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
         {sweater.globe && (
-          <button type="button" onClick={() => go("earth", settled.map || asLaid.choosing.failed ? "laid" : particulars(settled).length > 0 ? "on-it" : undefined)}>
+          <button type="button" onClick={() => go("earth", settled.map || asLaid.choosing.failed ? "laid" : chosenOfIt.length > 0 ? "on-it" : undefined)}>
             <span className="ready-what">Earth</span>
             <span className="ready-chosen">
-              <strong>{frontOf(settled)}</strong> <span className="quiet">{[particulars(settled).join(", ") || "at the front", ...(asLaid.choosing.failed ? ["the map chosen could not be fetched"] : [])].join("; ")}</span>
+              <strong>{frontOf(settled)}</strong> <span className="quiet">{earthSaid}</span>
             </span>
           </button>
         )}
@@ -674,7 +683,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           laying ? <laying.EarthStage {...onIt} turning={turning} layable={layable} /> : <SweaterModel {...onIt} />
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
-        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${earth && frontOf(earth) !== frontOf(publishedEarth) ? `${frontOf(earth)} · ` : ""}${colourwayLabel(colourway, own)}`}
+        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${turnedTo ? `${turnedTo} · ` : ""}${colourwayLabel(colourway, own)}`}
         tabsLabel="This design"
         groups={groups}
         first={first}

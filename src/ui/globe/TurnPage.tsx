@@ -4,6 +4,7 @@ import type { Palette } from "../../reading/palette";
 import OptionCard from "../components/OptionCard";
 import Dial from "./Dial";
 import Globe from "./Globe";
+import WhereYouAre from "./WhereYouAre";
 import { type Turning, useLiveEarth } from "./useTurning";
 import "./globe.css";
 
@@ -17,8 +18,9 @@ const leaning = (tilt: number) => {
 
 /**
  * What is at the front of a jumper with the Earth on it, chosen: the globe to
- * turn, a dial for each way it turns, for the last few degrees, and the
- * places most knitters would start from. The jumper on the stage turns with it.
+ * turn, with where the knitter is a tap away; a dial for each way it turns,
+ * for the last few degrees; and the places most knitters would start from.
+ * The jumper on the stage turns with it.
  */
 const TurnPage: React.FC<{ turning: Turning; palette: Palette }> = ({ turning, palette }) => {
   const earth = useLiveEarth(turning);
@@ -29,7 +31,10 @@ const TurnPage: React.FC<{ turning: Turning; palette: Palette }> = ({ turning, p
   return (
     <div className="earth-turn">
       <div className="earth-in-hand">
-        <Globe turning={turning} palette={palette} />
+        <div className="globe-held">
+          <Globe turning={turning} palette={palette} />
+          <WhereYouAre turning={turning} />
+        </div>
         <div className="earth-dials">
           <Dial
             label="Spin"

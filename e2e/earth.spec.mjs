@@ -62,6 +62,81 @@ test("the globe is turned by hand, by its dials, by the keys and by a place, and
   await expect(badge(page)).toHaveText("M · From above");
 });
 
+test("where you are is put at the front by a tap, and kept with the jumper, and there is no button where the browser is told no", async ({ page, context }) => {
+  const locate = page.getByRole("button", { name: "Put where you are at the front" });
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 60.153, longitude: -1.143 });
+  await open(page, "?tab=earth&size=xs");
+  await dial(page, "Lean").getByRole("button", { name: "Lean to the right" }).click();
+  await locate.click();
+  // To the degree, and north straight up.
+  await expect(reading(page, "Tip")).toHaveText("60°N");
+  await expect(reading(page, "Spin")).toHaveText("1°W");
+  await expect(reading(page, "Lean")).toHaveText("Upright");
+  await expect(badge(page)).toHaveText("XS · 60°N 1°W · From above", landing);
+  await tab(page, "Start").click();
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  const { id, made } = await started(page);
+  // As it is kept, and goes into its link, and not only as it is said.
+  expect(made.steps[0].lay).toMatchObject({ lat: 60, lon: -1, tilt: 0 });
+  await page.goto(`#/project/${id.replace("project-", "")}`);
+  await expect(page.locator(".jumper-kept")).toContainText("60°N 1°W at the front", landing);
+
+  // The browser's own answers where it has no place to give: not found, which is said, with the Earth left as it was; then not allowed.
+  const answer = (code) => page.evaluate((why) => { navigator.geolocation.getCurrentPosition = (_, failed) => failed({ code: why }); }, code);
+  await open(page, "?tab=earth&size=xs");
+  await answer(2);
+  await locate.click();
+  await expect(page.getByText("Couldn't find you")).toBeVisible();
+  await expect(reading(page, "Tip")).toHaveText("0°");
+  // Slow to come, it is said to be looked for, once; and by then the globe has been turned by hand, and is left as it is.
+  await page.evaluate(() => {
+    window.asked = 0;
+    navigator.geolocation.getCurrentPosition = (found) => {
+      window.asked++;
+      window.answer = () => found({ coords: { latitude: 60, longitude: -1 } });
+    };
+  });
+  await expect(page.getByText("Couldn't find you")).toHaveCount(0);
+  await locate.focus();
+  await page.keyboard.press("Enter");
+  await expect(locate).toHaveAttribute("aria-busy", "true");
+  await expect(locate).toBeFocused();
+  await expect(page.getByText("Looking for you")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: /^Asia/ }).click();
+  await page.evaluate(() => window.answer());
+  await expect(locate).not.toHaveAttribute("aria-busy", "true");
+  expect(await page.evaluate(() => window.asked)).toBe(1);
+  await expect(reading(page, "Spin")).toHaveText("100°E");
+  await expect(reading(page, "Tip")).toHaveText("0°");
+  // Nor does it turn under a knitter who has gone on to start.
+  await locate.click();
+  await tab(page, "Start").click();
+  await page.evaluate(() => window.answer());
+  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toContainText("Asia at the front");
+  await tab(page, "Earth").click();
+  await expect(reading(page, "Spin")).toHaveText("100°E");
+
+  await answer(1);
+  await locate.focus();
+  await page.keyboard.press("Enter");
+  await expect(locate).toHaveCount(0);
+  await expect(page.getByText("Your browser won't say")).toBeVisible();
+  await expect(page.getByRole("application")).toBeFocused();
+
+  // And refused already, there never is one, and nothing is asked.
+  await page.addInitScript(() => {
+    navigator.permissions.query = async () => ({ state: "denied" });
+    navigator.geolocation.getCurrentPosition = () => (window.asked = "too soon");
+  });
+  await page.reload();
+  await expect(reading(page, "Tip")).toHaveText("0°", landing);
+  await expect(locate).toHaveCount(0);
+  expect(await page.evaluate(() => window.asked)).toBeUndefined();
+});
+
 test("a jumper started with an Earth of its knitter's own knits it, the way up chosen, and its link makes it again", async ({ page }) => {
   await open(page, "?tab=earth&size=xs&knit=up");
   await page.getByRole("button", { name: /^Asia/ }).click();

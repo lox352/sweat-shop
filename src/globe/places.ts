@@ -37,8 +37,13 @@ export const latitude = (lat: number) => degrees(lat, ["N", "S"]);
 export const longitude = (lon: number) => (Math.round(Math.abs(lon)) === 180 ? "180°" : degrees(lon, ["E", "W"]));
 
 /** What is at the middle of the front, in a word or two: a place offered, or where it is. */
-export const frontOf = (turn: Turn): string => placeAt(turn)?.label ??
-  `${latitude(turn.lat)} ${longitude(turn.lon)}${Math.abs(turn.tilt) < 0.5 ? "" : Math.abs(turn.tilt) >= 179.5 ? ", upside down" : ", leaning"}`;
+export const frontOf = (turn: Turn): string => placeAt(turn)?.label ?? `${latitude(turn.lat)} ${longitude(turn.lon)}`;
+
+/** Whether north is not straight up there, in a word or two; nothing, where it is. */
+export const leanOf = (turn: Turn): string | undefined => {
+  const lean = Math.abs(turn.tilt);
+  return lean < 0.5 || placeAt(turn) ? undefined : lean >= 179.5 ? "upside down" : "leaning";
+};
 
 /** The ways of laying the Earth on a jumper, as a card has them, and as they are said in a line. The first is how a jumper is published. */
 export const layings: { map?: MapId; label: string; about: string; said: string }[] = [

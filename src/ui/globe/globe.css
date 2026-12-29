@@ -11,10 +11,16 @@
   gap: 0.9rem;
 }
 
-.globe {
+.globe-held {
+  position: relative;
   flex: none;
   /* As tall as the three dials beside it, where there is the width for them both. */
   width: min(9.2rem, 40%);
+}
+
+.globe {
+  display: block;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
   cursor: grab;
@@ -32,6 +38,79 @@
 .globe:focus-visible {
   outline: 2px solid var(--crimson);
   outline-offset: 2px;
+}
+
+/*
+ * Where you are, at the lower corner of the globe, where the square round it is
+ * empty: a button to tap a good deal larger than it is drawn.
+ */
+.earth-locate {
+  position: absolute;
+  right: -10px;
+  bottom: -10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.earth-locate::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+
+.earth-locate svg {
+  position: relative;
+}
+
+/* Looking: a ring round it, turning unless motion is unwelcome, as a choice still coming has. */
+.earth-locate.is-asking {
+  cursor: default;
+}
+
+.earth-locate.is-asking::before {
+  border-width: 2px;
+  border-top-color: var(--crimson);
+  animation: coming 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .earth-locate.is-asking::before {
+    animation: none;
+  }
+}
+
+@media (hover: hover) {
+  .earth-locate:not(.is-asking):hover {
+    color: var(--crimson);
+  }
+}
+
+/* Over the globe's foot, so that nothing moves down for it. */
+.earth-locate-said {
+  position: absolute;
+  inset: auto 0 34px;
+  text-align: center;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.earth-locate-said:not(:empty) {
+  padding: 0.25rem;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
 }
 
 .earth-dials {
@@ -172,6 +251,11 @@
 
   .earth-places {
     gap: 0.25rem;
+  }
+
+  /* Clear of them. */
+  .earth-locate {
+    bottom: -4px;
   }
 
   .earth-places .earth-place .quiet {

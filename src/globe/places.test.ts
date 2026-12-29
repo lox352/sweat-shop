@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publishedEarth } from "./which";
-import { frontOf, latitude, longitude, placeAt, particulars } from "./places";
+import { frontOf, latitude, leanOf, longitude, placeAt, particulars } from "./places";
 
 describe("saying what is at the front", () => {
   it("is a place offered, or where it is", () => {
@@ -8,6 +8,9 @@ describe("saying what is at the front", () => {
     expect(frontOf({ lat: 0, lon: 135.2, tilt: 0 })).toBe("Australia");
     expect(frontOf({ lat: 51.5, lon: -0.1, tilt: 0 })).toBe("52°N 0°");
     expect(placeAt({ lat: 0, lon: 135, tilt: 3 })).toBeUndefined();
+    expect([0, 3, -180].map((tilt) => leanOf({ lat: 0, lon: 135, tilt }))).toEqual([undefined, "leaning", "upside down"]);
+    // At a pole there is no up to lean from.
+    expect(leanOf({ lat: 90, lon: 20, tilt: -20 })).toBeUndefined();
     expect([latitude(-33.9), longitude(151.2), longitude(-179.8), longitude(180)]).toEqual(["34°S", "151°E", "180°", "180°"]);
   });
 
