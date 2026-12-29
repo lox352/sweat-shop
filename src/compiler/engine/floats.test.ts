@@ -53,6 +53,8 @@ describe("catching the floats", () => {
     // Nothing the other side of a run at either end for a float to hang from.
     expect(caught(`${long}A`, 0, true, "wrong")).toEqual([]);
     expect(caught(`A${long}`, 0, true, "wrong")).toEqual([]);
+    // Nor behind a run in the middle, where no yarn is wanted both sides of it.
+    expect(caught(`A${long}C`, 0, true, "wrong")).toEqual([]);
     expect(caught(`${"AAABBB".repeat(5)}CC`, 0, true, "wrong")).toEqual([]);
     expect(caught(`C${"AAABBB".repeat(5)}C`, 0, true, "wrong").length).toBeGreaterThanOrEqual(3);
   });
@@ -68,7 +70,9 @@ describe("catching the floats", () => {
         let gap = 0;
         for (let k = 1; k <= (closed ? fabric.length : fabric.length - 1 - from); k++) {
           const stitch = fabric[(from + k) % fabric.length];
-          if (stitch.slot === yarn && new Set(fabric.map((each) => each.slot)).size > 1) longest[closed ? "round" : "row"] = Math.max(longest[closed ? "round" : "row"], gap);
+          // As far as the next stitch of it, or the next catch on the way to one: every stretch but the one after a row's last.
+          const more = closed || fabric.slice(from + k).some((each) => each.slot === yarn);
+          if (more && (stitch.slot === yarn || stitch.catch) && new Set(fabric.map((each) => each.slot)).size > 1) longest[closed ? "round" : "row"] = Math.max(longest[closed ? "round" : "row"], gap);
           gap = stitch.slot === yarn || stitch.catch ? 0 : gap + 1;
         }
       }

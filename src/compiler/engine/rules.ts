@@ -90,8 +90,9 @@ export const floatCatches = (stitches: Stitch[], rounds: number[][], kinds: stri
     for (let step = 0; step < n; ) {
       let length = 1;
       while (step + length < n && slots[(start + step + length) % n] === slots[(start + step) % n]) length++;
-      // At either end of a row there is nothing the other side of it to hang from.
-      const hangs = closed || (step > 0 && step + length < n);
+      // Along a row a yarn hangs behind this only where it is knitted both sides of it.
+      const after = new Set(slots.slice(step + length));
+      const hangs = closed || slots.slice(0, step).some((slot) => after.has(slot));
       if (length > longest && hangs) {
         const catches = Math.ceil(length / longest) - 1;
         for (let k = 1; k <= catches; k++) {

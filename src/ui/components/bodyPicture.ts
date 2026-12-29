@@ -467,8 +467,8 @@ const groundOf = (rounds: number[][], stitches: Stitch[]): SlotId => {
  * What a globe has either side of its body: the sleeves, which have the rest
  * of the map, in the room the body's rows leave for them. Each of a sleeve's
  * rounds is drawn out to the width it was held at, as the yoke's are to
- * theirs, and stands by the round of the body that is as far down the map as
- * it: a sleeve narrows, and goes down the map the faster for it.
+ * theirs, and stands by a round of the body near as far down the map as it: a
+ * sleeve narrows, and goes down the map the faster for it.
  */
 const fillSleeves = ({ stitches, rounds, roundPieces }: SweaterStitches, rows: FrontRow[], body: number[][], placeOf: Map<number, number>) => {
   for (const piece of ["sleeve-right", "sleeve-left"]) {

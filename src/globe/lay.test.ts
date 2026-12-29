@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { sweaterById } from "../compiler/designs";
 import { buildSweater } from "../compiler/engine/engine";
 import type { SweaterStitches } from "../pattern/knitted";
-import { crowdedRounds } from "./dye";
+import { crowdedRounds, paint } from "./dye";
 import { HEIGHT, WIDTH, Yarn, earthCells } from "./earth";
 import type { Fabric } from "./fabric";
 import { type Earth, layable, publishedEarth, slots, yarnsOf } from "./lay";
@@ -140,6 +140,15 @@ describe.each(["raglan", "fitted", "round"])("on a jumper with a %s yoke", (cons
     const yarns = yarnsOf(fabric, publishedEarth);
     expect([...fabric.ids].every((id, i) => knitted.stitches[id].slot === slots[yarns[i]])).toBe(true);
   });
+});
+
+it("draws the same Earth from a turn that differs in the last place", () => {
+  // Every number of it off by a part in 2^52, and the noughts, which a sine that is a little out never quite is.
+  const { fabric } = medium("raglan");
+  const m = rotationOf(publishedEarth);
+  const off = m.map((x, i) => x * (1 + (i % 2 ? 1 : -1) * Number.EPSILON) + (i % 3 ? 1 : -1) * Number.EPSILON) as typeof m;
+  const cells = earthCells(everything);
+  expect(paint(fabric, off, cells, false)).toEqual(paint(fabric, m, cells, false));
 });
 
 it("draws the same Earth from sines that differ in the last place", () => {
