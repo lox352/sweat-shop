@@ -5,6 +5,7 @@ import { sweaterById, sweaters } from "../compiler/designs";
 import { buildSweater } from "../compiler/engine/engine";
 import { fit } from "../compiler/fit";
 import hashes from "../library/maps/maps.json";
+import { worksInto } from "../pattern/Stitch";
 import type { Fabric } from "./fabric";
 import { type Layable, layableOf } from "./laid";
 import { mapIds, readMaps } from "./maps";
@@ -46,25 +47,42 @@ it("has maps of every jumper in every size, and none besides", () => {
   // Each is the file it is said to be, which is what a browser keeps it by.
   expect(Object.fromEntries(sizes.map((name) => [name, hashOf(readFileSync(`public/maps/${name}.bin`))]))).toEqual(hashes);
   // And the ones they were when they were made: a jumper laid by one is made again from its link by laying it again, so where a table changes it can't be.
-  expect(hashOf(readFileSync("src/library/maps/maps.json"))).toBe("513669772cea");
+  expect(hashOf(readFileSync("src/library/maps/maps.json"))).toBe("7088a6666b67");
   expect(() => readMaps(new ArrayBuffer(8))).toThrow();
 });
 
-it("lays a child's jumper the same on both sides, however it came to rest", () => {
-  // The numbers of a file: for each map and piece, 24 rows of 48 ways to look, ahead, to the wearer's left and up (see scripts/maps.mjs).
-  const [rows, cols] = [24, 48];
-  for (const name of Object.keys(hashes).filter((one) => /-k\d$/.test(one))) {
-    const numbers = new Int16Array(fileOf(name), 8);
-    const look = (map: number, piece: number, row: number, col: number, axis: number) => numbers[((map * 4 + piece) * rows * cols + row * cols + col) * 3 + axis];
+describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [yoke, `${yoke}-plain`]).flatMap((name) => ["k1", "k2", "k3", "k4"].map((size) => [name, size] as const)))("a child's jumper, %s in %s", (name, sizeId) => {
+  const { knitting, on } = jumper(name, sizeId);
+  const degrees = (radians: number) => (radians * 180) / Math.PI;
+
+  it.each(mapIds)("is the same on both sides by the map of %s, and its yoke meets its body", (map) => {
+    const fabric = on({ map })!;
+    const { dir } = fabric;
+    const within = roundsOf(fabric);
+    const whole = (piece: string) => within.filter((round, r) => round.length > 0 && knitting.roundPieces[r] === piece && (knitting.roundKinds[r] ?? "round") === "round");
+    // Each stitch looks the way of the one as far round the other way, in a mirror: whatever side the jumper it was measured on came to rest at.
     let worst = 0;
-    for (const map of mapIds.keys())
-      // The yoke and the body with themselves, and one sleeve with the other.
-      for (const [piece, other] of [[0, 0], [1, 1], [2, 3]])
-        for (let row = 0; row < rows; row++)
-          for (let col = 0; col < cols; col++)
-            [1, -1, 1].forEach((way, axis) => (worst = Math.max(worst, Math.abs(look(map, piece, row, col, axis) - way * look(map, other, row, cols - 1 - col, axis)))));
-    expect(worst, name).toBeLessThanOrEqual(1);
-  }
+    for (const [piece, other] of [["yoke", "yoke"], ["body", "body"], ["sleeve-left", "sleeve-right"]]) {
+      const theirs = whole(other);
+      whole(piece).forEach((round, r) =>
+        round.forEach((i, k) => {
+          const j = theirs[r][round.length - 1 - k];
+          const dot = dir[i * 3] * dir[j * 3] - dir[i * 3 + 1] * dir[j * 3 + 1] + dir[i * 3 + 2] * dir[j * 3 + 2];
+          worst = Math.max(worst, degrees(Math.acos(Math.min(1, dot))));
+        }),
+      );
+    }
+    expect(worst).toBeLessThan(5);
+    // From the last round of the yoke to the first of the body: no turn to one side, or every coast would step where they meet.
+    const [last, first] = [whole("yoke").at(-1)!, whole("body")[0]];
+    const at = new Map(last.map((i) => [fabric.ids[i], i]));
+    const steps = first.flatMap((i) => {
+      const j = at.get(worksInto(knitting.stitches[fabric.ids[i]])[0]);
+      return j === undefined ? [] : [Math.asin(Math.max(-1, Math.min(1, (dir[j * 3] * dir[i * 3 + 1] - dir[j * 3 + 1] * dir[i * 3]) / (Math.hypot(dir[j * 3], dir[j * 3 + 1]) * Math.hypot(dir[i * 3], dir[i * 3 + 1])))))];
+    });
+    expect(steps.length).toBeGreaterThan(first.length / 2);
+    expect(Math.abs(degrees(steps.reduce((sum, step) => sum + step, 0) / steps.length))).toBeLessThan(1);
+  });
 });
 
 describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yoke, "k1"]] as const))("a jumper with a %s yoke, in %s", (yoke, sizeId) => {

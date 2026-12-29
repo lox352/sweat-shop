@@ -16,7 +16,7 @@ changes:
   grown-up's beside the rest of her, so it is taken off by its bones.
 
 They do not all settle the same on both sides: the top of one sleeve came to
-rest as much as 3cm below the other's. So how each hangs, and each map, is
+rest as much as 4cm below the other's. So how each hangs, and each map, is
 evened with itself seen in a mirror, as the shapes on the stage are
 (`src/worn/balance.ts`): the first in the patch, the maps in `scripts/maps.mjs`.
 
