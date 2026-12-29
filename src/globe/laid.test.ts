@@ -22,9 +22,10 @@ it.each([
   const at = design.sizes.find((one) => one.id === size)!;
   const published = buildSweater(design, size);
   const up = bottomUp(published);
-  const fabric = layableOf(design, size, published, at);
+  const on = layableOf(design, size, published, at);
+  const fabric = on({})!;
   // The Earth it has, laid on it again: the same knitting.
-  expect(await named(withEarth(published, fabric, publishedEarth))).toBe(await named(published));
+  expect(await named(withEarth(published, on, publishedEarth))).toBe(await named(published));
   // And another: what the engine knits, where the design's own is that one.
   const other = {
     ...design,
@@ -35,14 +36,14 @@ it.each([
     },
   };
   const built = buildSweater(other, size);
-  const laid = withEarth(published, fabric, turned);
+  const laid = withEarth(published, on, turned);
   expect(await named(laid)).toBe(await named(built));
   expect(await named(laid)).not.toBe(await named(published));
   // As many of its rounds are in three yarns or more as the page says, and none kept to two.
   const crowded = (knitted: SweaterStitches) => crowdedOf(knitted.stitches, knitted.rounds);
   expect(crowded(laid)).toBe(crowdedRounds(fabric, yarnsOf(fabric, turned)));
   expect(crowded(laid)).toBeGreaterThan(0);
-  expect(crowded(withEarth(published, fabric, { ...turned, two: true }))).toBe(0);
+  expect(crowded(withEarth(published, on, { ...turned, two: true }))).toBe(0);
   const builtUp = bottomUp(built);
   builtUp.twins!.from = await named(built);
   expect(await named(withTwinsEarth(up, laid, await named(laid)))).toBe(await named(builtUp));

@@ -216,9 +216,10 @@ export interface Design {
   colourways: Colourway[];
   /**
    * Its picture is a globe, laid on the whole of it once it is knitted (see
-   * globe/lay), and not a chart: which globe, and the yoke it is laid by.
+   * globe/lay), and not a chart: which globe, the yoke it is laid by,
+   * and whose other maps it can be laid by instead: see library/maps.
    */
-  globe?: { of: "earth"; yoke: string };
+  globe?: { of: "earth"; yoke: string; maps: string };
   /** Anything the design says about its stitches. See StitchNote. */
   stitchNotes?: Partial<Record<StitchKeyId, StitchNote>>;
   /**

@@ -1,4 +1,5 @@
 import type { Earth } from "./which";
+import type { MapId } from "./maps";
 import type { Turn } from "./turn";
 
 /** A place to have at the front, north straight up the jumper: what it is called, and what comes with it. */
@@ -39,5 +40,18 @@ export const longitude = (lon: number) => (Math.round(Math.abs(lon)) === 180 ? "
 export const frontOf = (turn: Turn): string => placeAt(turn)?.label ??
   `${latitude(turn.lat)} ${longitude(turn.lon)}${Math.abs(turn.tilt) < 0.5 ? "" : Math.abs(turn.tilt) >= 179.5 ? ", upside down" : ", leaning"}`;
 
-/** What is knitted of the Earth besides all of it, in a few words each: nothing, where that is what it is. */
-export const without = ({ seaIce, newZealand, two }: Earth): string[] => [...(seaIce ? [] : ["no sea ice"]), ...(newZealand ? [] : ["no New Zealand"]), ...(two ? ["two yarns a round"] : [])];
+/** The ways of laying the Earth on a jumper, as a card has them, and as they are said in a line. The first is how a jumper is published. */
+export const layings: { map?: MapId; label: string; about: string; said: string }[] = [
+  { label: "Each place once", about: "Cut down the sides", said: "" },
+  { map: "shapes", label: "Shapes kept", about: "Some twice, sizes vary", said: "shapes kept" },
+  { map: "sizes", label: "Sizes kept", about: "Some twice, shapes bend", said: "sizes kept" },
+  { map: "chest", label: "From your chest", about: "Drawn out down the arms", said: "from the chest" },
+];
+
+/** What a knitter has chosen of the Earth besides which way it is turned, in a few words each: nothing, where that is as it is published. */
+export const particulars = ({ map, seam, seaIce, newZealand, two }: Earth): string[] => [
+  ...(map ? [layings.find((one) => one.map === map)!.said + (seam ? ", seamed under the arms" : "")] : []),
+  ...(seaIce ? [] : ["no sea ice"]),
+  ...(newZealand ? [] : ["no New Zealand"]),
+  ...(two ? ["two yarns a round"] : []),
+];

@@ -5,7 +5,8 @@ import React from "react";
  *
  * `coming` is one there is nothing to show of yet - its pattern is still being
  * recalculated for the knitter's tension - which can't be chosen until there
- * is, and turns a ring in its corner until then. `cannot` says in a few words
+ * is, and turns a ring in its corner until then. It is not disabled, which
+ * would take the keyboard from the one just pressed. `cannot` says in a few words
  * why one can't be made at all as things are chosen now - a size too small for
  * the knitter's tension - in place of what is said about it. The one chosen is
  * never put out of reach.
@@ -27,8 +28,9 @@ const OptionCard: React.FC<{
       className={`${className}${chosen ? " is-chosen" : ""}${held ? " is-coming" : ""}${cannot ? " is-out" : ""}`}
       aria-pressed={chosen}
       aria-busy={held || undefined}
-      disabled={disabled || held || (!!cannot && !chosen)}
-      onClick={onChoose}
+      aria-disabled={held || undefined}
+      disabled={disabled || (!!cannot && !chosen)}
+      onClick={held ? undefined : onChoose}
     >
       <strong>{label}</strong>
       <span className="quiet">{cannot ?? about}</span>

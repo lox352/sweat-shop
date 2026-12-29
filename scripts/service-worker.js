@@ -14,7 +14,7 @@ const stamp = urlFor("__installed__");
  * every release after. But not a shape as they were before they were
  * surfaces, a file of every stitch's place, which nothing reads now.
  */
-const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
+const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/", "maps/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
 /** Where shapes settled on the device were kept, when they were. */
 const retired = "sweat-shop-shapes";
 

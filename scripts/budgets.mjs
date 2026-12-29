@@ -3,7 +3,7 @@
  *
  *     npm run build && npm run budgets
  *
- * Gzipped, as it goes over the wire - all but the shapes and the bodies,
+ * Gzipped, as it goes over the wire - all but the shapes, bodies and maps,
  * which are served as they are: GitHub Pages compresses no file it does not
  * know the kind of. A few things are fetched at different
  * times, and each has its own budget:
@@ -14,6 +14,8 @@
  *   the sweater is on screen;
  * - a shape: how one size is worn, fetched with it (see scripts/shapes.mjs);
  * - a body: whoever wears it, fetched with that (see library/bodies);
+ * - a globe's maps: the other ways it can be laid on a size, fetched when a
+ *   knitter asks for one (see library/maps);
  * - a frozen edition: one size's knitting, fetched when that size is shown
  *   (see library/editions);
  * - the fitting: the designs' planners and the engine, in a worker, fetched
@@ -102,7 +104,7 @@ const kb = 1024;
  * runs from coast to coast) and how each size hangs, which the map is laid by
  * (11KB): 180KB.
  */
-const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb, globe: 50 * kb };
+const budgets = { page: 240 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb, globe: 50 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -118,7 +120,7 @@ const page = assets.filter((path) => kind(path) === "page").reduce((total, path)
 // Frozen editions are served as they are, beside the assets: the largest stands for them all.
 const largestOf = (dir, budget, weigh = gzipped) =>
   (existsSync(dir) ? files(dir) : []).map((path) => [path.replace("dist/", ""), weigh(path), budget]).sort((a, b) => b[1] - a[1]).slice(0, 1);
-const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served)];
+const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served), ...largestOf("dist/maps", budgets.maps, served)];
 const rows = [
   ["the page", page, budgets.page],
   ...largest,

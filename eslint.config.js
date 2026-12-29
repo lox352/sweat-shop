@@ -36,7 +36,7 @@ export default tseslint.config(
     [['src/physics/**'], ['globe', 'compiler', 'worn', 'library', 'reading', 'projects', 'ui']],
     [['src/worn/**'], ['globe', 'compiler', 'body', 'physics', 'library', 'reading', 'projects', 'ui']],
     [['src/globe/**'], ['compiler', 'body', 'physics', 'worn', 'library', 'reading', 'projects', 'ui']],
-    [['src/library/**'], ['globe', 'compiler', 'physics', 'reading', 'projects', 'ui']],
+    [['src/library/**'], ['compiler', 'physics', 'reading', 'projects', 'ui']],
     [['src/reading/**'], ['globe', 'compiler', 'body', 'physics', 'worn', 'library', 'projects', 'ui']],
     [['src/projects/**'], ['compiler', 'ui']],
     [['src/ui/**', 'src/main.tsx'], ['compiler']],

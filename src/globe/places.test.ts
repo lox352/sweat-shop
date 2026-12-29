@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { publishedEarth } from "./which";
-import { frontOf, latitude, longitude, placeAt, without } from "./places";
+import { frontOf, latitude, longitude, placeAt, particulars } from "./places";
 
 describe("saying what is at the front", () => {
   it("is a place offered, or where it is", () => {
@@ -11,8 +11,9 @@ describe("saying what is at the front", () => {
     expect([latitude(-33.9), longitude(151.2), longitude(-179.8), longitude(180)]).toEqual(["34°S", "151°E", "180°", "180°"]);
   });
 
-  it("and what has been left off it, or nothing", () => {
-    expect(without(publishedEarth)).toEqual([]);
-    expect(without({ ...publishedEarth, seaIce: false, two: true })).toEqual(["no sea ice", "two yarns a round"]);
+  it("and what else was chosen of it, or nothing", () => {
+    expect(particulars(publishedEarth)).toEqual([]);
+    expect(particulars({ ...publishedEarth, seaIce: false, two: true })).toEqual(["no sea ice", "two yarns a round"]);
+    expect(particulars({ ...publishedEarth, map: "sizes", seam: true, newZealand: false })).toEqual(["sizes kept, seamed under the arms", "no New Zealand"]);
   });
 });

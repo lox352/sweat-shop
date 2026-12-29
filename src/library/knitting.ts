@@ -1,6 +1,7 @@
 import type { Design } from "../pattern/design";
 import type { SweaterStitches } from "../pattern/knitted";
 import { askAgain, editionKnitting, isSuperseded, loadEdition } from "./editions";
+import { askForMapsAgain } from "./maps";
 
 /**
  * A size's knitting, as the site has it: fetched as a frozen edition (see
@@ -21,7 +22,10 @@ export const knitInHand = (knit: InHand) => {
 export class NoKnitting extends Error {}
 
 /** Forget what could not be had, so that it is asked for again. */
-export const retryKnitting = askAgain;
+export const retryKnitting = () => {
+  askAgain();
+  askForMapsAgain();
+};
 
 /**
  * A size's knitting, if it is to hand: its frozen copy, fetched - the size's

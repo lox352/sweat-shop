@@ -17,8 +17,10 @@ import { upTo } from "../../reading/places";
 import { crowdedOf, metresFor } from "../../reading/yardage";
 import { type Step, chartPath, keepKnitting, startProject } from "../../projects/projects";
 import { publishedEarth, sameEarth } from "../../globe/which";
-import { frontOf, without } from "../../globe/places";
+import { frontOf, particulars } from "../../globe/places";
+import { mapsToHand } from "../../library/maps";
 import { fetchLaying, useLaying } from "../globe/useLaying";
+import { useLaid } from "../globe/useLaid";
 import { useTurning, useWhenAsked } from "../globe/useTurning";
 import PageLayout from "./ui/PageLayout";
 import StageLayout from "./ui/StageLayout";
@@ -216,10 +218,13 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
    * The jumper on the stage is in them as it is turned: see EarthStage.
    */
   const { turning, settled, resting } = useTurning();
-  const earth = laying && !sameEarth(settled, publishedEarth) ? settled : undefined;
+  const maps = sweater.globe?.maps;
+  const asLaid = useLaid(maps, size.id, settled, turning);
+  const earth = laying && !sameEarth(asLaid.earth, publishedEarth) ? asLaid.earth : undefined;
   const plain = { down: remade?.drawn ?? asDesigned, ...(up ? { up: recalculated ?? written } : {}) };
   const madeAt = pageOf?.tension ?? size;
-  const layable = useWhenAsked(() => laying!.layableOf(sweater, size.id, plain.down, madeAt), [sweater, size.id, plain.down, madeAt]);
+  const mapsNow = () => (maps ? mapsToHand(maps, size.id) : undefined);
+  const layable = useWhenAsked(() => laying!.layableOf(sweater, size.id, plain.down, madeAt, mapsNow), [sweater, size.id, plain.down, madeAt]);
   const laidOn = useMemo(() => {
     if (!laying || !earth) return undefined;
     const down = laying.withEarth(plain.down, layable(), earth);
@@ -295,7 +300,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
    */
   const start = async () => {
     const from = currentEdition(sweater.id, size.id, up);
-    const laid = laying && earth && (await laying.withOwnEarth(sweater, size.id, plain, madeAt, earth));
+    const laid = laying && earth && (await laying.withOwnEarth(sweater, size.id, plain, madeAt, earth, mapsNow()));
     const { file, twin } = laid ?? { file: fitted?.file, twin: fitted?.twin };
     // From the bottom up, with the sweater it was turned over from, which it is drawn as.
     if ((file && !keepKnitting(file)) || (twin && !keepKnitting(twin))) return setStarting(false);
@@ -537,10 +542,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
         {sweater.globe && (
-          <button type="button" onClick={() => go("earth", without(settled).length > 0 ? "on-it" : undefined)}>
+          <button type="button" onClick={() => go("earth", settled.map || asLaid.choosing.failed ? "laid" : particulars(settled).length > 0 ? "on-it" : undefined)}>
             <span className="ready-what">Earth</span>
             <span className="ready-chosen">
-              <strong>{frontOf(settled)}</strong> <span className="quiet">{without(settled).join(", ") || "at the front"}</span>
+              <strong>{frontOf(settled)}</strong> <span className="quiet">{[particulars(settled).join(", ") || "at the front", ...(asLaid.choosing.failed ? ["the map chosen could not be fetched"] : [])].join("; ")}</span>
             </span>
           </button>
         )}
@@ -583,13 +588,13 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         </button>
       </div>
       {/* Not while the pattern is being worked out, or what was last chosen is on its way: what would be started is not what is asked for. */}
-      <Button variant="primary" size="lg" className="ready-start" disabled={working || arriving || starting || !resting} onClick={begin}>
+      <Button variant="primary" size="lg" className="ready-start" disabled={working || arriving || !!asLaid.choosing.coming || starting || !resting} onClick={begin}>
         Start knitting
       </Button>
       <p className="quiet ready-note">
         {working
           ? "The pattern is still being recalculated for your tension."
-          : arriving
+          : arriving || asLaid.choosing.coming
             ? "What you've just chosen is still loading."
             : `${counts.total.toLocaleString()} stitches over ${rounds.length} rounds. Nothing is kept until you start.`}
       </p>
@@ -643,6 +648,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     // Where the design is a globe, how it is turned: after the size, which is what it is laid on, and before its colours.
     ...(laying ? [{ id: "earth", label: "Earth", pages: [
       { id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> },
+      { id: "laid", label: "How it's laid", content: <laying.LaidPage turning={turning} choosing={asLaid.choosing} /> },
       { id: "on-it", label: "What's on it", content: <laying.OnItPage turning={turning} crowds={crowds} /> },
     ] }] : []),
     {
