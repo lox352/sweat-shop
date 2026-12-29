@@ -73,6 +73,7 @@ export function parseBackup(text: string): BackupProject[] {
       p.version !== currentVersion || !Number.isSafeInteger(p.progress) || p.progress < 0 ||
       (p.edition !== undefined && (typeof p.edition !== "string" || !/^[0-9a-f]{1,64}$/.test(p.edition))) ||
       (p.bottomUp !== undefined && p.bottomUp !== true) ||
+      (p.embroidered !== undefined && p.embroidered !== true) ||
       (p.tension !== undefined && !isTension(p.tension)) ||
       // A project fitted to its knitter, or with a globe of theirs on it, knits knitting of its own, which must come with it; any that comes must be what the project knits.
       (p.fit !== undefined && !isFit(p.fit)) ||
@@ -96,6 +97,7 @@ export function parseBackup(text: string): BackupProject[] {
       // The edition of the knitting it knits, kept so a restored project knits what it did: see library/editions.
       ...(p.edition ? { edition: p.edition } : {}),
       ...(p.bottomUp ? { bottomUp: true as const } : {}),
+      ...(p.embroidered ? { embroidered: true as const } : {}),
       ...(p.tension ? { tension: { stitchesPer10cm: p.tension.stitchesPer10cm, roundsPer10cm: p.tension.roundsPer10cm } } : {}),
       ...(p.fit ? { fit: p.fit } : {}),
       ...(p.made ? { made: p.made } : {}),

@@ -1,3 +1,11 @@
+/* Some rows of them, where they are not a list of their own. */
+.setting-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
 /* A row of settings: what it is, and the switch or the button for it: see SettingRow. */
 .setting {
   display: flex;

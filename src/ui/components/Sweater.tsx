@@ -11,7 +11,7 @@ import { decodeEdition } from "../../library/editions/format";
 import type { Fitted } from "../../library/fit";
 import { type Way, nearestFirst } from "../../library/fits";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
-import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides } from "../../reading/palette";
+import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, yarnFor, type Overrides } from "../../reading/palette";
 import { totals } from "../../reading/progress";
 import { upTo } from "../../reading/places";
 import { crowdedOf, metresFor } from "../../reading/yardage";
@@ -20,6 +20,7 @@ import { beadsIn } from "../../pattern/beads";
 import { type Globe, kinds } from "../../globe/kinds";
 import { mapsToHand } from "../../library/maps";
 import { fetchLaying, useLaying } from "../globe/useLaying";
+import { sewnIn } from "../globe/useEmbroidered";
 import { useLaid } from "../globe/useLaid";
 import { useTurning, useWhenAsked } from "../globe/useTurning";
 import PageLayout from "./ui/PageLayout";
@@ -220,6 +221,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
    * globe/relaid). The jumper on the stage is in them as it is turned: see
    * EarthStage, and SkyStage.
    */
+  /** Whether what can be embroidered on it is to be: a sky's constellations. */
+  const [embroidered, setEmbroidered] = useState(false);
   const { turning, settled, resting } = useTurning(kind);
   const maps = sweater.globe?.maps;
   const asLaid = useLaid(maps, size.id, settled, turning);
@@ -237,7 +240,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const built = useKnitted(sweater, laidOn ? (laidOn.up ?? laidOn.down) : (recalculated ?? written));
   const { stitches, rounds, index } = built;
   /** What there is to say of it but what is at the front. */
-  const chosenOfIt = kind.chosen(settled);
+  const chosenOfIt = [...kind.chosen(settled), ...(embroidered ? ["constellations embroidered"] : [])];
   const lean = kind.lean(settled);
   const front = (one: Globe) => kind.front(one).replace(/^./, (first) => first.toUpperCase());
   /** And for the stage, where it is turned from how it is published. */
@@ -264,12 +267,22 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   const added = useMemo(() => woolsAdded(trimmed(published, trim), colourway), [published, trim, colourway]);
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
   const carriesAll = !!sweater.globe;
-  const metres = useMemo(
+  // What is embroidered on it once it is knitted, where that is wanted: of the globe it has come to rest on, and by the stitches it has laid on it.
+  // It is a good part of a second's work on a phone, so the page shows what was chosen first, and this when it comes.
+  const sewnFor = useDeferredValue(embroidered ? asLaid.globe : undefined);
+  const worked = useMemo(() => {
+    const fabric = sewnFor && laying?.embroidered ? layable()(sewnFor) : undefined;
+    return fabric && laying?.embroidered?.(fabric, sewnFor!, madeAt);
+  }, [sewnFor, laying, layable, madeAt]);
+  const comes = embroidered && sewnFor === asLaid.globe ? worked : undefined;
+  const sewing = { on: embroidered, set: setEmbroidered, comes, yarn: yarnFor(palette, sewnIn).name };
+  const knittedMetres = useMemo(
     () => (pageOf ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
     [size, pageOf, stitches, rounds, carriesAll],
   );
-  // The wools they have changed, of those that are knitted: the white of a sky's stars, once the stars are beads again, is kept but is not one.
-  const changedWools = useMemo(() => (sweater.globe ? Object.fromEntries(Object.entries(own).filter(([slot]) => (metres[slot] ?? 0) > 0)) : own), [sweater, own, metres]);
+  const metres = useMemo(() => (comes ? { ...knittedMetres, [sewnIn]: (knittedMetres[sewnIn] ?? 0) + comes.metres } : knittedMetres), [knittedMetres, comes]);
+  // The wools they have changed, of those that are knitted, or sewn on: the white of a sky's stars, once the stars are beads again, is kept but is not one.
+  const changedWools = useMemo(() => (sweater.globe ? Object.fromEntries(Object.entries(own).filter(([slot]) => (metres[slot] ?? 0) > 0 || (embroidered && slot === sewnIn))) : own), [sweater, own, metres, embroidered]);
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
   // A globe's rounds, those of them in three yarns or more, and the stars on it: see OnItPage.
   const crowds = useMemo(
@@ -328,6 +341,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     const project = startProject(sweater.id, size.id, colourway.id, changedWools, trim, {
       ...(file ? { edition: file.edition } : {}),
       ...(up ? { bottomUp: true as const } : {}),
+      ...(embroidered ? { embroidered: true as const } : {}),
       ...(tension ? { tension: fitted?.tension ?? tension } : {}),
       ...(fitted
         ? {
@@ -561,7 +575,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
         {of && (
-          <button type="button" onClick={() => go(of, asLaid.choosing.failed ? "laid" : kind.chosenOn(settled))}>
+          <button type="button" onClick={() => go(of, asLaid.choosing.failed ? "laid" : (kind.chosenOn(settled) ?? (embroidered ? "constellations" : undefined)))}>
             <span className="ready-what">{kind.name}</span>
             <span className="ready-chosen">
               <strong>{front(settled)}</strong> <span className="quiet">{globeSaid}</span>
@@ -638,8 +652,12 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     </div>
   );
 
+  /** The lines sewn on it, but not while it is turned: they are of the sky it was last at rest on. */
+  const sewnHex = yarnFor(onStage, sewnIn).hex;
+  const sewn = useMemo(() => (comes && resting ? { lines: comes.lines, hex: sewnHex } : undefined), [comes, resting, sewnHex]);
   /** The jumper on the stage. */
   const onIt: SweaterModelProps = {
+    sewn,
     sweaterId: sweater.id,
     sizeId: size.id,
     bottomUp: up,
@@ -669,7 +687,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     ...(laying && of ? [{ id: of, label: kind.name, pages: [
       { id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> },
       { id: "laid", label: "How it's laid", content: <laying.LaidPage turning={turning} choosing={asLaid.choosing} /> },
-      ...laying.more.map(({ id, label, Page }) => ({ id, label, content: <Page turning={turning} crowds={crowds} /> })),
+      ...laying.more.map(({ id, label, Page }) => ({ id, label, content: <Page turning={turning} crowds={crowds} sewing={sewing} /> })),
     ] }] : []),
     {
       id: "colours",

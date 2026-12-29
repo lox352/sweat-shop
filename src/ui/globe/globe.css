@@ -213,13 +213,6 @@
 }
 
 /* What is on it: a switch for each thing that can be left off, and how many yarns it is all knitted in. */
-.setting-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
-}
-
 .earth-on-it .setting {
   padding: 0.55rem 0;
 }

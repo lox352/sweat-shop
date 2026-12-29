@@ -1,4 +1,10 @@
 /** What a design that is a sky has: the stars, the laying of them, and the pages and the stage that turn it. See ../laying, which is the Earth's. */
+import type { Fabric } from "../../../globe/fabric";
+import { embroider, metresOf } from "../../../globe/sky/embroider";
+import type { Sky } from "../../../globe/sky/which";
+import type { Tension } from "../../../pattern/design";
+import type { Embroidered } from "../useEmbroidered";
+import ConstellationsPage from "./ConstellationsPage";
 import MilkyWayPage from "./MilkyWayPage";
 import StarsPage from "./StarsPage";
 
@@ -13,4 +19,11 @@ export { default as TurnPage } from "./SkyTurnPage";
 export const more = [
   { id: "stars", label: "Stars", Page: StarsPage },
   { id: "milky-way", label: "The Milky Way", Page: MilkyWayPage },
+  { id: "constellations", label: "Constellations", Page: ConstellationsPage },
 ];
+
+/** Its constellations, as they would be embroidered on it. */
+export const embroidered = (fabric: Fabric, sky: Sky, tension: Tension): Embroidered => {
+  const embroidery = embroider(fabric, sky, tension);
+  return { lines: embroidery.lines, figures: embroidery.figures, metres: metresOf(embroidery) };
+};

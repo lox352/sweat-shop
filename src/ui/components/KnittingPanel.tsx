@@ -59,6 +59,8 @@ interface KnittingPanelProps {
   waiting?: Waiting;
   /** A note on the pieces, at a moment to say they can be knitted in any order: see PanelNote. */
   note?: PanelNote;
+  /** Whether its constellations are to be embroidered on it, once it is done. */
+  sewn?: boolean;
 }
 
 /**
@@ -495,6 +497,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
   onPieces,
   waiting,
   note,
+  sewn,
 }) => {
   const { progress } = soFar;
   const position = positionOf(stitches, progress, index);
@@ -802,6 +805,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
             Break the yarn and fasten off. Weave in the ends, close any gap at
             the underarms with the tails, then wash the sweater and lay it flat
             to dry to its measurements.
+            {sewn && " When it is dry, embroider the constellations: the chart has their lines."}
           </span>
         </div>
         <div className="knitting-done-actions">
