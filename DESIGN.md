@@ -950,8 +950,8 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
 - **Children's sizes.** The samplers' four, from three years to eleven, which
   the site it comes from hasn't got. It is the same Earth on fewer stitches, so
   its coasts are coarser: 184 stitches round a three-year-old's body, where a
-  medium has 296. The ribs and the ice above them are as deep as on a grown-up,
-  and so take more of a small jumper: 27 stitches in a hundred of Kids 1's
+  medium has 296. The ribs and the ice above them are about as deep as on a
+  grown-up, and so take more of a small jumper: 27 stitches in a hundred of Kids 1's
   raglan are ice, and 19 of a medium's. No ordinary tension rules a size out.
   How each hangs, and the other maps, were worked out by a copy of that site
   with these sizes added: `scripts/maps-children`.
