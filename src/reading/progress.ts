@@ -1,4 +1,5 @@
 import { Stitch, isFabric, isMakeOne, isStep } from "../pattern/Stitch";
+import { type BeadId, beadSaid } from "../pattern/beads";
 import { type KindId, boundOff, kinds, makesTwo } from "../pattern/kinds";
 import type { Piece } from "../pattern/design";
 import type { RoundKind } from "../pattern/rounds";
@@ -275,6 +276,8 @@ export interface Run {
   repeat?: { type: KindId; count: number }[];
   /** The marker reached at its end, part way along the round: what it marks. */
   marker?: string;
+  /** The bead on its stitch: a stitch with one is a run of its own. */
+  bead?: BeadId;
 }
 
 type Worked = KindId;
@@ -339,6 +342,9 @@ export const runInstruction = (run: Run): string => {
   return phrase.replace(/[a-z]/i, (letter) => letter.toUpperCase());
 };
 
+/** What goes with a run's stitch besides its yarn, to say after it: ", with a white 8/0 seed bead". */
+export const runBead = ({ bead }: Pick<Run, "bead">): string => (bead ? `, with ${beadSaid(bead)}` : "");
+
 /** The stitch a rib alternates with, in one yarn: a knit with a purl, and bound off so in pattern. */
 const ribPartner: Partial<Record<KindId, KindId>> = {
   k1: "p1",
@@ -353,7 +359,8 @@ const ribPartner: Partial<Record<KindId, KindId>> = {
  * This is the instruction that matters in Fair Isle: work this many of this
  * stitch in this colour, then change. A run stops at the end of a round,
  * because that is where a knitter's attention resets, and at a step, which is
- * never part of one.
+ * never part of one. And a stitch with a bead on it is a run of its own: the
+ * one stitch in a hundred that wants a crochet hook is not to be one of six.
  */
 export const currentRun = (
   stitches: Stitch[],
@@ -379,13 +386,16 @@ export const currentRun = (
         endId: second.id,
         ...(first.wrongSide ? { wrongSide: true } : {}),
         ...(index.markerAfter?.has(second.id) ? { marker: index.markerAfter.get(second.id)! } : {}),
+        ...(first.bead ?? second.bead ? { bead: first.bead ?? second.bead } : {}),
       };
     }
   }
 
-  /** Whether a stitch goes on in the same yarn, from the same side, in the same round. */
+  /** Whether a stitch goes on in the same yarn, from the same side, in the same round, neither of them with a bead. */
   const alongside = (candidate: Stitch | undefined): candidate is Stitch =>
     candidate !== undefined &&
+    !first.bead &&
+    !candidate.bead &&
     candidate.slot === first.slot &&
     Boolean(candidate.wrongSide) === Boolean(first.wrongSide) &&
     index.roundOf.get(candidate.id) === round;
@@ -445,6 +455,7 @@ export const currentRun = (
     endId,
     ...(first.wrongSide ? { wrongSide: true } : {}),
     ...markerAt(endId),
+    ...(first.bead ? { bead: first.bead } : {}),
   };
 };
 

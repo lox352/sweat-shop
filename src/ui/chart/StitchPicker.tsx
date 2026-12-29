@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { beadOf, beadHow } from "../../pattern/beads";
 import { Stitch } from "../../pattern/Stitch";
 import { ChartLayout } from "../../reading/layout";
 import { progressBefore } from "../../reading/jump";
 import type { SoFar } from "../../reading/places";
 import Button from "../components/ui/Button";
 import { KeyEntry } from "../../reading/stitch-key";
-import { HatchSwatch, OnHoldSwatch, Swatch, hatchSaying } from "./ChartHelp";
+import { BeadSwatch, HatchSwatch, OnHoldSwatch, Swatch, hatchSaying } from "./ChartHelp";
 
 /** How wide the bubble is, so it can be kept on the chart. */
 const bubbleWidth = 236;
@@ -125,15 +126,17 @@ const StitchPicker: React.FC<{
   const { x, y } = placed;
   const where = `${names?.[at.round - 1] ?? `Round ${at.round}`}, stitch ${at.index}`;
   const width = chartWidth;
+  const on = stitches[id]?.bead;
+  const bead = on && beadOf(on);
   const explains = entry !== undefined && entry.id !== "k1";
   const needles = stitches[id]?.needles;
   const joinsAfter = stitches[id + 1]?.type === "join";
-  const bubble = explains || otherFace || onHold ? explainingWidth : bubbleWidth;
+  const bubble = explains || bead || otherFace || onHold ? explainingWidth : bubbleWidth;
   const middle = x + cell / 2 - bubble / 2;
   if (moved.current?.id !== id) {
     const seen = box?.();
     const inBox = seen ? Math.min(Math.max(middle, seen.left + 4), Math.max(seen.right - bubble - 4, seen.left + 4)) : middle;
-    const room = otherFace || onHold ? roomAbove.saying : explains ? roomAbove.explaining : roomAbove.plain;
+    const room = otherFace || onHold ? roomAbove.saying : explains || bead ? roomAbove.explaining : roomAbove.plain;
     moved.current = { id, across: inBox - middle, below: !!seen && y - seen.top < room };
   }
   // Kept on the sheet, which is `along` before what the stitch is placed on.
@@ -209,6 +212,14 @@ const StitchPicker: React.FC<{
               {explains && <p>{entry.how}</p>}
               {explains && entry.note && <p className="stitch-note">{entry.note}</p>}
             </div>
+          </div>
+        )}
+        {bead && (
+          <div className="stitch-picker-what stitch-picker-face">
+            <BeadSwatch bead={bead} ground={yarn?.hex} />
+            <p>
+              <strong>With a bead:</strong> {bead.tone.toLowerCase()}, {bead.size}. {beadHow}
+            </p>
           </div>
         )}
         {otherFace && (

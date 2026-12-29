@@ -20,12 +20,13 @@ import type { ShapingOp } from "../../compiler/designs/types";
  * A stand-in for a canvas that keeps what is drawn: each filled rectangle
  * with the colour and alpha it was filled in, each path's points, and each
  * stroke, clipped to the region painted as a canvas would be - and the
- * rectangles of each clip, such as the hatching's.
+ * rectangles of each clip, such as the hatching's. And the circles, each in the colour it is to be filled in.
  */
 const recorder = () => {
   const rects: { x: number; y: number; w: number; h: number; fill: string; alpha: number; path: boolean }[] = [];
   const strokes: { points: number[][]; colour: string; width: number }[] = [];
   const texts: { text: string; x: number; y: number }[] = [];
+  const arcs: { x: number; y: number; r: number; fill: string }[] = [];
   const clips: { x: number; y: number; w: number; h: number }[][] = [];
   let path: { kind: "rect"; x: number; y: number; w: number; h: number }[] = [];
   let points: number[][] = [];
@@ -55,7 +56,9 @@ const recorder = () => {
     lineTo(x: number, y: number) {
       current.push(x, y);
     },
-    arc() {},
+    arc(x: number, y: number, r: number) {
+      arcs.push({ x, y, r, fill: String(this.fillStyle) });
+    },
     closePath() {},
     clip() {
       clips.push(path.map(({ x, y, w, h }) => ({ x, y, w, h })));
@@ -79,7 +82,7 @@ const recorder = () => {
     textAlign: "left",
     textBaseline: "middle",
   };
-  return { ctx: ctx as unknown as Ctx2D, rects, strokes, texts, clips };
+  return { ctx: ctx as unknown as Ctx2D, rects, strokes, texts, clips, arcs };
 };
 
 const palette: Palette = {
@@ -133,6 +136,21 @@ describe("the chart painted a piece at a time", () => {
     const veiled = new Set(paint.rects.filter((one) => one.fill === defaultColours.paper && one.alpha === 0.62).map((one) => one.y));
     const topOf = (round: number[]) => state.top[layout.cells.get(round[0])!.row];
     expect([third, fourth, fifth].map((round) => veiled.has(topOf(round)))).toEqual([true, false, true]);
+  });
+
+  it("dots each bead on its stitch, in its own colour, under the veil", () => {
+    const id = yoke[4][3];
+    const beaded = built.stitches.map((stitch) => (stitch.id === id ? { ...stitch, bead: "6-0-copper" as const } : stitch));
+    const paint = recorder();
+    paintRegion(paint.ctx, whole, sceneOf(layout, beaded, yoke), stateFor(layout));
+    const at = layout.cells.get(id)!;
+    const state = stateFor(layout);
+    expect(paint.arcs.filter((one) => one.fill === "#ff9a55")).toEqual([
+      { x: state.left[at.column] + cell / 2, y: state.top[at.row] + cell / 2, r: expect.closeTo(3.6), fill: "#ff9a55" },
+    ]);
+    const none = recorder();
+    paintRegion(none.ctx, whole, scene, stateFor(layout));
+    expect(none.arcs.some((one) => one.fill === "#ff9a55")).toBe(false);
   });
 
   it("fills a run of one yarn along a row as one rectangle, and every stitch somewhere", () => {

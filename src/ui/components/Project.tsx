@@ -71,6 +71,7 @@ import { TimeFigures } from "./KnittingTime";
 import { formatDate } from "../../projects/timing/format";
 import { SpeedsSheet, StatsPanel, StitchTime } from "./StatsView";
 import { statsOverlay, type Layer } from "../chart/timing-overlay";
+import BeadList from "./BeadList";
 import WoolList from "./WoolList";
 import { type Chosen } from "./Shades";
 import ViewTabs from "../chart/ViewTabs";
@@ -1121,6 +1122,7 @@ const ProjectView: React.FC<{
         overrides={project.shades ?? noShades}
         onPick={customiseFrom}
       />
+      <BeadList stitches={stitches} />
     </>
   );
 

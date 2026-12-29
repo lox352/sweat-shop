@@ -32,7 +32,7 @@ it.each([
     lay: () => {
       const out: (string | 0)[] = Array(published.stitches.length).fill(0);
       yarnsOf(fabric, turned).forEach((yarn, i) => (out[fabric.ids[i]] = slots[yarn]));
-      return out;
+      return { slots: out };
     },
   };
   const built = buildSweater(other, size);

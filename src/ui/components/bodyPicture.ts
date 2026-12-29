@@ -4,6 +4,7 @@ import { type Stitch, seen, isMakeOne, worksInto } from "../../pattern/Stitch";
 import { kinds } from "../../pattern/kinds";
 import { type SweaterStitches, isSpacer } from "../../pattern/knitted";
 import { layOut } from "../../reading/layout";
+import { beadOf } from "../../pattern/beads";
 import { yarnFor, type Palette } from "../../reading/palette";
 
 /**
@@ -125,14 +126,24 @@ export const usePainting = (body: number[][], stitches: Stitch[], palette: Palet
     const lit = highlight && new Set(highlight.map((slot) => palette[slot]));
     paintedRows(body, stitches).forEach((round, y) => {
       for (let x = 0; x < width; x++) {
-        const yarn = yarnFor(palette, stitches[round[x % round.length]]?.slot ?? "");
+        const stitch = stitches[round[x % round.length]];
+        const yarn = yarnFor(palette, stitch?.slot ?? "");
         ctx.globalAlpha = lit && !lit.has(yarn) ? 0.14 : 1;
         ctx.fillStyle = yarn.hex;
         ctx.fillRect(x * scale, y * scale, scale, scale);
+        paintBead(ctx, stitch, x * scale, y * scale, scale);
       }
     });
     return { url: element.toDataURL(), width: element.width, height: element.height };
   }, [body, stitches, palette, highlight, scale]);
+
+/** The bead on a stitch, if it has one, painted over the square it is painted as: in the middle of it, or all of it where that is too small to have a middle. */
+const paintBead = (ctx: CanvasRenderingContext2D, stitch: Stitch | undefined, x: number, y: number, side: number) => {
+  if (!stitch?.bead) return;
+  const inset = side < 3 ? 0 : Math.max(1, Math.round(side * 0.2));
+  ctx.fillStyle = beadOf(stitch.bead).hex;
+  ctx.fillRect(x + inset, y + inset, side - 2 * inset, side - 2 * inset);
+};
 
 const mod = (value: number, by: number) => ((value % by) + by) % by;
 
@@ -661,6 +672,7 @@ export const useFrontPainting = (
         if (id < 0) continue;
         ctx.fillStyle = yarnFor(palette, stitches[id]?.slot ?? "").hex;
         ctx.fillRect(x * painted, y * painted, painted, painted);
+        paintBead(ctx, stitches[id], x * painted, y * painted, painted);
       }
     });
     return { url: element.toDataURL(), width: element.width, height: element.height, ground, whole };

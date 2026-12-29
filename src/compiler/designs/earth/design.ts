@@ -144,12 +144,12 @@ export const earthJumper = ({ id, name, story, construction, neck }: EarthJumper
       pickUp: { how: "Insert the needle under both legs of the next stitch cast on at the underarm, wrap the yarn and draw a loop through." },
     },
     globe: { of: "earth", yoke: construction, maps: neck === "plain" ? `${construction}-plain` : construction },
-    lay: ({ knitting }, size): (SlotId | 0)[] => {
+    lay: ({ knitting }, size) => {
       const fabric = layable(knitting, construction, size.id, size);
       const yarns = yarnsOf(fabric, publishedEarth);
       const out = new Array<SlotId | 0>(knitting.stitches.length).fill(0);
       fabric.ids.forEach((stitch, i) => (out[stitch] = slots[yarns[i]]));
-      return out;
+      return { slots: out };
     },
     charts: [],
     colourways,

@@ -559,9 +559,11 @@ export const buildSweater = (
     roundHeight,
   };
   // A picture of the whole sweater, laid on it now that it is whole.
-  pattern.lay?.({ knitting }, size).forEach((slot, id) => {
+  const laid = pattern.lay?.({ knitting }, size);
+  laid?.slots.forEach((slot, id) => {
     if (slot) stitches[id].slot = slot;
   });
+  for (const [id, bead] of laid?.beads ?? []) stitches[id].bead = bead;
   // The floats a design's rules let run long, caught behind the work: see pattern/floats.
   for (const id of floatCatches(stitches, rounds, roundKinds, { every: everyYarn(pattern.rules) })) stitches[id].catch = true;
   return { stitches, rounds, roundLabels, roundPieces, roundKinds, holds, needleChanges, checks, roundHeight, knitting };

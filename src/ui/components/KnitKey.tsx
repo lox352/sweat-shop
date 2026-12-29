@@ -3,7 +3,7 @@ import type { Face, Hold, NeedleChange, Turn } from "../chart/chart-marks";
 import { Stitch } from "../../pattern/Stitch";
 import { Palette, shownSlots } from "../../reading/palette";
 import { stitchKey } from "../../reading/stitch-key";
-import { KeyList } from "../chart/ChartHelp";
+import { BeadKey, KeyList } from "../chart/ChartHelp";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
 
 type Notes = Partial<Record<StitchKeyId, StitchNote>>;
@@ -40,6 +40,7 @@ const FullKey: React.FC<{
         ))}
       </ul>
       <KeyList entries={entries} current={current} needles={needles} holds={holds} turns={turns} />
+      <BeadKey stitches={stitches} />
     </div>
   );
 };

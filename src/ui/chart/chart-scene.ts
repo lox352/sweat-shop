@@ -73,6 +73,8 @@ export interface ChartScene {
   /** The piece of each stitch in the index, by its place there. */
   pieceAt: Uint8Array;
   pieces: string[];
+  /** Whether any of its stitches has a bead on it. */
+  beaded: boolean;
   /** The rows numbered down the edge. */
   numbered: number[];
   /** 1 for each stitch in the index whose mark is a fork across two loops, by its place there. */
@@ -145,6 +147,7 @@ export const sceneOf = (
   const forkAt = new Uint8Array(index.id.length);
   const turnedAt = new Uint8Array(index.id.length);
   let forkReach = 0;
+  let beaded = false;
   /*
    * Turned over under a sleeve's edge, the body is cut in two where the
    * sleeve's rounds begin, half at each side of the chart (see layOutView),
@@ -162,6 +165,7 @@ export const sceneOf = (
         if (rowOf[other]) forkReach = Math.max(forkReach, Math.abs(columnOf[other] - columnOf[id]));
       }
     }
+    if (stitches[id]?.bead) beaded = true;
     const slot = stitches[id]?.slot ?? "";
     if (!slotIndex.has(slot)) {
       slotIndex.set(slot, slots.length);
@@ -238,6 +242,7 @@ export const sceneOf = (
     slots,
     pieceAt,
     pieces,
+    beaded,
     numbered: numberedRows(layout, needleRules),
     forkAt,
     turnedAt,

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo } from "react";
+import { beadHow, beadOf, beadSaid } from "../../pattern/beads";
 import { Stitch, isStep } from "../../pattern/Stitch";
 import { doneWith, worksDoubleStitch } from "../../reading/spans";
 import {
@@ -9,6 +10,7 @@ import {
   endOfRound,
   positionOf,
   roundName,
+  runBead,
   runInstruction,
   runWord,
   totals,
@@ -17,7 +19,7 @@ import {
 import { Palette, inkOn, yarnFor } from "../../reading/palette";
 import Button from "./ui/Button";
 import { KeyEntry, keyEntryAt, keyRank } from "../../reading/stitch-key";
-import { HowTo, NeedlesSwatch, Swatch as StitchSwatch } from "../chart/ChartHelp";
+import { BeadSwatch, HowTo, NeedlesSwatch, Swatch as StitchSwatch } from "../chart/ChartHelp";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
 import { pieceName } from "../../reading/holds";
 import { loopsOnNeedles } from "../../reading/segments";
@@ -152,9 +154,10 @@ const Swatch: React.FC<{ run: Run; palette: Palette; small?: boolean }> = ({
     <span
       className={`run-swatch${small ? " run-swatch-small" : ""}`}
       style={{ background: yarn.hex, color: inkOn(yarn.hex) }}
-      title={`${runInstruction(run)} in ${yarn.name}`}
+      title={`${runInstruction(run)} in ${yarn.name}${runBead(run)}`}
     >
       {run.length}
+      {run.bead && <span className="run-swatch-bead" style={{ background: beadOf(run.bead).hex }} />}
     </span>
   );
 };
@@ -830,7 +833,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
       </button>
       <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
         {where}, stitch {position.stitchInRound}.
-        {run && ` ${runInstruction(run)} in ${yarnFor(palette, run.slot).name}${run.marker ? `, to the marker for ${run.marker}` : ""}.`}
+        {run && ` ${runInstruction(run)} in ${yarnFor(palette, run.slot).name}${runBead(run)}${run.marker ? `, to the marker for ${run.marker}` : ""}.`}
         {atMarker && ` M1, then slip the marker for ${atMarker}.`}
       </p>
       <NoteSaid note={note} />
@@ -875,6 +878,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
                         Isle round is. Anything else says so.
                       */}
                       {(next.type !== "k1" || next.wrongSide) && ` ${runWord(next)}`}
+                      {next.bead && " with a bead"}
                     </React.Fragment>
                   ))}
                 </>
@@ -890,6 +894,15 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
           <strong>{run.length === 1 ? "This is the double stitch" : `Stitch ${doubleAt} of these is the double stitch`}</strong>{" "}
           <span className="quiet">a turn made: work its two legs together as one.</span>
         </p>
+      )}
+
+      {run?.bead && (
+        <div className="knitting-bead">
+          <BeadSwatch bead={beadOf(run.bead)} ground={yarnFor(palette, run.slot).hex} />
+          <p>
+            <strong>With {beadSaid(run.bead)}</strong> <span className="quiet">{beadHow}</span>
+          </p>
+        </div>
       )}
 
       {run && catches.length > 0 && (
@@ -926,7 +939,7 @@ const KnittingPanel: React.FC<KnittingPanelProps> = ({
         </Button>
         <Button variant="primary" size="lg" className="knitting-go" onClick={finishRun}>
           {run
-            ? `${runInstruction(run)} in ${yarnFor(palette, run.slot).name}`
+            ? `${runInstruction(run)} in ${yarnFor(palette, run.slot).name}${run.bead ? ", with a bead" : ""}`
             : "Work on"}
         </Button>
       </div>

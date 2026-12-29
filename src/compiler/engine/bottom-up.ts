@@ -520,6 +520,7 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
       ...(of.width !== undefined ? { width: of.width } : {}),
       ...(of.rise !== undefined ? { rise: of.rise } : {}),
       ...(of.needles !== undefined ? { needles: of.needles } : {}),
+      ...(of.bead ? { bead: of.bead } : {}),
       ...more,
     });
     if (isSpacer(of)) markSpacer(made);

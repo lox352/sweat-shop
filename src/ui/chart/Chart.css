@@ -48,6 +48,40 @@
   fill: var(--ink);
 }
 
+.key-bead {
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 0.05;
+}
+
+/* A sweater's beads, under the stitches of its key. */
+.bead-key {
+  padding: 0.6rem 0 0;
+  border-top: 1px solid var(--rule);
+}
+
+.bead-key p {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-s);
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+
+.bead-key ul {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  font-size: var(--text-s);
+}
+
+.bead-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 .stitch-key p {
   margin: 0.15rem 0 0;
   font-size: var(--text-s);

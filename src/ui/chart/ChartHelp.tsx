@@ -3,7 +3,8 @@ import { Stitch, joinsCastOn } from "../../pattern/Stitch";
 import { Mark, castOnPartWayMark, forkMark, makeOneMark, markFor } from "../../reading/stitch-marks";
 import type { ChartStitch, Face } from "../../reading/sides";
 import { Palette, yarnFor } from "../../reading/palette";
-import { indexRounds, roundParts, runInstruction } from "../../reading/progress";
+import { type Bead, beadHow, beadsIn } from "../../pattern/beads";
+import { indexRounds, roundParts, runBead, runInstruction } from "../../reading/progress";
 import { KeyEntry, stitchKey } from "../../reading/stitch-key";
 import type { Hold, NeedleChange, Turn } from "./chart-marks";
 import type { StitchKeyId, StitchNote } from "../../pattern/design";
@@ -74,6 +75,33 @@ export const Swatch: React.FC<{ entry: KeyEntry }> = ({ entry }) => {
         <Cell type={entry.type} x={0} />
       )}
     </svg>
+  );
+};
+
+/** A bead on its stitch, as the chart draws it. */
+export const BeadSwatch: React.FC<{ bead: Bead; ground?: string }> = ({ bead, ground }) => (
+  <svg className="key-swatch" width="24" height="24" viewBox="0 0 1 1" aria-hidden="true">
+    <rect width="1" height="1" className="key-cell" style={ground ? { fill: ground } : undefined} />
+    <circle cx="0.5" cy="0.5" r={bead.mm / 10} className="key-bead" style={{ fill: bead.hex }} />
+  </svg>
+);
+
+/** The beads of a sweater, for its key: each kind, how many there are of it, and how one is put on. */
+export const BeadKey: React.FC<{ stitches: Stitch[] }> = ({ stitches }) => {
+  const all = useMemo(() => beadsIn(stitches), [stitches]);
+  if (all.length === 0) return null;
+  return (
+    <div className="bead-key">
+      <strong>Beads</strong>
+      <p>{beadHow}</p>
+      <ul>
+        {all.map(({ bead, count }) => (
+          <li key={bead.id}>
+            <BeadSwatch bead={bead} /> {bead.tone}, {bead.size} <span className="quiet">· {count.toLocaleString()}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 
@@ -194,6 +222,7 @@ export function StitchLegend({ stitches, notes, needles, holds, turns, face = "r
     <details className="chart-help">
       <summary>Stitch-symbol key</summary>
       <KeyList entries={entries} needles={needles} holds={holds} turns={turns} />
+      <BeadKey stitches={stitches} />
     </details>
   );
 }
@@ -340,7 +369,7 @@ export function TextRound({ stitches, rounds, round, labels, names, palette, pie
   const pieceLabel = (id?: string) => (id === undefined ? "" : pieceName(id, pieces)).toLowerCase();
   return <div><p>{[names?.[round - 1] ?? `Round ${round}`, labels?.[round - 1]].filter(Boolean).join(": ")}. Read in working order.</p>
     <ol>{parts.map(part => "run" in part
-      ? <li key={part.run.startId}>{runInstruction(part.run)} in {yarnFor(palette, part.run.slot).name}</li>
+      ? <li key={part.run.startId}>{runInstruction(part.run)} in {yarnFor(palette, part.run.slot).name}{runBead(part.run)}</li>
       : part.step.type === "hold"
         ? <li key={part.step.id}>Put the next {part.count} stitches on hold for the {pieceLabel(part.step.holder)}.</li>
         : part.step.type === "resume"

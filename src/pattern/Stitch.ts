@@ -1,3 +1,4 @@
+import type { BeadId } from "./beads";
 import { type KindId, kinds, makesTwo, otherSide } from "./kinds";
 
 /**
@@ -78,6 +79,8 @@ export interface Stitch {
    * see pattern/floats.
    */
   catch?: true;
+  /** The bead slid onto it as it is worked: see beads. */
+  bead?: BeadId;
   /** Worked from the wrong side, on a short row knitted back the other way. */
   wrongSide?: boolean;
 }

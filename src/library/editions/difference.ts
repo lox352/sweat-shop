@@ -28,17 +28,17 @@ export type Update =
 
 /** Whether two stitches are the same knitting, each read by how far back its links reach: where it sits in the stream is no part of it. */
 const alike = (a: Stitch, b: Stitch) =>
-  a.type === b.type && a.slot === b.slot && a.piece === b.piece && !!a.wrongSide === !!b.wrongSide &&
+  a.type === b.type && a.slot === b.slot && a.bead === b.bead && a.piece === b.piece && !!a.wrongSide === !!b.wrongSide &&
   a.links.length === b.links.length && a.links.every((link, i) => a.id - link === b.id - b.links[i]);
 
-/** A round as a written pattern would have it: what it is, and each stitch's kind and yarn, in order. */
+/** A round as a written pattern would have it: what it is, and each stitch's kind, yarn and bead, in order. */
 const written = (knitted: SweaterStitches, at: number): string => {
   const out = [knitted.roundKinds[at], knitted.roundPieces[at]];
   let run = "";
   let length = 0;
   for (const id of knitted.rounds[at]) {
-    const { type, slot } = knitted.stitches[id];
-    const one = `${type} ${slot}`;
+    const { type, slot, bead } = knitted.stitches[id];
+    const one = bead ? `${type} ${slot} ${bead}` : `${type} ${slot}`;
     if (one === run) length++;
     else {
       if (length) out.push(`${run} ${length}`);

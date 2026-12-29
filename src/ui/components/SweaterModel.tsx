@@ -9,6 +9,7 @@ import { knittingToHand } from "../../library/knitting";
 import { useShape } from "../useShape";
 import { useTwin } from "../useTwin";
 import type { Look } from "../model/look";
+import type { SweaterStageProps } from "../model/SweaterStage";
 import Glass from "./Glass";
 import PreviewBoundary from "./PreviewBoundary";
 import { useTaps } from "./useTaps";
@@ -52,7 +53,7 @@ export interface SweaterModelProps {
 }
 
 /** The yarn of each of a sweater's stitches, where something is being laid on it: see SweaterStage. */
-export type Dyed = { yarns: Uint8Array; slots: SlotId[] };
+export type Dyed = NonNullable<SweaterStageProps["dyed"]>;
 
 /** A pattern recalculated for a knitter on the design's page: pictured whole and in its wool, worn as its size is. */
 export interface OwnKnitting {
