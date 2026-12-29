@@ -1,0 +1,14 @@
+The towns a Night Sky can be over (places/towns.txt)
+
+Names, places and what each is in: from Wikidata, https://www.wikidata.org,
+in the public domain under CC0 1.0,
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Time zones: worked out for each town with geo-tz,
+https://github.com/evansiroky/node-geo-tz, from the boundaries of
+timezone-boundary-builder, which are made from OpenStreetMap.
+
+(c) OpenStreetMap contributors. OpenStreetMap's data, and places/towns.txt as
+far as it is derived from it, are available under the Open Database Licence
+1.0, https://opendatacommons.org/licenses/odbl/1-0/ - see
+https://www.openstreetmap.org/copyright

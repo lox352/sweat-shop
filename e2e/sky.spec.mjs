@@ -157,3 +157,84 @@ test("its constellations are embroidered where they are wanted, once it is knitt
   await expect.poll(async () => (await started(page)).embroidered).toBeUndefined();
   await expect(sewn).toContainText("once it is knitted");
 });
+
+test("the sky can be the one over a town on a night, standing or lying down, and is still there after a look elsewhere", async ({ page }) => {
+  await open(page);
+  await turnTo(page, "Over a place, at a time");
+  const where = page.getByRole("combobox", { name: "Over" });
+  // A tap, which waits for the page to have come to a stop.
+  await where.click();
+  await where.fill("Perth, scot");
+  const found = page.getByRole("listbox", { name: "Towns" }).getByRole("option");
+  await expect(found.first()).toContainText("Scotland", landing);
+  await found.first().click();
+  await expect(where).toHaveValue(/^Perth, .*Scotland/);
+  // Midnight as 2000 began, facing south.
+  await page.getByLabel("When").fill("2000-01-01T00:00");
+  const said = page.locator(".sky-over [role=status]");
+  await expect(said).toContainText("On your chest, the horizon to the south: near ");
+  await page.getByRole("button", { name: /^Lying down/ }).click();
+  await expect(said).toContainText("On your chest, what was overhead: near Camelopardalis.");
+  await expect(badge(page)).toContainText("Near Camelopardalis");
+  // A time the clocks went over.
+  await page.getByLabel("When").fill("2024-03-31T01:30");
+  await expect(said).toContainText("The clocks went forward over 01:30: this is 02:30.");
+
+  // Turned by hand it is another, with a way back, though another tab has been looked at since.
+  const [near] = (await said.textContent()).match(/near [^.]+/);
+  await turnTo(page, "What's at the front");
+  await page.getByRole("button", { name: /^Southern Cross/ }).click();
+  await expect(badge(page)).toContainText("The Southern Cross");
+  await tab(page, "Colours").click();
+  await tab(page, "Sky").click();
+  await turnTo(page, "Over a place, at a time");
+  await expect(where).toHaveValue(/^Perth, /);
+  await page.getByRole("button", { name: "Turn it back to this sky" }).click();
+  await expect(said).toContainText(near);
+  await expect(badge(page)).toContainText(near.replace("near", "Near"));
+});
+
+test("a town is looked for with the keys, or with a phone's keyboard put away, and faces the sun's side until it is said", async ({ page }) => {
+  await open(page);
+  await turnTo(page, "Over a place, at a time");
+  const where = page.getByRole("combobox", { name: "Over" });
+  await where.click();
+  await where.fill("san");
+  const found = page.getByRole("listbox", { name: "Towns" }).getByRole("option");
+  await expect(found).toHaveCount(6, landing);
+  const [credit] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "OpenStreetMap contributors" }).click()]);
+  await expect(credit.locator("body")).toContainText("Open Database Licence");
+  await credit.close();
+  // It is there still; and gone, with a press on anything else.
+  await expect(found).toHaveCount(6);
+  await page.getByRole("heading", { level: 1 }).click();
+  await expect(found).toHaveCount(0);
+  await where.click();
+  await where.fill("san");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+  await expect(found.nth(5)).toHaveAttribute("aria-selected", "true");
+  await expect(found.nth(5)).toBeInViewport({ ratio: 0.9 });
+  await where.fill("sydney");
+  await expect(found.first()).toContainText("New South Wales");
+  // Its keyboard put away: the field left, for nothing else.
+  await where.evaluate((field) => field.blur());
+  await expect(found.first()).toBeVisible();
+  await found.first().click();
+  const facing = page.getByRole("group", { name: "Facing" });
+  await expect(facing.locator("output")).toHaveText("north");
+  // North of the equator, to the south; and once it is said, as it was said.
+  const overTo = async (town) => {
+    await where.click();
+    // Over the last one, whether or not the field was left since.
+    await expect.poll(() => where.evaluate((field) => field.selectionEnd - field.selectionStart === field.value.length)).toBe(true);
+    await where.pressSequentially(town);
+    await expect(found.first()).toContainText(town);
+    await page.keyboard.press("Enter");
+    await expect(where).toHaveValue(new RegExp(`^${town}, `));
+  };
+  await overTo("London");
+  await expect(facing.locator("output")).toHaveText("south");
+  await facing.getByRole("button", { name: "Round to the right" }).click();
+  await overTo("Sydney");
+  await expect(facing.locator("output")).toHaveText("south-west");
+});

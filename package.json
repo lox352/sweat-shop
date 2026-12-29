@@ -14,6 +14,7 @@
     "settle": "node scripts/settle.mjs",
     "editions": "node scripts/editions.mjs",
     "maps": "node scripts/maps.mjs",
+    "places": "node scripts/places.mjs",
     "bench": "node scripts/bench.mjs",
     "budgets": "node scripts/budgets.mjs"
   },

@@ -27,6 +27,9 @@
  *   lays them on a jumper, fetched only for a jumper that has one on it, in
  *   a few files and all of them together (see ui/globe/useLaying).
  *
+ * - the towns: every one a sky can be over, and its time zone, fetched when a
+ *   knitter looks for one (see globe/sky/towns).
+ *
  * Each budget leaves some room over what the site costs now, so that it
  * fails on a real jump rather than on every change.
  */
@@ -110,7 +113,7 @@ const kb = 1024;
  * nearly all of it the sky: 2,851 stars, two directions, a brightness and a
  * colour each (25KB), and the Milky Way (8KB): 215KB.
  */
-const budgets = { page: 250 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 215 * kb, yarns: 50 * kb, globe: 100 * kb };
+const budgets = { page: 250 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, maps: 100 * kb, edition: 40 * kb, fitting: 215 * kb, yarns: 50 * kb, globe: 100 * kb, towns: 850 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -128,7 +131,7 @@ const largestOf = (dir, budget, weigh = gzipped) =>
   (existsSync(dir) ? files(dir) : []).map((path) => [path.replace("dist/", ""), weigh(path), budget]).sort((a, b) => b[1] - a[1]).slice(0, 1);
 // What turns and lays a globe is in several files, whichever of the two it is, and their budget is for them all.
 const globes = assets.filter((path) => kind(path) === "globe").reduce((total, path) => total + gzipped(path), 0);
-const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served), ...largestOf("dist/maps", budgets.maps, served)];
+const largest = [...largestOf("dist/editions", budgets.edition), ...largestOf("dist/shapes", budgets.shape, served), ...largestOf("dist/bodies", budgets.body, served), ...largestOf("dist/maps", budgets.maps, served), ...largestOf("dist/places", budgets.towns)];
 const rows = [
   ["the page", page, budgets.page],
   ["the globes, the Earth and the sky", globes, budgets.globe],

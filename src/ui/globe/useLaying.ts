@@ -25,7 +25,9 @@ export interface GlobeKit {
   Stage: React.FC<SweaterModelProps & { turning: Turning; layable: () => Layable }>;
   TurnPage: React.FC<{ turning: Turning; palette: Palette }>;
   LaidPage: React.FC<{ turning: Turning; choosing: Choosing }>;
-  /** The pages there are after those two, of what is on it. */
+  /** A page of another way to turn it, of a kind that has one: next to the first. */
+  over?: { id: string; label: string; Page: React.FC<{ turning: Turning }> };
+  /** The pages there are after those, of what is on it. */
   more: { id: string; label: string; Page: React.FC<{ turning: Turning; crowds: Crowded; sewing: Sewn }> }[];
   /** What can be embroidered on it once it is knitted, of a globe that has any such thing. */
   embroidered?: (fabric: Fabric, globe: Globe, tension: Tension) => Embroidered;
