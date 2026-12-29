@@ -739,6 +739,450 @@
    }
   }
  },
+ "sky-fitted": {
+  "2xl": {
+   "current": "135267aab0bd",
+   "up": {
+    "current": "d04e313cf0bb"
+   }
+  },
+  "3xl": {
+   "current": "523c81532a95",
+   "up": {
+    "current": "6d2acf867376"
+   }
+  },
+  "4xl": {
+   "current": "28de3d5841a2",
+   "up": {
+    "current": "f6e85dd137c3"
+   }
+  },
+  "k1": {
+   "current": "8fd98834b9be",
+   "up": {
+    "current": "1fdc48f5bef5"
+   }
+  },
+  "k2": {
+   "current": "704c3392e9ca",
+   "up": {
+    "current": "83616dac39b9"
+   }
+  },
+  "k3": {
+   "current": "ccbd8c549d98",
+   "up": {
+    "current": "fcfc3dd6aba4"
+   }
+  },
+  "k4": {
+   "current": "859569948075",
+   "up": {
+    "current": "42f23c0c65e5"
+   }
+  },
+  "l": {
+   "current": "eb4194d75815",
+   "up": {
+    "current": "ab7eb0e27d98"
+   }
+  },
+  "m": {
+   "current": "d556070a6324",
+   "up": {
+    "current": "6a8f88f67d1e"
+   }
+  },
+  "s": {
+   "current": "d7e70798b621",
+   "up": {
+    "current": "f998e21806a6"
+   }
+  },
+  "xl": {
+   "current": "e0e446eff1de",
+   "up": {
+    "current": "dfe877b42edc"
+   }
+  },
+  "xs": {
+   "current": "5fb0801dc0dc",
+   "up": {
+    "current": "5d2ccf0dc3cd"
+   }
+  }
+ },
+ "sky-fitted-plain": {
+  "2xl": {
+   "current": "a20df1a6499c",
+   "up": {
+    "current": "eb090677d0f7"
+   }
+  },
+  "3xl": {
+   "current": "7167f537ff3b",
+   "up": {
+    "current": "2f40e21a070d"
+   }
+  },
+  "4xl": {
+   "current": "cd8c1190580d",
+   "up": {
+    "current": "bbc0a8fed83d"
+   }
+  },
+  "k1": {
+   "current": "3b534df2a767",
+   "up": {
+    "current": "c5dcad163dc4"
+   }
+  },
+  "k2": {
+   "current": "16bd5303ed30",
+   "up": {
+    "current": "bce0fc392488"
+   }
+  },
+  "k3": {
+   "current": "05c6409cef31",
+   "up": {
+    "current": "fd92b2f25514"
+   }
+  },
+  "k4": {
+   "current": "f10d329bbc72",
+   "up": {
+    "current": "38a3767bd72e"
+   }
+  },
+  "l": {
+   "current": "7cda65ea10b0",
+   "up": {
+    "current": "37cf489ee639"
+   }
+  },
+  "m": {
+   "current": "4d283eecdbfe",
+   "up": {
+    "current": "9e637c340efb"
+   }
+  },
+  "s": {
+   "current": "78a47ef593a1",
+   "up": {
+    "current": "1d2e67f5df25"
+   }
+  },
+  "xl": {
+   "current": "6114aa45ac9e",
+   "up": {
+    "current": "b620e0ec64a2"
+   }
+  },
+  "xs": {
+   "current": "c89e32fc3891",
+   "up": {
+    "current": "25f0f22d1dc1"
+   }
+  }
+ },
+ "sky-raglan": {
+  "2xl": {
+   "current": "2c58e084f80e",
+   "up": {
+    "current": "77ab765e2a02"
+   }
+  },
+  "3xl": {
+   "current": "6b38624de06d",
+   "up": {
+    "current": "e433c472138c"
+   }
+  },
+  "4xl": {
+   "current": "27901d7e3b18",
+   "up": {
+    "current": "2448ec1b75a8"
+   }
+  },
+  "k1": {
+   "current": "7cc5eef10319",
+   "up": {
+    "current": "e29b1920b1f2"
+   }
+  },
+  "k2": {
+   "current": "ab588b9623f1",
+   "up": {
+    "current": "402429ee18f6"
+   }
+  },
+  "k3": {
+   "current": "da8328ed474d",
+   "up": {
+    "current": "f664999b800e"
+   }
+  },
+  "k4": {
+   "current": "980cab7451e8",
+   "up": {
+    "current": "f2444e228bbf"
+   }
+  },
+  "l": {
+   "current": "4d4af13e1daf",
+   "up": {
+    "current": "9993f3600406"
+   }
+  },
+  "m": {
+   "current": "f93a293c29ab",
+   "up": {
+    "current": "0b1b9762fcb3"
+   }
+  },
+  "s": {
+   "current": "2d29388d35d9",
+   "up": {
+    "current": "9b8e14d3bf41"
+   }
+  },
+  "xl": {
+   "current": "318c044de463",
+   "up": {
+    "current": "5e6e68c1d3f9"
+   }
+  },
+  "xs": {
+   "current": "527c8d6e090e",
+   "up": {
+    "current": "f5d7a210f953"
+   }
+  }
+ },
+ "sky-raglan-plain": {
+  "2xl": {
+   "current": "5b13c69adefe",
+   "up": {
+    "current": "45d0dfc19034"
+   }
+  },
+  "3xl": {
+   "current": "f7235d11c963",
+   "up": {
+    "current": "d95cea573075"
+   }
+  },
+  "4xl": {
+   "current": "7fd0e7e173c6",
+   "up": {
+    "current": "0c04332e51b4"
+   }
+  },
+  "k1": {
+   "current": "37679c05b9af",
+   "up": {
+    "current": "f126649a7d9a"
+   }
+  },
+  "k2": {
+   "current": "e44b2714ea5d",
+   "up": {
+    "current": "e0e26f9ac336"
+   }
+  },
+  "k3": {
+   "current": "77e3601ca83e",
+   "up": {
+    "current": "ba7339bc03ef"
+   }
+  },
+  "k4": {
+   "current": "f2121a329650",
+   "up": {
+    "current": "6caaabf14de0"
+   }
+  },
+  "l": {
+   "current": "d3f675e8eb41",
+   "up": {
+    "current": "420a09c8c31c"
+   }
+  },
+  "m": {
+   "current": "c12775879b0e",
+   "up": {
+    "current": "b6131633f1ea"
+   }
+  },
+  "s": {
+   "current": "a9a33105fe12",
+   "up": {
+    "current": "db6029c3a778"
+   }
+  },
+  "xl": {
+   "current": "8661880c3acc",
+   "up": {
+    "current": "654d4df2c585"
+   }
+  },
+  "xs": {
+   "current": "182b760fd3fc",
+   "up": {
+    "current": "c617a95efcee"
+   }
+  }
+ },
+ "sky-round": {
+  "2xl": {
+   "current": "a1218c92eb36",
+   "up": {
+    "current": "f0c3c1ff79bd"
+   }
+  },
+  "3xl": {
+   "current": "19d271707ae1",
+   "up": {
+    "current": "bc99961cfa28"
+   }
+  },
+  "4xl": {
+   "current": "db2aed8d244a",
+   "up": {
+    "current": "6eb769b6bd54"
+   }
+  },
+  "k1": {
+   "current": "c5174d48ffd7",
+   "up": {
+    "current": "235a97dac5b2"
+   }
+  },
+  "k2": {
+   "current": "d65aae544029",
+   "up": {
+    "current": "31507d99d88b"
+   }
+  },
+  "k3": {
+   "current": "c27b19eda191",
+   "up": {
+    "current": "241d0920c67c"
+   }
+  },
+  "k4": {
+   "current": "1f5ba8c69032",
+   "up": {
+    "current": "e518a7e6b1a0"
+   }
+  },
+  "l": {
+   "current": "c4ce67616da0",
+   "up": {
+    "current": "dc86259bc2a4"
+   }
+  },
+  "m": {
+   "current": "c3839c74e8f3",
+   "up": {
+    "current": "14806f939531"
+   }
+  },
+  "s": {
+   "current": "f4f1918c702c",
+   "up": {
+    "current": "eac8d596dc58"
+   }
+  },
+  "xl": {
+   "current": "6c38b082012f",
+   "up": {
+    "current": "234c36e1cfe0"
+   }
+  },
+  "xs": {
+   "current": "47abeb79513b",
+   "up": {
+    "current": "831622041cc0"
+   }
+  }
+ },
+ "sky-round-plain": {
+  "2xl": {
+   "current": "03df1517a640",
+   "up": {
+    "current": "69061c77ef09"
+   }
+  },
+  "3xl": {
+   "current": "4f52cf572021",
+   "up": {
+    "current": "32c950a91221"
+   }
+  },
+  "4xl": {
+   "current": "93781a091736",
+   "up": {
+    "current": "560c09ddaa36"
+   }
+  },
+  "k1": {
+   "current": "865c6845a743",
+   "up": {
+    "current": "c70a0d08229c"
+   }
+  },
+  "k2": {
+   "current": "76c381f5c4c3",
+   "up": {
+    "current": "01ade27b9738"
+   }
+  },
+  "k3": {
+   "current": "164b2aafc3ae",
+   "up": {
+    "current": "d7d5b19d44b2"
+   }
+  },
+  "k4": {
+   "current": "b6cef04531fc",
+   "up": {
+    "current": "4a13cae7b5da"
+   }
+  },
+  "l": {
+   "current": "22468530a690",
+   "up": {
+    "current": "516f5cde0534"
+   }
+  },
+  "m": {
+   "current": "7c61dce83bf0",
+   "up": {
+    "current": "24ed80691ec2"
+   }
+  },
+  "s": {
+   "current": "11357bb51bcf",
+   "up": {
+    "current": "fb431997e90c"
+   }
+  },
+  "xl": {
+   "current": "bcfc187d01f8",
+   "up": {
+    "current": "845d96cd86bd"
+   }
+  },
+  "xs": {
+   "current": "40258efccc06",
+   "up": {
+    "current": "7fadab1a8cbe"
+   }
+  }
+ },
  "wool-week-strips-lined-oldest": {
   "2xl": {
    "current": "e725a3020814",

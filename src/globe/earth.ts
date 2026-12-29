@@ -1,3 +1,4 @@
+import { HEIGHT, WIDTH } from "./cells";
 import text from "./earth.txt?raw";
 
 /**
@@ -8,9 +9,6 @@ import text from "./earth.txt?raw";
  */
 export const Yarn = { Sea: 0, Land: 1, Ice: 2, Desert: 3 } as const;
 export type Yarn = (typeof Yarn)[keyof typeof Yarn];
-
-export const WIDTH = 1080;
-export const HEIGHT = 540;
 
 const decode = (source: string): Uint8Array => {
   const cells = new Uint8Array(WIDTH * HEIGHT);

@@ -47,10 +47,11 @@ for (const file of readdirSync("public/editions")) {
  * with no rib to its neck, which is drawn tight across the shoulder blades of
  * the two largest wearers: one stitch in a hundred on the largest, up to 7mm
  * inside the skin itself, and one in five hundred on the next. Hardly any of
- * it shows, the skin under the knitting being drawn half a centimetre in.
+ * it shows, the skin under the knitting being drawn half a centimetre in. The
+ * sky's jumpers are the Earth's, in other yarns.
  */
 const pressedIn = (key: string): { depth: number; share: number } =>
-  ({ "earth-round-plain--3xl": { depth: 0.75, share: 0.003 }, "earth-round-plain--4xl": { depth: 0.85, share: 0.012 } })[key] ?? { depth: 0.5, share: 0 };
+  ({ "earth-round-plain--3xl": { depth: 0.75, share: 0.003 }, "earth-round-plain--4xl": { depth: 0.85, share: 0.012 } })[key.replace(/^sky/, "earth")] ?? { depth: 0.5, share: 0 };
 
 describe("the shapes the sweaters are worn in", () => {
   // Not that every size has one: a new design is drawn laid out until it is settled, on main (see scripts/plan-shapes.mjs, which says which want it).

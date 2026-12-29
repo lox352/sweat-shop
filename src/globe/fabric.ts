@@ -46,6 +46,11 @@ export interface Fabric {
   edge: Int32Array;
   /** Where each edge is, by its number. */
   edges: string[];
+  /** The piece each round is in, and whether it is a short row: some of a round, worked back and forth. */
+  pieces: string[];
+  short: boolean[];
+  /** 1 for a stitch that is a plain knit whichever way up the jumper is knitted: see plainOf. */
+  plain: Uint8Array;
 }
 
 const wrap = (u: number) => u - Math.floor(u);
@@ -124,7 +129,42 @@ export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang, are
     const parent = worksInto(stitches[id]).find((p) => index[p] >= 0);
     if (parent !== undefined) below[i] = index[parent];
   });
-  return { ids: Int32Array.from(ids), dir, turn: Float64Array.from(ids, (id) => turn[id]), round, rounds: rounds.length, below, edge, edges };
+  return { ids: Int32Array.from(ids), dir, turn: Float64Array.from(ids, (id) => turn[id]), round, rounds: rounds.length, below, edge, edges, pieces: roundPieces, short: rounds.map((_, r) => (roundKinds[r] ?? "round") !== "round"), plain: plainOf(knitting, index, edge) };
+};
+
+/**
+ * The stitches that are plain knits, whichever way up the jumper is knitted:
+ * what can have a bead slid onto it, or be the only one of its yarn. Not an
+ * increase or a decrease, nor one of an edge or a short row, nor any that is
+ * one of those from the bottom up: a stitch under one made, which is taken in
+ * with it there; a stitch taken in by a decrease, which is made there; and
+ * two either side of one made, as straight after the short rows, where stitches
+ * are made close together, their decreases there are passed along the round.
+ */
+const plainOf = ({ stitches, rounds, roundKinds }: Knitting, index: Int32Array, edge: Int32Array): Uint8Array => {
+  const plain = new Uint8Array(edge.length);
+  const whole = rounds.map((round) => round.filter((id) => index[id] >= 0));
+  whole.forEach((round, r) => {
+    if ((roundKinds[r] ?? "round") !== "round") return;
+    for (const id of round) if (stitches[id].type === "k1" && edge[index[id]] < 0) plain[index[id]] = 1;
+  });
+  const none = (id: number) => {
+    if (index[id] >= 0) plain[index[id]] = 0;
+  };
+  for (const round of whole) {
+    const n = round.length;
+    round.forEach((id, i) => {
+      if (isMakeOne(stitches[id]))
+        for (const away of [-2, -1, 1, 2]) {
+          const near = round[(i + away + n) % n];
+          none(near);
+          if (Math.abs(away) === 1) worksInto(stitches[near]).forEach(none);
+        }
+      const taken = worksInto(stitches[id]);
+      if (taken.length > 1) taken.forEach(none);
+    });
+  }
+  return plain;
 };
 
 /**

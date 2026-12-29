@@ -805,6 +805,8 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
   const fabricOut = new Int32Array(out.length).fill(-1);
   let at = 0;
   for (const stitch of out) if (stitch.id > 0 && isFabric(stitch)) fabricOut[stitch.id] = at++;
+  // A bead whose stitch has no twin would be lost.
+  for (const stitch of S) if (stitch.bead && buOf[stitch.id] < 0) fail(`stitch ${stitch.id} has a bead, and no twin to have it`);
   const twinned = new Int32Array(at);
   for (const stitch of out) if (fabricOut[stitch.id] >= 0) twinned[fabricOut[stitch.id]] = fabricIndex[twinOf[stitch.id]];
   // Beside a stitch never made: half way over it, from the top down's own round.

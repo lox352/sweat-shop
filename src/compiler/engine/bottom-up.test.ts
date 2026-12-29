@@ -182,6 +182,24 @@ describe("a sweater turned over, to knit from the bottom up", () => {
   });
 });
 
+describe("a bead on a sweater turned over", () => {
+  // A few of the Paul Klee's stitches are not there from the bottom up.
+  const td = buildSweater(sweaterById("paul-klee")!, sweaterById("paul-klee")!.sizes[0].id);
+  const fabric = td.stitches.filter(isFabric);
+  const twins = bottomUp(td).twins!.fabric;
+  const beaded = (id: number) => ({ ...td, stitches: td.stitches.map((stitch) => (stitch.id === id ? { ...stitch, bead: "8-0-white" as const } : stitch)) });
+
+  it("goes with its stitch, and is refused on one that is not there", () => {
+    const has = new Set(twins);
+    const plain = fabric.findIndex((stitch, k) => stitch.type === "k1" && has.has(k));
+    const up = bottomUp(beaded(fabric[plain].id));
+    expect(up.stitches.filter(isFabric).flatMap(({ bead }, k) => (bead ? [up.twins!.fabric[k]] : []))).toEqual([plain]);
+    const lost = fabric.findIndex((stitch, k) => stitch.type === "k1" && !has.has(k));
+    expect(lost).toBeGreaterThan(-1);
+    expect(() => bottomUp(beaded(fabric[lost].id))).toThrow("no twin");
+  });
+});
+
 describe("the site's sweaters, turned over", () => {
   // Raglan lines and a new beginning of the round; markers across short rows; a make-one at the very end of a round.
   for (const [id, size] of [

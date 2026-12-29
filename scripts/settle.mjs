@@ -82,14 +82,15 @@ const main = async () => {
   }
   if (gone.length) writeShapes(shapes);
   if (!targets.length) say("Every sweater's sizes are settled and current.");
-  const record = ({ id, size, shape }) => {
-    shapes[sizeKey(id, size)] = shape;
+  // Every size that has the shape: designs of the same knitting, as the Earth's jumpers and the sky's are, share theirs.
+  const record = ({ shape }) => {
+    for (const one of targets) if (one.shape === shape) shapes[sizeKey(one.id, one.size)] = shape;
     writeShapes(shapes);
   };
   // Its shape is there already - an interrupted run's - and only wants recording.
   if (args.includes("--changed")) targets.filter((target) => target.settled).forEach(record);
-  // The biggest first, so that none is left settling alone at the end.
-  const queue = targets.filter((target) => !(target.settled && args.includes("--changed"))).sort((a, b) => b.stitches - a.stitches);
+  // Each shape once, and the biggest first, so that none is left settling alone at the end.
+  const queue = [...new Map(targets.map((target) => [target.shape, target])).values()].filter((target) => !(target.settled && args.includes("--changed"))).sort((a, b) => b.stitches - a.stitches);
   let done = 0;
   const total = queue.length;
   const failed = [];

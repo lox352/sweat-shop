@@ -13,6 +13,12 @@ import earthFitted from "./earth-fitted";
 import earthFittedPlain from "./earth-fitted-plain";
 import earthRound from "./earth-round";
 import earthRoundPlain from "./earth-round-plain";
+import skyRaglan from "./sky-raglan";
+import skyRaglanPlain from "./sky-raglan-plain";
+import skyFitted from "./sky-fitted";
+import skyFittedPlain from "./sky-fitted-plain";
+import skyRound from "./sky-round";
+import skyRoundPlain from "./sky-round-plain";
 
 /**
  * Every design the site knows about.
@@ -39,6 +45,13 @@ export const sweaters: SweaterPattern[] = [
   earthFittedPlain,
   earthRound,
   earthRoundPlain,
+  // The night sky, a yoke and a neck each: see sky.
+  skyRaglan,
+  skyRaglanPlain,
+  skyFitted,
+  skyFittedPlain,
+  skyRound,
+  skyRoundPlain,
 ];
 
 export const sweaterById = (id: string): SweaterPattern | undefined =>

@@ -16,6 +16,7 @@ import { totals } from "../../reading/progress";
 import { upTo } from "../../reading/places";
 import { crowdedOf, metresFor } from "../../reading/yardage";
 import { type Step, chartPath, keepKnitting, startProject } from "../../projects/projects";
+import { beadsIn } from "../../pattern/beads";
 import { publishedEarth, sameEarth } from "../../globe/which";
 import { frontOf, leanOf, particulars } from "../../globe/places";
 import { mapsToHand } from "../../library/maps";
@@ -205,20 +206,21 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   }, [pageOf]);
 
   // What a globe is laid on by, fetched alongside the knitting: see globe/laying.
-  if (sweater.globe) void fetchLaying();
+  const isEarth = sweater.globe?.of === "earth";
+  if (isEarth) void fetchLaying();
   // The knitting the page is of: the pattern's, or the one recalculated, the way up it is to be knitted.
   const written = useKnitting(sweater, size.id, undefined, up);
   const recalculated = remade?.knitting;
   // And as it is pictured, whichever way up it is knitted: from the top down, as it is worn, its first piece the yoke.
   const asDesigned = useKnitting(sweater, size.id);
-  const laying = useLaying(!!sweater.globe);
+  const laying = useLaying(isEarth);
   /*
-   * On a globe's design, the knitter's own Earth over the one it has, once
+   * On an Earth's design, the knitter's own Earth over the one it has, once
    * it has come to rest: the same knitting in other yarns (see globe/laid).
    * The jumper on the stage is in them as it is turned: see EarthStage.
    */
   const { turning, settled, resting } = useTurning();
-  const maps = sweater.globe?.maps;
+  const maps = isEarth ? sweater.globe?.maps : undefined;
   const asLaid = useLaid(maps, size.id, settled, turning);
   const earth = laying && !sameEarth(asLaid.earth, publishedEarth) ? asLaid.earth : undefined;
   const plain = { down: remade?.drawn ?? asDesigned, ...(up ? { up: recalculated ?? written } : {}) };
@@ -265,11 +267,12 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     [size, pageOf, stitches, rounds, carriesAll],
   );
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
-  // A globe's rounds, and those of them in three yarns or more: see OnItPage.
-  const crowds = useMemo(() => ({ rounds: rounds.length, crowded: sweater.globe ? crowdedOf(stitches, rounds) : 0 }), [sweater, stitches, rounds]);
+  // An Earth's rounds, and those of them in three yarns or more: see OnItPage.
+  const crowds = useMemo(() => ({ rounds: rounds.length, crowded: isEarth ? crowdedOf(stitches, rounds) : 0 }), [isEarth, stitches, rounds]);
   // Pictured whole, every stitch in its wool.
   const allWorked = useMemo(() => upTo(stitches[stitches.length - 1]?.id ?? 0), [stitches]);
   const balls = useMemo(() => ballsOf(colourway, metres, own).filter((ball) => ball.metres > 0), [colourway, metres, own]);
+  const beads = useMemo(() => beadsIn(stitches).reduce((sum, { count }) => sum + count, 0), [stitches]);
   const anyApproximate = balls.some((ball) => ball.yarn.approximate);
 
   /*
@@ -550,7 +553,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             <strong>{construction.label}</strong> <span className="quiet">{made ?? construction.about}</span>
           </span>
         </button>
-        {sweater.globe && (
+        {isEarth && (
           <button type="button" onClick={() => go("earth", settled.map || asLaid.choosing.failed ? "laid" : chosenOfIt.length > 0 ? "on-it" : undefined)}>
             <span className="ready-what">Earth</span>
             <span className="ready-chosen">
@@ -564,6 +567,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
             <strong>{colourwayLabel(colourway, own)}</strong>{" "}
             <span className="quiet">
               {balls.length} {balls.length === 1 ? "shade" : "shades"}, {bought} {bought === 1 ? "ball" : "balls"}
+              {beads > 0 && <>, {beads.toLocaleString()} beads</>}
             </span>
           </span>
         </button>
@@ -654,7 +658,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
         { id: "measurements", label: `Size ${size.label}${pageOf ? " at your tension" : ""}, finished`, content: <Measurements size={sized} /> },
       ],
     },
-    // Where the design is a globe, how it is turned: after the size, which is what it is laid on, and before its colours.
+    // Where the design is an Earth, how it is turned: after the size, which is what it is laid on, and before its colours.
     ...(laying ? [{ id: "earth", label: "Earth", pages: [
       { id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> },
       { id: "laid", label: "How it's laid", content: <laying.LaidPage turning={turning} choosing={asLaid.choosing} /> },

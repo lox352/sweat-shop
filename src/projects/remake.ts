@@ -84,7 +84,7 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         // Laid on the sweater from the top down, whichever way up it is knitted: the one just planned, or the one the published was turned over from.
         const from = knitting.twins?.from;
         const down: SweaterStitches | undefined = !linked.bottomUp ? knitting : twin ? decodeEdition(twin) : from ? await fetched(linked, from) : undefined;
-        if (!down || !sweater.globe) throw new NotRemade("Its pattern can't be made again as it was: there is nothing to lay its Earth on.", true);
+        if (!down || sweater.globe?.of !== "earth") throw new NotRemade("Its pattern can't be made again as it was: there is nothing to lay its Earth on.", true);
         // The size's tension is today's: were a design ever published at another, an Earth laid at the old one would not be made again.
         const at = fitted?.tension ?? sweater.sizes.find((size) => size.id === sizeId)!;
         // The map and the laying of it, which no other jumper wants.

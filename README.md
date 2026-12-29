@@ -189,6 +189,13 @@ on as the stitch is worked (`src/ui/model/Beads.tsx`).
   four children's, from three years to eleven, and eight from 86 to 156cm
   finished chest. Its picture is of the whole jumper and not of a round, so it
   is laid on once the jumper is knitted: see "A globe on a jumper".
+- **The Night Sky**, from
+  [jumpers.whichlooklike.space](https://jumpers.whichlooklike.space): the same
+  jumper with the sky on it in place of the Earth, Orion at the front as he
+  stands in the sky. The Milky Way is knitted in a second yarn, and every
+  star to the fifth magnitude that falls on the jumper is a bead, sized by how
+  bright it is and in the star's own colour: about fifteen hundred of them. Made every way the Whole
+  Earth is, in the same twelve sizes.
 
 A jumper made more than one way is a **family** of designs
 (`src/compiler/designs/families.ts`): one card on Home, and on its page a
@@ -271,6 +278,24 @@ Turning the Earth is only the last two of those, a few milliseconds' work. Every
 device comes to the same jumper stitch for stitch, since a jumper is named by
 its knitting: directions are kept to a millionth, and an edge between two
 cells belongs to one of them by a hair.
+
+### The sky
+
+The Night Sky is laid by the same maps on the same knitting, stitch for
+stitch, so it hangs as the Earth's jumpers do and shares their shapes. Only
+what is on the globe is its own (`src/globe/sky/`):
+
+- **The sky** (`catalogue.ts`): 2,851 stars and the Milky Way, from Olaf
+  Frohn's [d3-celestial](https://github.com/ofrohn/d3-celestial), whose licence
+  goes out with the site (`public/licences/`). It is seen from the Earth, which
+  is inside it, so its longitudes run the other way about from a globe's: then
+  Orion is on a jumper as he is in the sky, and all the rest is as it is for
+  the Earth.
+- **What goes on each stitch** (`lay.ts`): the Milky Way is looked up under a
+  stitch as land is. A star is a point, and goes the other way about: onto the
+  stitch that looks nearest to it, the brighter having it where two would
+  share one. Only a stitch that is a plain knit whichever way up the jumper is
+  knitted can have one (`plain`, in `fabric.ts`).
 
 ## Editions: a project knits what it was started on
 
