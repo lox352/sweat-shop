@@ -5,6 +5,7 @@ import { type Palette, inkOn, yarnFor } from "../../reading/palette";
 import type { MarkerLine, MarkerRow } from "../../reading/view";
 import { rowName } from "../../reading/layout";
 import { type SoFar, isWorked } from "../../reading/places";
+import { beadOf } from "../../pattern/beads";
 
 /**
  * The chart painted a piece at a time, onto a canvas.
@@ -21,9 +22,9 @@ import { type SoFar, isWorked } from "../../reading/places";
  * has a stitch in closed up; see column-window. A closed column has no width
  * and nothing in it is painted.
  *
- * The layers are those ChartSvg draws, in its order: the yarns, the rules
- * between cells, the marks, the veil over work done, the hatching of rows
- * worked from the other side, what is on hold, the steps' marks - a join, a
+ * The layers, in order, are the yarns, the rules between cells, the marks,
+ * the beads, the veil over work done, the hatching of rows worked from the
+ * other side, what is on hold, the steps' marks - a join, a
  * hold, a turn, a change of needles - and the round numbers. The stitch to be
  * worked next is not painted: it moves with every stitch, so it is an outline
  * laid over the chart rather than something to repaint.
@@ -626,6 +627,27 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
     visit((k, row) => {
       const label = state.yarnLabels![scene.slots[scene.slotAt[k]]];
       if (label && height[row] >= cell * markable) ctx.fillText(label, left[index.column[k]] + 2, top(row) + 9);
+    });
+  }
+
+  /* The beads, each a dot of its colour in the middle of its cell, the bigger the bead the bigger, under the veil with the stitch it is on. */
+  if (scene.beaded) {
+    visit((k, row) => {
+      const on = scene.stitches[index.id[k]]?.bead;
+      if (!on) return;
+      const c = index.column[k];
+      const bead = beadOf(on);
+      const size = Math.min(width[c], height[row]);
+      // Never too small to see, nor over the stitches beside it.
+      const r = Math.max(Math.min(1.2, size * 0.6), (bead.mm / 10) * size);
+      ctx.fillStyle = bead.hex;
+      ctx.beginPath();
+      ctx.arc(left[c] + width[c] / 2, top(row) + height[row] / 2, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (size < 4) return;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+      ctx.lineWidth = Math.max(0.6, r * 0.18);
+      ctx.stroke();
     });
   }
 

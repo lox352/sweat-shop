@@ -89,7 +89,7 @@ const sameTo = (a: SweaterStitches, b: SweaterStitches, round: number): boolean 
     if (a.roundKinds[r] !== b.roundKinds[r] || a.roundPieces[r] !== b.roundPieces[r] || a.rounds[r].length !== b.rounds[r].length) return false;
     for (let i = 0; i < a.rounds[r].length; i++) {
       const [x, y] = [a.stitches[a.rounds[r][i]], b.stitches[b.rounds[r][i]]];
-      if (x.type !== y.type || x.slot !== y.slot) return false;
+      if (x.type !== y.type || x.slot !== y.slot || x.bead !== y.bead) return false;
     }
   }
   return true;

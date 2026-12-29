@@ -42,7 +42,25 @@
   font-size: var(--text-m);
 }
 
+/* A bead goes on this stitch: which, and how. */
+.knitting-bead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+  font-size: var(--text-m);
+}
+
+.knitting-bead .key-swatch {
+  flex: none;
+}
+
+.knitting-bead p {
+  margin: 0;
+}
+
 .run-swatch {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -54,6 +72,22 @@
   font-family: var(--display);
   font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
+}
+
+/* A bead on the stitch, in the corner of its swatch, clear of the figure. */
+.run-swatch-bead {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid rgb(0 0 0 / 0.55);
+  border-radius: 50%;
+}
+
+.run-swatch-small .run-swatch-bead {
+  width: 0.55rem;
+  height: 0.55rem;
 }
 
 .run-swatch-small {

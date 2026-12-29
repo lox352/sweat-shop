@@ -17,6 +17,7 @@
  * the grading worked out once and that the tests check every stitch of.
  */
 
+import type { BeadId } from "../../pattern/beads";
 import type { Design, FitOption, Measurements, Placement, SizeAbout, SlotId, Steps, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 
@@ -371,9 +372,10 @@ export interface SweaterPattern extends Omit<Design, "sizes"> {
    * Its picture is of the whole sweater and not of a round, and is laid on it
    * once it is knitted: which yarn each stitch is in, by id, for a knitting
    * whose every stitch the script put in one yarn or another to be going on
-   * with. Nought for a step. See globe/lay.
+   * with. Nought for a step. See globe/lay. And which stitches have a bead on
+   * them, by id, where any do.
    */
-  lay?: (knitted: Pick<SweaterStitches, "knitting">, size: Size) => (SlotId | 0)[];
+  lay?: (knitted: Pick<SweaterStitches, "knitting">, size: Size) => { slots: (SlotId | 0)[]; beads?: Map<number, BeadId> };
   /** How the rest of a size is planned from one part knitted, where the design can: see Fitting. */
   fitting?: Fitting;
   /** The yarns by place of its stepped colourways, by colourway: published beside the catalogue, a file each. See Steps. */

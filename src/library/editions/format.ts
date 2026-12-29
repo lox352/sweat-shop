@@ -1,3 +1,4 @@
+import type { BeadId } from "../../pattern/beads";
 import type { SweaterStitches, Twins } from "../../pattern/knitted";
 import type { Held, RoundKind, SeamKind } from "../../pattern/rounds";
 import { type Stitch, seen } from "../../pattern/Stitch";
@@ -82,6 +83,11 @@ export interface EditionFile {
      * the same few stitches apart. Left out where there are none.
      */
     catches?: number[];
+    /**
+     * The stitches with a bead on them (see Stitch.bead), likewise, and which
+     * bead each has, by its number among `kinds`. Left out where there are none.
+     */
+    beads?: { kinds: string[]; at: number[]; kind: number[] };
     extras: Record<string, Extra>;
   };
   rounds: Ranges[];
@@ -177,6 +183,8 @@ export const encodeEdition = (built: SweaterStitches, design: string, size: stri
   const extras: Record<string, Extra> = {};
   const spacers: number[] = [];
   const catches: number[] = [];
+  const beads = numbering<string>();
+  const beaded: number[] = [];
   built.stitches.forEach((stitch, id) => {
     if (stitch.id !== id) throw new Error(`stitch ${stitch.id} is not at ${id}`);
     const extra: Extra = {};
@@ -184,6 +192,7 @@ export const encodeEdition = (built: SweaterStitches, design: string, size: stri
     if (Object.keys(extra).length) extras[id] = extra;
     if ((stitch as { spacer?: true }).spacer) spacers.push(id);
     if (stitch.catch) catches.push(id);
+    if (stitch.bead) beaded.push(id);
   });
   const stitches = built.stitches;
   return {
@@ -208,6 +217,7 @@ export const encodeEdition = (built: SweaterStitches, design: string, size: stri
       links: links.values,
       spacers: ranges(spacers),
       ...(catches.length ? { catches: catches.map((id, k) => id - (catches[k - 1] ?? 0)) } : {}),
+      ...(beaded.length ? { beads: { kind: beaded.map((id) => beads.of(stitches[id].bead!)), kinds: beads.values, at: beaded.map((id, k) => id - (beaded[k - 1] ?? 0)) } } : {}),
       extras,
     },
     rounds: built.rounds.map(ranges),
@@ -269,6 +279,8 @@ export const decodeEdition = (file: EditionFile): SweaterStitches => {
   const spacers = new Set(unrange(coded.spacers));
   let caughtAt = 0;
   const catches = new Set((coded.catches ?? []).map((gap) => (caughtAt += gap)));
+  let beadedAt = 0;
+  const beaded = new Map((coded.beads?.at ?? []).map((gap, k) => [(beadedAt += gap), coded.beads!.kinds[coded.beads!.kind[k]] as BeadId]));
   const stitches: Stitch[] = [];
   for (let id = 0; id < coded.count; id++) {
     const reaches = coded.links[link[id]];
@@ -291,6 +303,8 @@ export const decodeEdition = (file: EditionFile): SweaterStitches => {
     }
     if (spacers.has(id)) Object.assign(stitch, { spacer: true });
     if (catches.has(id)) stitch.catch = true;
+    const bead = beaded.get(id);
+    if (bead) stitch.bead = bead;
     stitches.push(stitch);
   }
   const holds: Held[] = file.holds.map((held) => ({

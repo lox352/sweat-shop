@@ -10,6 +10,8 @@ import type { SweaterStitches } from "../../pattern/knitted";
 import { type Palette, type Pulse, rgbOf, yarnFor } from "../../reading/palette";
 import { type SoFar, isWorked } from "../../reading/places";
 import type { Shape } from "../useShape";
+import type { BeadId } from "../../pattern/beads";
+import Beads, { type Strung } from "./Beads";
 import BodyMesh from "./BodyMesh";
 import { neckOf } from "./framing";
 import { place } from "./placed";
@@ -48,9 +50,10 @@ export interface SweaterStageProps {
    * Yarns to draw it in instead of its own, where something is being laid on
    * it (see globe/lay): each stitch's, in the order they are drawn, by its
    * number among `slots`. The stitches are where they were, so another set
-   * costs their colours and no more.
+   * costs their colours and no more. And the beads on it, where what is laid
+   * has any, in place of its own.
    */
-  dyed?: { yarns: Uint8Array; slots: SlotId[] };
+  dyed?: { yarns: Uint8Array; slots: SlotId[]; strung?: Strung };
 }
 
 /** A sweater as it is drawn: what it is, where its stitches are, and who is in it. */
@@ -105,6 +108,19 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
     [given, drawn, soFar],
   );
 
+  const own = useMemo(() => {
+    const strung: { at: number[]; beads: BeadId[] } = { at: [], beads: [] };
+    drawn.forEach(({ bead }, index) => {
+      if (!bead) return;
+      strung.at.push(index);
+      strung.beads.push(bead);
+    });
+    return strung;
+  }, [drawn]);
+  const strung = laid ? laid.strung : own;
+  // They go on the stitches as they are placed: which way up those are drawn, or another shape for them, places them again.
+  const [settled, setSettled] = useState(false);
+
   const stitchesRef = useRef<THREE.InstancedMesh>(null);
   const bodyRef = useRef<THREE.Mesh>(null);
   useLook({ slotAt, stitches: stitchesRef, body: bodyRef, hidden }, onLook);
@@ -122,9 +138,13 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
         reducedMotion={reducedMotion}
         pulse={pulse}
         turned={turned}
-        onPlaced={onPlaced}
+        onPlaced={() => {
+          setSettled(true);
+          onPlaced();
+        }}
         mesh={stitchesRef}
       />
+      {settled && strung && strung.at.length > 0 && <Beads strung={strung} worked={worked} stitches={stitchesRef} />}
       {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} mesh={bodyRef} />}
     </group>
   );

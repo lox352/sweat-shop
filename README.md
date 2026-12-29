@@ -37,6 +37,10 @@ stitch by stitch as you knit it.
   things that are not stitches - joining the round, changing needles, turning
   at the end of a short row, putting the sleeves on hold, taking them up
   again - are steps of their own, worked and undone like stitches.
+- **Beads**, where a design has them: a dot on the chart for each, a stitch
+  with one a run of its own in the knitting mode, which says which bead goes on
+  it and how, and how many of each to buy listed under the wool. The dozen
+  there are, three sizes in four colours, are in `src/pattern/beads.ts`.
 - **How much wool**: the pattern's own metres for the size you choose, where
   it gives them, and otherwise worked out from that size's stitches; and
   **how long it has taken and has left**, from your own taps.
@@ -144,7 +148,8 @@ one mesh, with the stitch painted on by its shader: a chevron whose point
 dips into the stitch it was worked into, so each column of stitches nests
 together like knitting. See `src/ui/model/stitch-quad.ts`. three.js and all of
 this load only when the sweater is on screen, and the instructions work
-without them.
+without them. A bead is a little ball on the outside of its stitch, which goes
+on as the stitch is worked (`src/ui/model/Beads.tsx`).
 
 ## The designs
 
@@ -557,7 +562,7 @@ and what comes back is an edition of the project's own, kept on the device
 
 | Folder | What it is | May import |
 |---|---|---|
-| `src/pattern/` | The words everything shares: a stitch, a knitted sweater, a design as the site shows it, the wools. | nothing else |
+| `src/pattern/` | The words everything shares: a stitch, a knitted sweater, a design as the site shows it, the wools, the beads. | nothing else |
 | `src/compiler/` | The designs as they are written (`designs/`) and the engine that knits them (`engine/`). Run by the scripts and the tests, and by the site only in the fitting worker. | anything |
 | `src/body/` | Somebody to wear a sweater: their skin and their arms, read from a file. | nothing else |
 | `src/physics/` | Posing a sweater, and settling it on a body. | `pattern`, `body` |

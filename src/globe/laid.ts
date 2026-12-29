@@ -16,11 +16,11 @@ import type { Earth } from "./which";
  * with, a published knitting is itself again, to the stitch.
  */
 
-/** The knitting with every stitch in another yarn: a copy, its floats caught again. */
+/** The knitting with every stitch in another yarn: a copy, its floats caught again. What beads it had were its old picture's. */
 const dyed = (knitted: SweaterStitches, slotOf: (stitch: Stitch, made: Stitch[]) => string): SweaterStitches => {
   const stitches: Stitch[] = [];
-  for (const { catch: caught, ...stitch } of knitted.stitches) {
-    void caught;
+  for (const { catch: caught, bead, ...stitch } of knitted.stitches) {
+    void [caught, bead];
     stitches.push({ ...stitch, slot: slotOf(stitch as Stitch, stitches) });
   }
   for (const id of floatCatches(stitches, knitted.rounds, knitted.roundKinds, { every: true })) stitches[id].catch = true;
