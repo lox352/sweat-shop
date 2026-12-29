@@ -1,5 +1,5 @@
-const version = "2219e247a26e7cc7";
-const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterComparison-O0rTGkIm.js","assets/SweaterStage-C1sqxde9.js","assets/index-BnuyI-Qt.js","assets/index-DnsKWnsx.css","assets/lay-DBekIKgT.js","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","robots.txt"];
+const version = "db5d0dec09223412";
+const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterComparison-D7q0mI_N.js","assets/SweaterStage-DnCKktU2.js","assets/index-BIgBuRzp.css","assets/index-DhFTLp0C.js","assets/lay-90-cbNM7.js","assets/laying-B-DJayLP.css","assets/laying-CdOjycc-.js","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","robots.txt"];
 const prefix = "sweat-shop-static-";
 const cacheName = prefix + version;
 const urlFor = path => new URL(path, self.registration.scope).href;
@@ -14,7 +14,7 @@ const stamp = urlFor("__installed__");
  * every release after. But not a shape as they were before they were
  * surfaces, a file of every stitch's place, which nothing reads now.
  */
-const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
+const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/", "maps/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
 /** Where shapes settled on the device were kept, when they were. */
 const retired = "sweat-shop-shapes";
 
