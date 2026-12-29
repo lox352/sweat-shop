@@ -9,6 +9,8 @@ test.use({ serviceWorkers: "block" });
 
 const landing = { timeout: 30_000 };
 const tab = (page, name) => page.getByRole("tablist", { name: "This design" }).getByRole("tab", { name, exact: true });
+/** Another of the tab's pages, by its dot. */
+const turnTo = (page, name) => page.getByRole("tablist", { name: "Earth: its pages" }).getByRole("tab", { name, exact: true }).click();
 const dial = (page, name) => page.getByRole("group", { name, exact: true });
 const reading = (page, name) => dial(page, name).locator("output");
 const badge = (page) => page.locator(".stage-badge");
@@ -84,6 +86,26 @@ test("a jumper started with an Earth of its knitter's own knits it, the way up c
   await expect(page.getByText("with an Earth of its knitter's own")).toBeVisible(landing);
   await page.getByRole("button", { name: "Start knitting it" }).click();
   await expect.poll(async () => (await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("project-")))) && (await started(page)).edition, landing).toBe(project.edition);
+});
+
+test("what is on it is chosen on a page of its own, and kept with the jumper", async ({ page }) => {
+  await open(page, "?tab=earth&size=xs");
+  await turnTo(page, "What's on it");
+  const yarns = page.getByRole("button", { name: /^All the map has/ });
+  // How many of its rounds that is, which is a good many.
+  await expect(yarns).toContainText(/Three or more in \d{2,3} of \d{3} rounds/, landing);
+  await page.getByRole("switch", { name: "Sea ice" }).click();
+  await page.getByRole("switch", { name: "New Zealand" }).click();
+  await page.getByRole("button", { name: /^Two at most/ }).click();
+  await expect(yarns).toHaveAttribute("aria-pressed", "false");
+  await tab(page, "Start").click();
+  const chosen = page.locator(".ready-choices button");
+  await expect(chosen.filter({ hasText: "Earth" })).toContainText("Africa no sea ice, no New Zealand, two yarns a round");
+  // The desert is knitted as land, and its yarn is not bought.
+  await expect(chosen.filter({ hasText: "Colours" })).toContainText("3 shades");
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  expect((await started(page)).made.steps).toEqual([{ lay: { lat: 0, lon: 15, tilt: 0, seaIce: false, newZealand: false, two: true } }]);
 });
 
 test("a design that is no globe has no such tab", async ({ page }) => {

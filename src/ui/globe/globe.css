@@ -128,9 +128,65 @@
   line-height: 1.25;
 }
 
-/* On a short phone, the places without what comes with them, so that all of them are to be seen. */
-@media (max-width: 640px) and (max-height: 720px) {
+/* What is on it: a switch for each thing that can be left off, and how many yarns it is all knitted in. */
+.setting-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.earth-on-it .setting {
+  padding: 0.55rem 0;
+}
+
+.earth-on-it .switch {
+  display: block;
+}
+
+.earth-on-it h3 {
+  margin: 0.8rem 0 0.3rem;
+}
+
+.earth-yarns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.earth-yarns .earth-place {
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+}
+
+/* On a phone, but for a very tall one, all of it closer, and the places without what comes with them: so that the last of them are at least seen to be there. */
+@media (max-width: 640px) and (max-height: 860px) {
+  .earth-turn {
+    gap: 0.3rem;
+  }
+
+  .earth-dials {
+    gap: 0.15rem;
+  }
+
+  .earth-places {
+    gap: 0.25rem;
+  }
+
   .earth-places .earth-place .quiet {
     display: none;
+  }
+
+  /* And what is on it without its captions, so that what the yarns come to is in sight. */
+  .earth-on-it .setting-detail {
+    display: none;
+  }
+
+  .earth-on-it .setting {
+    padding: 0.1rem 0;
+  }
+
+  .earth-on-it h3 {
+    margin-top: 0.5rem;
   }
 }

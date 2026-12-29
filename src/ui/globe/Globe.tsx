@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { slots } from "../../globe/lay";
-import { HEIGHT, WIDTH, earthCells } from "../../globe/earth";
+import { HEIGHT, WIDTH, Yarn, earthCells } from "../../globe/earth";
 import { type Turn, rotationOf } from "../../globe/turn";
 import { type Drag, along, dragOf, dragged, leant, tipped, wrapped } from "../../globe/turning";
 import { type Palette, rgbOf, yarnFor } from "../../reading/palette";
@@ -71,6 +71,8 @@ const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }
       const { at, way, light, cover } = disc.current;
       const cells = earthCells(earth);
       const wool = slots.map((slot) => rgbOf(yarnFor(palette, slot).hex));
+      // In two yarns a round the desert is knitted as land: see globe/dye. Where the ice is too is each round's own, and only on the jumper.
+      if (earth.two) wool[Yarn.Desert] = wool[Yarn.Land];
       const m = rotationOf(earth);
       const image = g.createImageData(px, px);
       for (let i = 0; i < at.length; i++) {

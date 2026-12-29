@@ -14,10 +14,10 @@ import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { ballsOf, colourwayLabel, ownCarried, paletteOf, trimmed, woolsAdded, type Overrides } from "../../reading/palette";
 import { totals } from "../../reading/progress";
 import { upTo } from "../../reading/places";
-import { metresFor } from "../../reading/yardage";
+import { crowdedOf, metresFor } from "../../reading/yardage";
 import { type Step, chartPath, keepKnitting, startProject } from "../../projects/projects";
 import { publishedEarth, sameEarth } from "../../globe/which";
-import { frontOf } from "../../globe/places";
+import { frontOf, without } from "../../globe/places";
 import { fetchLaying, useLaying } from "../globe/useLaying";
 import { useTurning, useWhenAsked } from "../globe/useTurning";
 import PageLayout from "./ui/PageLayout";
@@ -251,6 +251,8 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     [size, pageOf, stitches, rounds, carriesAll],
   );
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
+  // A globe's rounds, and those of them in three yarns or more: see OnItPage.
+  const crowds = useMemo(() => ({ rounds: rounds.length, crowded: sweater.globe ? crowdedOf(stitches, rounds) : 0 }), [sweater, stitches, rounds]);
   // Pictured whole, every stitch in its wool.
   const allWorked = useMemo(() => upTo(stitches[stitches.length - 1]?.id ?? 0), [stitches]);
   const balls = useMemo(() => ballsOf(colourway, metres, own).filter((ball) => ball.metres > 0), [colourway, metres, own]);
@@ -535,10 +537,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           </span>
         </button>
         {sweater.globe && (
-          <button type="button" onClick={() => go("earth")}>
+          <button type="button" onClick={() => go("earth", without(settled).length > 0 ? "on-it" : undefined)}>
             <span className="ready-what">Earth</span>
             <span className="ready-chosen">
-              <strong>{frontOf(settled)}</strong> <span className="quiet">at the front</span>
+              <strong>{frontOf(settled)}</strong> <span className="quiet">{without(settled).join(", ") || "at the front"}</span>
             </span>
           </button>
         )}
@@ -639,7 +641,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
       ],
     },
     // Where the design is a globe, how it is turned: after the size, which is what it is laid on, and before its colours.
-    ...(laying ? [{ id: "earth", label: "Earth", pages: [{ id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> }] }] : []),
+    ...(laying ? [{ id: "earth", label: "Earth", pages: [
+      { id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> },
+      { id: "on-it", label: "What's on it", content: <laying.OnItPage turning={turning} crowds={crowds} /> },
+    ] }] : []),
     {
       id: "colours",
       label: "Colours",
@@ -663,7 +668,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
           laying ? <laying.EarthStage {...onIt} turning={turning} layable={layable} /> : <SweaterModel {...onIt} />
         }
         // What the jumper on the stage is: its size, the tension it is recalculated for where it is, and its colours.
-        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${earth ? `${frontOf(earth)} · ` : ""}${colourwayLabel(colourway, own)}`}
+        badge={`${size.label} · ${up ? "bottom up · " : ""}${pageOf ? `${pageOf.tension.stitchesPer10cm} sts & ${pageOf.tension.roundsPer10cm} rounds · ` : ""}${earth && frontOf(earth) !== frontOf(publishedEarth) ? `${frontOf(earth)} · ` : ""}${colourwayLabel(colourway, own)}`}
         tabsLabel="This design"
         groups={groups}
         first={first}

@@ -6,41 +6,9 @@ import { getStorageNotice } from "../../projects/projects";
 import { updateSettings, useSettings } from "../../projects/settings";
 import Button from "./ui/Button";
 import Dialog from "./ui/Dialog";
+import { SettingRow, Toggle } from "./ui/SettingRow";
 import "./Settings.css";
 import { safariTab } from "../../projects/keeping";
-
-/**
- * One row of the settings sheet: what it is on the left, and the one thing
- * you can do about it on the right.
- */
-export const SettingRow: React.FC<{
-  title: string;
-  detail?: React.ReactNode;
-  children: React.ReactNode;
-}> = ({ title, detail, children }) => (
-  <li className="setting">
-    <div className="setting-text">
-      <span className="setting-title">{title}</span>
-      {detail && <span className="setting-detail">{detail}</span>}
-    </div>
-    <div className="setting-control">{children}</div>
-  </li>
-);
-
-const Toggle: React.FC<{ label: string; checked: boolean; onChange: (on: boolean) => void }> = ({
-  label,
-  checked,
-  onChange,
-}) => (
-  <input
-    type="checkbox"
-    role="switch"
-    className="switch"
-    aria-label={label}
-    checked={checked}
-    onChange={(event) => onChange(event.target.checked)}
-  />
-);
 
 const ChartSettings: React.FC = () => {
   const settings = useSettings();

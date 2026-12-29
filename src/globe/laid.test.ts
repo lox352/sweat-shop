@@ -4,6 +4,8 @@ import { bottomUp } from "../compiler/engine/bottom-up";
 import { buildSweater } from "../compiler/engine/engine";
 import { asEdition } from "../library/editions/own";
 import type { SweaterStitches } from "../pattern/knitted";
+import { crowdedOf } from "../reading/yardage";
+import { crowdedRounds } from "./dye";
 import { layableOf, withEarth, withTwinsEarth } from "./laid";
 import { slots, yarnsOf } from "./lay";
 import { type Earth, publishedEarth } from "./which";
@@ -36,6 +38,11 @@ it.each([
   const laid = withEarth(published, fabric, turned);
   expect(await named(laid)).toBe(await named(built));
   expect(await named(laid)).not.toBe(await named(published));
+  // As many of its rounds are in three yarns or more as the page says, and none kept to two.
+  const crowded = (knitted: SweaterStitches) => crowdedOf(knitted.stitches, knitted.rounds);
+  expect(crowded(laid)).toBe(crowdedRounds(fabric, yarnsOf(fabric, turned)));
+  expect(crowded(laid)).toBeGreaterThan(0);
+  expect(crowded(withEarth(published, fabric, { ...turned, two: true }))).toBe(0);
   const builtUp = bottomUp(built);
   builtUp.twins!.from = await named(built);
   expect(await named(withTwinsEarth(up, laid, await named(laid)))).toBe(await named(builtUp));

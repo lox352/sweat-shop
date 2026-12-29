@@ -52,3 +52,11 @@ export const metresFor = (
   perStitch = 1,
 ): Record<string, number> =>
   size.yardage ?? Object.fromEntries(Object.entries(metresBySlot(stitches, rounds, size.carriesAll)).map(([slot, metres]) => [slot, metres * perStitch]));
+
+/** How many of the rounds are knitted in three yarns or more. */
+export const crowdedOf = (stitches: Stitch[], rounds: number[][]): number =>
+  rounds.filter((round) => {
+    const slots = new Set<string>();
+    for (const id of round) if (isFabric(stitches[id])) slots.add(stitches[id].slot);
+    return slots.size > 2;
+  }).length;
