@@ -26,6 +26,9 @@ it.each([
   const fabric = on({})!;
   // The Earth it has, laid on it again: the same knitting.
   expect(await named(withEarth(published, on, publishedEarth))).toBe(await named(published));
+  // And with none of the beads it may have had, which were on its old picture.
+  const beaded = { ...published, stitches: published.stitches.map((stitch, i) => (i % 1000 === 500 ? { ...stitch, bead: "4mm-gold" as const } : stitch)) };
+  expect(await named(withEarth(beaded, on, publishedEarth))).toBe(await named(published));
   // And another: what the engine knits, where the design's own is that one.
   const other = {
     ...design,

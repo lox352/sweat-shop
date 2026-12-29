@@ -11,7 +11,7 @@ import { BeadKey } from "../ui/chart/ChartHelp";
 import BeadList from "../ui/components/BeadList";
 import KnittingPanel from "../ui/components/KnittingPanel";
 import { type BeadId, beadOf, beads, beadsIn } from "./beads";
-import { isFabric } from "./Stitch";
+import { isFabric, worksInto } from "./Stitch";
 
 /** The test sweater, its last plain round of the body with a bead on its third stitch and on two side by side. */
 const plain = buildSweater(testSweater, "one");
@@ -24,6 +24,11 @@ describe("a pattern with beads", () => {
   it("has them on the stitches the design says, and is otherwise the same knitting", () => {
     expect(built.stitches.filter((stitch) => stitch.bead).map((stitch) => [stitch.id, stitch.bead])).toEqual([...strung]);
     expect(built.stitches.map(({ bead, ...stitch }) => (void bead, stitch))).toEqual(plain.stitches);
+  });
+
+  it("won't have one on a stitch worked into nothing, which from the bottom up is no stitch", () => {
+    const made = plain.stitches.find((stitch) => isFabric(stitch) && worksInto(stitch).length === 0)!;
+    expect(() => buildSweater({ ...testSweater, lay: () => ({ slots: [], beads: new Map<number, BeadId>([[made.id, "4mm-gold"]]) }) }, "one")).toThrow(/worked into nothing/);
   });
 
   it("is kept in an edition of its own, and comes back out of it as it was", () => {
@@ -76,6 +81,9 @@ describe("a pattern with beads", () => {
     const list = renderToStaticMarkup(<BeadList stitches={built.stitches} />);
     expect(list).toContain("2 kinds · 3 beads");
     expect(list).toContain("2 on the jumper · buy about 10");
+    // A tenth more to the ten, and not ten more than that where it comes out even.
+    const many = Array.from({ length: 100 }, () => ({ ...built.stitches[round[2]] }));
+    expect(renderToStaticMarkup(<BeadList stitches={many} />)).toContain("buy about 110");
     expect(renderToStaticMarkup(<BeadKey stitches={built.stitches} />)).toContain("8/0 seed");
     expect(renderToStaticMarkup(<BeadList stitches={plain.stitches} />) + renderToStaticMarkup(<BeadKey stitches={plain.stitches} />)).toBe("");
   });

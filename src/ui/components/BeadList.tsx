@@ -5,7 +5,7 @@ import { BeadSwatch } from "../chart/ChartHelp";
 import "./WoolList.css";
 
 /** How many more than it needs to buy: a tenth, as with the wool, to a round number. Some are cracked, and some roll under the sofa. */
-const toBuy = (count: number) => Math.ceil((count * 1.1) / 10) * 10;
+const toBuy = (count: number) => Math.ceil((count * 11) / 100) * 10;
 
 /** The beads a sweater is knitted with, if any: what to buy, a row a bead, under its wool. */
 const BeadList: React.FC<{ stitches: Stitch[] }> = ({ stitches }) => {
