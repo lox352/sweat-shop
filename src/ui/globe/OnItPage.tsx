@@ -2,13 +2,14 @@ import React, { useId } from "react";
 import type { Earth } from "../../globe/which";
 import OptionCard from "../components/OptionCard";
 import { SettingRow, Toggle } from "../components/ui/SettingRow";
-import { type Turning, useLiveEarth } from "./useTurning";
+import { type Turning, useLive } from "./useTurning";
 import "./globe.css";
 
-/** How many of a jumper's rounds there are, and how many of them are in three yarns or more. */
+/** How many of a jumper's rounds there are, how many of them are in three yarns or more, and how many stars are on it, of a sky. */
 export interface Crowded {
   rounds: number;
   crowded: number;
+  stars?: number;
 }
 
 /**
@@ -16,8 +17,8 @@ export interface Crowded {
  * knitter has over the map itself, whichever way it is turned. Each is in the
  * jumper on the stage as soon as it is made.
  */
-const OnItPage: React.FC<{ turning: Turning; crowds: Crowded }> = ({ turning, crowds: { rounds, crowded } }) => {
-  const earth = useLiveEarth(turning);
+const OnItPage: React.FC<{ turning: Turning<Earth>; crowds: Crowded }> = ({ turning, crowds: { rounds, crowded } }) => {
+  const earth = useLive(turning);
   const heading = useId();
   const change = (what: Partial<Earth>) => turning.turn({ ...turning.now(), ...what }, true);
   return (

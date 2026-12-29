@@ -1,16 +1,22 @@
 import React, { useEffect, useRef } from "react";
-import { slots } from "../../globe/lay";
 import { HEIGHT, WIDTH } from "../../globe/cells";
-import { Yarn, earthCells } from "../../globe/earth";
 import { type Turn, rotationOf } from "../../globe/turn";
 import { type Drag, along, dragOf, dragged, leant, tipped, wrapped } from "../../globe/turning";
-import { type Palette, rgbOf, yarnFor } from "../../reading/palette";
-import { type Turning, useLiveEarth } from "./useTurning";
+import type { Globe as AnyGlobe } from "../../globe/kinds";
+import { type Turning, useLive } from "./useTurning";
 
 /** How far a finger goes before a drag is taken to be across or down, in pixels. */
 const decided = 5;
 /** What an arrow key turns it by, in degrees, and with Shift. */
 const [stride, step] = [5, 1];
+
+/** What there is on a globe to be drawn: its cells, each a number for a colour, and whatever is a point on it and not a cell. */
+export interface Drawn {
+  cells: Uint8Array;
+  wool: [red: number, green: number, blue: number][];
+  /** Which way each is, on the globe; how big across, as parts of its radius; and its colour. */
+  points?: { dir: readonly [number, number, number]; size: number; hex: string }[];
+}
 
 /** Every pixel of the disc: where it is on the drawing, the way it faces, and how light it is and how much of it is on the disc. */
 interface Disc {
@@ -45,7 +51,7 @@ const discOf = (px: number, dpr: number): Disc => {
 };
 
 /**
- * The Earth as it sits in the jumper, seen as the jumper's front is: the dial
+ * A globe as it sits in the jumper, seen as the jumper's front is: the dial
  * it is turned by. What is in the middle of it is in the middle of the front,
  * and it is in the wool the jumper is in.
  *
@@ -54,8 +60,16 @@ const discOf = (px: number, dpr: number): Disc => {
  * way they point. On it are the round the jumper divides at,
  * level with the underarms, and a dot at the middle of the front.
  */
-const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }> = ({ turning, palette, className }) => {
-  const earth = useLiveEarth(turning);
+const Globe = <G extends AnyGlobe>({ turning, drawn, dark = false, label, className }: {
+  turning: Turning<G>;
+  /** What is on it. The same one, for as long as it would draw the same: it is drawn again when this is another. */
+  drawn: (globe: G) => Drawn;
+  /** Dark all over, so that what is marked on it wants to be light. */
+  dark?: boolean;
+  label: string;
+  className?: string;
+}) => {
+  const globe = useLive(turning);
   const canvas = useRef<HTMLCanvasElement>(null);
   const disc = useRef<Disc>();
 
@@ -70,11 +84,8 @@ const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }
       if (disc.current?.px !== px) disc.current = discOf(px, dpr);
       if (el.width !== px) el.width = el.height = px;
       const { at, way, light, cover } = disc.current;
-      const cells = earthCells(earth);
-      const wool = slots.map((slot) => rgbOf(yarnFor(palette, slot).hex));
-      // In two yarns a round the desert is knitted as land: see globe/dye. Where the ice is too is each round's own, and only on the jumper.
-      if (earth.two) wool[Yarn.Desert] = wool[Yarn.Land];
-      const m = rotationOf(earth);
+      const { cells, wool, points = [] } = drawn(globe);
+      const m = rotationOf(globe);
       const image = g.createImageData(px, px);
       for (let i = 0; i < at.length; i++) {
         const [x, y, z] = [way[i * 3], way[i * 3 + 1], way[i * 3 + 2]];
@@ -93,8 +104,16 @@ const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }
 
       const middle = px / 2;
       const r = px / 2 - 1.5 * dpr;
+      // Points, those on the side that is seen: each back from the globe to the jumper's own frame.
+      for (const { dir: [x, y, z], size, hex } of points) {
+        if (m[0] * x + m[3] * y + m[6] * z <= 0.05) continue;
+        g.fillStyle = hex;
+        g.beginPath();
+        g.arc(middle + (m[1] * x + m[4] * y + m[7] * z) * r, middle - (m[2] * x + m[5] * y + m[8] * z) * r, (size / 2) * r, 0, 2 * Math.PI);
+        g.fill();
+      }
       g.lineWidth = 1.25 * dpr;
-      g.strokeStyle = "rgb(31 29 27 / 0.7)";
+      g.strokeStyle = dark ? "rgb(243 241 239 / 0.6)" : "rgb(31 29 27 / 0.7)";
       g.setLineDash([4 * dpr, 3 * dpr]);
       g.beginPath();
       g.moveTo(middle - r, middle);
@@ -119,7 +138,7 @@ const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }
     });
     watch.observe(el);
     return () => watch.disconnect();
-  }, [earth, palette]);
+  }, [globe, drawn, dark]);
 
   /** The fingers on it, where each is; and what one is doing, once it is known. */
   const fingers = useRef(new Map<number, { x: number; y: number }>());
@@ -208,7 +227,7 @@ const Globe: React.FC<{ turning: Turning; palette: Palette; className?: string }
       className={["globe", className].filter(Boolean).join(" ")}
       role="application"
       tabIndex={0}
-      aria-label="The Earth inside the jumper. Drag it to turn it, or use the arrow keys."
+      aria-label={label}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}

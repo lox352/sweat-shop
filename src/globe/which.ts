@@ -22,36 +22,47 @@ const most = { lat: 90, lon: 180, tilt: 180 } as const;
 const hundredths = (degrees: number) => Math.round(degrees * 100) / 100 + 0;
 const within = (degrees: number) => degrees - 360 * Math.floor((degrees + 180) / 360);
 
+/** A turn as it is kept. */
+export const keptTurn = ({ lat, lon, tilt }: Turn): Turn => ({
+  lat: hundredths(Math.max(-90, Math.min(90, lat))),
+  lon: within(hundredths(within(lon))),
+  tilt: within(hundredths(within(tilt))),
+});
+/** And a way of laying a globe: what it doesn't say, it is without. */
+export const keptLaying = ({ map, seam, once }: Laying): Laying => ({
+  ...(map ? { map } : {}),
+  ...(seam && map && canRepeat(map) ? { seam: true as const } : {}),
+  ...(once && map === "sizes" && !seam ? { once: true as const } : {}),
+});
+/** Whether something read back is a turn and a laying, as they are kept. */
+export const isLaid = (value: unknown): value is Turn & Laying => {
+  const globe = value as Partial<Turn & Laying> | null;
+  return typeof globe === "object" && globe !== null &&
+    (["lat", "lon", "tilt"] as const).every((key) => {
+      const degrees = globe[key];
+      return typeof degrees === "number" && Math.abs(degrees) <= most[key] && hundredths(degrees) === degrees;
+    }) &&
+    (globe.map === undefined || mapIds.includes(globe.map)) &&
+    (globe.seam === undefined || (globe.seam === true && globe.map !== undefined && canRepeat(globe.map))) &&
+    (globe.once === undefined || (globe.once === true && globe.map === "sizes" && globe.seam === undefined));
+};
+
 /**
  * An Earth as it is kept: turned to the nearest hundredth of a degree, the
  * longitude and the tilt from -180 up to 180, which is -180 again. What is laid on a jumper is always
  * one of these, so that it is the same laid again from what was kept.
  */
 export const keptEarth = (earth: Earth): Earth => ({
-  lat: hundredths(Math.max(-90, Math.min(90, earth.lat))),
-  lon: within(hundredths(within(earth.lon))),
-  tilt: within(hundredths(within(earth.tilt))),
+  ...keptTurn(earth),
   seaIce: earth.seaIce,
   newZealand: earth.newZealand,
   two: earth.two,
-  ...(earth.map ? { map: earth.map } : {}),
-  ...(earth.seam && earth.map && canRepeat(earth.map) ? { seam: true as const } : {}),
-  ...(earth.once && earth.map === "sizes" && !earth.seam ? { once: true as const } : {}),
+  ...keptLaying(earth),
 });
 
 /** Whether something read back is an Earth, as it is kept. */
-export const isEarth = (value: unknown): value is Earth => {
-  const earth = value as Partial<Earth> | null;
-  return typeof earth === "object" && earth !== null &&
-    (["lat", "lon", "tilt"] as const).every((key) => {
-      const degrees = earth[key];
-      return typeof degrees === "number" && Math.abs(degrees) <= most[key] && hundredths(degrees) === degrees;
-    }) &&
-    (["seaIce", "newZealand", "two"] as const).every((key) => typeof earth[key] === "boolean") &&
-    (earth.map === undefined || mapIds.includes(earth.map)) &&
-    (earth.seam === undefined || (earth.seam === true && earth.map !== undefined && canRepeat(earth.map))) &&
-    (earth.once === undefined || (earth.once === true && earth.map === "sizes" && earth.seam === undefined));
-};
+export const isEarth = (value: unknown): value is Earth =>
+  isLaid(value) && (["seaIce", "newZealand", "two"] as const).every((key) => typeof (value as Partial<Earth>)[key] === "boolean");
 
 const earthKeys = ["lat", "lon", "tilt", "seaIce", "newZealand", "two", "map", "seam", "once"] as const;
 

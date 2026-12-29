@@ -1,4 +1,4 @@
-import { type Earth, isEarth } from "../globe/which";
+import { type Globe, isGlobe } from "../globe/kinds";
 import { Overrides } from "../reading/palette";
 import type { Saved } from "../reading/places";
 import type { Measurements, Placement, Tension } from "../pattern/design";
@@ -138,8 +138,8 @@ export type Step =
   | { fit: Tension; round?: number; option?: string }
   /** The knitter's rounds to the end of one, then a published edition's from the same round in it: see editions/difference. */
   | { join: string; round: number }
-  /** An Earth of the knitter's own laid on the whole of it, before it is cast on: see globe/laid, and lay.ts here. */
-  | { lay: Earth };
+  /** A globe of the knitter's own laid on the whole of it, before it is cast on: see globe/relaid, and lay.ts here. */
+  | { lay: Globe };
 
 const measures: (keyof Measurements)[] = ["chestCm", "neckCm", "yokeDepthCm", "bodyLengthCm", "upperArmCm", "sleeveLengthCm", "cuffCm"];
 
@@ -199,13 +199,13 @@ export const isMade = (value: unknown): value is Made => {
       ("fit" in step
         ? isTension(step.fit) && (step.round === undefined || isRound(step.round)) && (step.option === undefined || (typeof step.option === "string" && step.option.length <= 40))
         : "lay" in step
-          ? isEarth(step.lay)
+          ? isGlobe(step.lay)
           : isEditionName(step.join) && isRound(step.round)));
 };
 
-/** The Earth of its knitter's own that a project's knitting has on it, where it has one: otherwise its design's. */
-export const earthOf = (project: Pick<Project, "made">): Earth | undefined =>
-  project.made?.steps.reduce<Earth | undefined>((earth, step) => ("lay" in step ? step.lay : earth), undefined);
+/** The globe of its knitter's own that a project's knitting has on it, where it has one: otherwise its design's. */
+export const globeOf = (project: Pick<Project, "made">): Globe | undefined =>
+  project.made?.steps.reduce<Globe | undefined>((globe, step) => ("lay" in step ? step.lay : globe), undefined);
 
 /**
  * How a project's knitting was made, as far as is known. A project fitted
@@ -237,7 +237,7 @@ export const madeWith = (project: Project, step: Step): Made | undefined => {
   // A whole sweater from the cast-on begins as nothing: whatever was knitted before is no part of it.
   if ("fit" in step && step.round === undefined) return { steps: [step] };
   const before = madeOf(project);
-  // One Earth takes the place of another: the one laid first is no part of it.
+  // One globe takes the place of another: the one laid first is no part of it.
   if (before && "lay" in step && "lay" in before.steps[before.steps.length - 1]) return { ...before, steps: [...before.steps.slice(0, -1), step] };
   if (before) return { ...before, steps: [...before.steps, step] };
   const edition = editionOf(project);

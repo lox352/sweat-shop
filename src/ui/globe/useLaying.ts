@@ -1,26 +1,62 @@
+import type { Globe, GlobeKindId } from "../../globe/kinds";
+import type { Layable } from "../../globe/relaid";
 import { NoKnitting } from "../../library/knitting";
+import type { Lay } from "../../projects/lay";
+import type { Palette } from "../../reading/palette";
+import type { SweaterModelProps } from "../components/SweaterModel";
+import type { Crowded } from "./OnItPage";
+import type { Choosing } from "./useLaid";
+import type { Turning } from "./useTurning";
 
-type Laying = typeof import("./laying");
+/**
+ * What lays one kind of globe on a jumper, and what it is chosen by. Each is
+ * a file of its own, fetched for a design that is one. Written as they are
+ * here, each is told of any globe and takes it for its own: a page only ever
+ * has the one kind in hand.
+ */
+export interface GlobeKit {
+  layableOf: typeof import("../../globe/relaid").layableOf;
+  asTwin: typeof import("../../globe/relaid").asTwin;
+  lay(...on: Parameters<Lay<Globe>>): ReturnType<Lay<Globe>>;
+  withOwn: typeof import("../../projects/lay").withOwn;
+  Stage: React.FC<SweaterModelProps & { turning: Turning; layable: () => Layable }>;
+  TurnPage: React.FC<{ turning: Turning; palette: Palette }>;
+  LaidPage: React.FC<{ turning: Turning; choosing: Choosing }>;
+  /** The pages there are after those two, of what is on it. */
+  more: { id: string; label: string; Page: React.FC<{ turning: Turning; crowds: Crowded }> }[];
+}
 
-let laying: Laying | undefined;
-let coming: Promise<void> | undefined;
-let failed = false;
+/** Of each kind: what it is, once it is here, its coming, and whether it could not be had. */
+interface Fetched {
+  kit?: GlobeKit;
+  coming?: Promise<void>;
+  failed?: boolean;
+  fetch: () => Promise<GlobeKit>;
+}
+const kits: Record<GlobeKindId, Fetched> = {
+  earth: { fetch: async () => (await import("./laying")) as unknown as GlobeKit },
+  sky: { fetch: async () => (await import("./sky/laying")) as unknown as GlobeKit },
+};
 
-/** Start fetching it, where that has not been done. What could not be had is not asked for again until askForLayingAgain. */
-export const fetchLaying = (): Promise<void> =>
-  (coming ??= import("./laying").then(
-    (module) => {
-      laying = module;
+/** Start fetching a kind's, where that has not been done. What could not be had is not asked for again until askForLayingAgain. */
+export const fetchLaying = (kind: GlobeKindId): Promise<void> => {
+  const it = kits[kind];
+  return (it.coming ??= it.fetch().then(
+    (kit) => {
+      it.kit = kit;
     },
     () => {
-      failed = true;
+      it.failed = true;
     },
   ));
+};
 
 /** Ask again for what could not be had: see KnittingBoundary. */
 export const askForLayingAgain = () => {
-  if (failed) coming = undefined;
-  failed = false;
+  for (const it of Object.values(kits)) {
+    if (it.failed) it.coming = undefined;
+    it.failed = false;
+  }
 };
 
 /**
@@ -29,8 +65,10 @@ export const askForLayingAgain = () => {
  * could not be had where it can't (see useSweater's useKnitting). Nothing, on
  * any other design's page.
  */
-export const useLaying = (wanted: boolean): Laying | undefined => {
-  if (!wanted || laying) return wanted ? laying : undefined;
+export const useLaying = (kind: GlobeKindId | undefined): GlobeKit | undefined => {
+  if (!kind) return undefined;
+  const { kit, failed } = kits[kind];
+  if (kit) return kit;
   if (failed) throw new NoKnitting("what lays a globe on a jumper");
-  throw fetchLaying();
+  throw fetchLaying(kind);
 };

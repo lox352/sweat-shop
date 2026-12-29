@@ -7,7 +7,7 @@ import type { SweaterStitches } from "../../pattern/knitted";
 import { isFabric } from "../../pattern/Stitch";
 import { HEIGHT, WIDTH } from "../cells";
 import type { Fabric } from "../fabric";
-import { layable } from "../lay";
+import { layable } from "../layable";
 import { rotationOf } from "../turn";
 import { milkyWayCells, stars } from "./catalogue";
 import { layOut } from "./lay";

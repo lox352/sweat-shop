@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buildSweater } from "../../compiler/engine/engine";
 import { testSweater, testSweaterChanged, testSweaterRedrawn } from "../../compiler/engine/test-sweater";
+import type { Globe } from "../../globe/kinds";
+import { publishedEarth } from "../../globe/which";
 import { sweaterById } from "../../library/catalogue";
 import { whenKnitting } from "../../library/knitting";
 import type { SweaterStitches } from "../../pattern/knitted";
@@ -33,7 +35,7 @@ afterEach(() => {
 });
 
 /** The note, for a knitter of the test sweater at these places, with the knitting now `now`. */
-const note = async (places: Places, now: SweaterStitches, earth?: boolean) => {
+const note = async (places: Places, now: SweaterStitches, globe?: Globe) => {
   vi.mocked(whenKnitting).mockResolvedValue(now);
   const handlers = { onSeen: vi.fn(), onSwitch: vi.fn(), onJoin: vi.fn(), onFit: vi.fn() };
   const root = createRoot(host);
@@ -48,7 +50,7 @@ const note = async (places: Places, now: SweaterStitches, earth?: boolean) => {
         places={places}
         tension={undefined}
         fit={undefined}
-        earth={earth}
+        globe={globe}
         palette={palette}
         coloursOn={() => ({ palette, added: [] })}
         {...handlers}
@@ -100,7 +102,7 @@ it("in the pattern's order, takes an update ahead with progress where it is, as 
 
 it("doesn't offer an update to knitting with an Earth of the knitter's own on it, whose place it would take", async () => {
   const longer = buildSweater(testSweaterChanged(["body"], { count: 5 }), "one");
-  const { root } = await note(placesOf(down, { progress: 40 }), longer, true);
+  const { root } = await note(placesOf(down, { progress: 40 }), longer, publishedEarth);
   expect(host.textContent).toContain("so it can't be joined to your knitting, which has yours.");
   expect(host.querySelector("button")).toBeNull();
   act(() => root.unmount());
@@ -112,7 +114,7 @@ it("doesn't say an update changed what a knitter's own Earth did", async () => {
   const theirs = await note(whole, redrawn);
   expect(host.textContent).toContain("The change is in what you have already knitted");
   act(() => theirs.root.unmount());
-  const { root } = await note(whole, redrawn, true);
+  const { root } = await note(whole, redrawn, publishedEarth);
   expect(host.textContent).toContain("Nothing ahead of you changes");
   expect(host.textContent).not.toContain("The change is in");
   act(() => root.unmount());

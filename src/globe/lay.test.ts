@@ -6,7 +6,8 @@ import { crowdedRounds, paint } from "./dye";
 import { HEIGHT, WIDTH } from "./cells";
 import { Yarn, earthCells } from "./earth";
 import type { Fabric } from "./fabric";
-import { layable, slots, yarnsOf } from "./lay";
+import { slots, yarnsOf } from "./lay";
+import { layable } from "./layable";
 import { placeUnder, rotationOf } from "./turn";
 import { type Earth, publishedEarth } from "./which";
 

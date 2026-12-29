@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import type { Earth } from "../../globe/which";
 import type { Turning } from "./useTurning";
 
 /**
@@ -33,7 +34,7 @@ const words = { asking: "Looking for you", failed: "Couldn't find you", refused:
  * It can be a while coming, and the globe is the knitter's meanwhile: turned
  * by hand since, or left for another page, it stays as they have it.
  */
-const WhereYouAre: React.FC<{ turning: Turning }> = ({ turning }) => {
+const WhereYouAre: React.FC<{ turning: Turning<Earth> }> = ({ turning }) => {
   const [state, setState] = useState<"ready" | "asking" | "failed" | "refused">("ready");
   const [told, setTold] = useState(false);
   const button = useRef<HTMLButtonElement>(null);

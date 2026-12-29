@@ -1,5 +1,7 @@
+import { type Globe, kindIdOf } from "../globe/kinds";
+import type { Sky } from "../globe/sky/which";
 import type { Earth } from "../globe/which";
-import { mapIds } from "../globe/maps";
+import { type Laying, mapIds } from "../globe/maps";
 import { sweaterById } from "../library/catalogue";
 import type { Design, Tension } from "../pattern/design";
 import type { Overrides } from "../reading/palette";
@@ -31,12 +33,16 @@ export const linkParam = "jumper";
 /**
  * A link as it is written: short names, as it is all read at once and the
  * address is long enough. A step is ["f", stitches, rounds, round or 0,
- * option], ["j", edition, round], or ["l", lat, lon, tilt, how]: an Earth,
- * `how` the sum of what is not as published - 1 no sea ice, 2 no New Zealand,
- * 4 two yarns a round, 8, 16 or 24 the first, the second or the third of the
- * other maps, 32 a seam under the arms, 64 each place once by a map that can have some twice.
+ * option], ["j", edition, round], or a globe: ["l", lat, lon, tilt, how], an
+ * Earth, or ["s", lat, lon, tilt, how, faintest], a sky. `how` is the sum of
+ * what is not as published. Of either, 8, 16 or 24 the first, the second or
+ * the third of the other maps, 32 a seam under the arms, 64 each place once by
+ * a map that can have some twice. Of an Earth, 1 no sea ice, 2 no New Zealand,
+ * 4 two yarns a round. Of a sky, 1 its stars knitted, 2 its Milky Way faded, 4
+ * as on a globe, and 128 for each outline its Milky Way's edge is in from the
+ * widest.
  */
-type WrittenStep = ["f", number, number, number, string?] | ["j", string, number] | ["l", number, number, number, number];
+type WrittenStep = ["f", number, number, number, string?] | ["j", string, number] | ["l", number, number, number, number] | ["s", number, number, number, number, number];
 
 interface Written {
   v: 1;
@@ -92,9 +98,26 @@ const maxLength = 8000;
 const toText = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const toBytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0));
 
+const howLaid = ({ map, seam, once }: Laying) => (map ? 8 * (mapIds.indexOf(map) + 1) : 0) + (seam ? 32 : 0) + (once ? 64 : 0);
+const layingOf = (how: number): Laying => ({
+  ...(how & 24 ? { map: mapIds[((how & 24) >> 3) - 1] } : {}),
+  ...(how & 32 ? { seam: true as const } : {}),
+  ...(how & 64 ? { once: true as const } : {}),
+});
+const writtenGlobe = (globe: Globe): WrittenStep => {
+  if (kindIdOf(globe) === "sky") {
+    const sky = globe as Sky;
+    return ["s", sky.lat, sky.lon, sky.tilt, (sky.stars === "yarn" ? 1 : 0) + (sky.faded ? 2 : 0) + (sky.outside ? 4 : 0) + howLaid(sky) + 128 * (sky.edge - 1), sky.faintest];
+  }
+  const earth = globe as Earth;
+  return ["l", earth.lat, earth.lon, earth.tilt, (earth.seaIce ? 0 : 1) + (earth.newZealand ? 0 : 2) + (earth.two ? 4 : 0) + howLaid(earth)];
+};
+/** The most `how` can be, of either. */
+const mostHow = { l: 127, s: 5 * 128 - 1 };
+
 const writtenStep = (step: Step): WrittenStep =>
   "lay" in step
-    ? ["l", step.lay.lat, step.lay.lon, step.lay.tilt, (step.lay.seaIce ? 0 : 1) + (step.lay.newZealand ? 0 : 2) + (step.lay.two ? 4 : 0) + (step.lay.map ? 8 * (mapIds.indexOf(step.lay.map) + 1) : 0) + (step.lay.seam ? 32 : 0) + (step.lay.once ? 64 : 0)]
+    ? writtenGlobe(step.lay)
     : "fit" in step
     ? step.option
       ? ["f", step.fit.stitchesPer10cm, step.fit.roundsPer10cm, step.round ?? 0, step.option]
@@ -107,11 +130,17 @@ const readStep = (step: unknown): Step | undefined => {
     const [, stitchesPer10cm, roundsPer10cm, round, option] = step as unknown[];
     return { fit: { stitchesPer10cm, roundsPer10cm } as Tension, ...(round ? { round: round as number } : {}), ...(option !== undefined ? { option: option as string } : {}) };
   }
-  if (step[0] === "l") {
-    const [, lat, lon, tilt, how] = step as unknown[];
-    if (!(Number.isSafeInteger(how) && (how as number) >= 0 && (how as number) < 128)) return undefined;
-    const has = (bit: number) => ((how as number) & bit) > 0;
-    return { lay: { lat, lon, tilt, seaIce: !has(1), newZealand: !has(2), two: has(4), ...((how as number) & 24 ? { map: mapIds[(((how as number) & 24) >> 3) - 1] } : {}), ...(has(32) ? { seam: true } : {}), ...(has(64) ? { once: true } : {}) } as Earth };
+  if (step[0] === "l" || step[0] === "s") {
+    const [kind, lat, lon, tilt, how, faintest] = step as ["l" | "s", ...number[]];
+    if (!(Number.isSafeInteger(how) && how >= 0 && how <= mostHow[kind])) return undefined;
+    const has = (bit: number) => (how & bit) > 0;
+    // Whether what it comes to is a globe is for isMade to say, with the rest of the step.
+    return {
+      lay:
+        kind === "l"
+          ? { lat, lon, tilt, seaIce: !has(1), newZealand: !has(2), two: has(4), ...layingOf(how) }
+          : { lat, lon, tilt, stars: has(1) ? "yarn" : "beads", faintest, edge: (how >> 7) + 1, faded: has(2), outside: has(4), ...layingOf(how) },
+    };
   }
   return step[0] === "j" ? { join: step[1] as string, round: step[2] as number } : undefined;
 };

@@ -6,8 +6,9 @@ import { asEdition } from "../library/editions/own";
 import type { SweaterStitches } from "../pattern/knitted";
 import { crowdedOf } from "../reading/yardage";
 import { crowdedRounds } from "./dye";
-import { layableOf, withEarth, withTwinsEarth } from "./laid";
+import { withEarth } from "./laid";
 import { slots, yarnsOf } from "./lay";
+import { asTwin, layableOf } from "./relaid";
 import { type Earth, publishedEarth } from "./which";
 
 const turned: Earth = { ...publishedEarth, lat: -20, lon: 135, tilt: 12, newZealand: false };
@@ -49,5 +50,5 @@ it.each([
   expect(crowded(withEarth(published, on, { ...turned, two: true }))).toBe(0);
   const builtUp = bottomUp(built);
   builtUp.twins!.from = await named(built);
-  expect(await named(withTwinsEarth(up, laid, await named(laid)))).toBe(await named(builtUp));
+  expect(await named(asTwin(up, laid, await named(laid)))).toBe(await named(builtUp));
 }, 60000);

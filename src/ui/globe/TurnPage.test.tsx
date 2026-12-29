@@ -5,7 +5,7 @@ import type { Earth } from "../../globe/which";
 import { sweaterById } from "../../library/catalogue";
 import { paletteOf } from "../../reading/palette";
 import TurnPage from "./TurnPage";
-import { useTurning } from "./useTurning";
+import { type Turning, useTurning } from "./useTurning";
 
 const palette = paletteOf(sweaterById("earth-raglan")!.colourways[0]);
 let host: HTMLDivElement;
@@ -16,9 +16,9 @@ let renders = 0;
 
 const Page = () => {
   const { turning, ...state } = useTurning();
-  told = state;
+  told = state as typeof told;
   renders++;
-  return <TurnPage turning={turning} palette={palette} />;
+  return <TurnPage turning={turning as Turning as Turning<Earth>} palette={palette} />;
 };
 
 beforeEach(async () => {
@@ -39,7 +39,7 @@ const pass = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
 const press = (name: string) => act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click());
 const readings = () => [...host.querySelectorAll(".dial output")].map((output) => output.textContent);
 
-it("steps to whole degrees, and tells the page only once it has come to rest", async () => {
+it("steps a degree at a time, and tells the page only once it has come to rest", async () => {
   expect(readings()).toEqual(["15°E", "0°", "Upright"]);
   for (let i = 0; i < 20; i++) {
     await press("Further west");

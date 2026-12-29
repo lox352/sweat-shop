@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { type Earth, keptEarth, publishedEarth } from "../../globe/which";
+import { type Globe, type GlobeKind, kinds } from "../../globe/kinds";
 
 /**
- * An Earth in hand. It changes with every movement of a finger, and what is
+ * A globe in hand, an Earth or a sky. It changes with every movement of a finger, and what is
  * drawn of it then - the globe, the jumper on the stage - is drawn from here;
  * the page it is part of is not, and is told once it has come to rest.
  */
-export interface Turning {
+export interface Turning<G extends Globe = Globe> {
   /** Where it is now. */
-  now: () => Earth;
+  now: () => G;
   /** And as it was last drawn: a finger moves oftener than the screen does. */
-  shown: () => Earth;
+  shown: () => G;
   /** `at rest`, where it is there in one go, and not on its way anywhere: a place chosen. */
-  turn: (earth: Earth, atRest?: boolean) => void;
+  turn(globe: G, atRest?: boolean): void;
   /** Taken hold of, or let go: held, it is not at rest however still it is. */
   hold: (held: boolean) => void;
   watch: (changed: () => void) => () => void;
@@ -26,12 +26,16 @@ export interface Turning {
  */
 const [rest, seen] = [600, 60];
 
-/** An Earth to turn, the one it has come to rest on, and whether it has. */
-export const useTurning = (): { turning: Turning; settled: Earth; resting: boolean } => {
-  const [settled, setSettled] = useState(publishedEarth);
+/**
+ * A globe to turn, the one it has come to rest on, and whether it has: from
+ * the one a kind is published with. A page is of one kind for as long as it
+ * is there: see Sweater.
+ */
+export const useTurning = (kind: GlobeKind = kinds.earth): { turning: Turning; settled: Globe; resting: boolean } => {
+  const [settled, setSettled] = useState(kind.published);
   const [resting, setResting] = useState(true);
-  const live = useRef(publishedEarth);
-  const shown = useRef(publishedEarth);
+  const live = useRef(kind.published);
+  const shown = useRef(kind.published);
   const waiting = useRef<number>();
   const frame = useRef<number>();
   useEffect(
@@ -67,9 +71,9 @@ export const useTurning = (): { turning: Turning; settled: Earth; resting: boole
     return {
       now: () => live.current,
       shown: () => shown.current,
-      turn: (earth, atRest) => {
+      turn: (globe, atRest) => {
         // Always one that can be kept: what is seen is what would be knitted.
-        live.current = keptEarth(earth);
+        live.current = kind.keep(globe);
         frame.current ??= window.requestAnimationFrame(show);
         setResting(false);
         moved = true;
@@ -84,12 +88,12 @@ export const useTurning = (): { turning: Turning; settled: Earth; resting: boole
         return () => watching.delete(changed);
       },
     };
-  }, []);
+  }, [kind]);
   return { turning, settled, resting };
 };
 
-/** The Earth in hand, as it is turned. */
-export const useLiveEarth = (turning: Turning): Earth => useSyncExternalStore(turning.watch, turning.shown);
+/** The globe in hand, as it is turned. */
+export const useLive = <G extends Globe>(turning: Turning<G>): G => useSyncExternalStore(turning.watch, turning.shown);
 
 /** Something worked out when it is first asked for, and again only once what it is worked out from has changed. */
 export const useWhenAsked = <T>(make: () => T, of: unknown[]): (() => T) => {

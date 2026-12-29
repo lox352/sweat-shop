@@ -1,5 +1,6 @@
 import type { Colourway, SlotId } from "../types";
-import { layable, slots, yarnsOf } from "../../../globe/lay";
+import { slots, yarnsOf } from "../../../globe/lay";
+import { layable } from "../../../globe/layable";
 import { publishedEarth } from "../../../globe/which";
 import { type Globe, type JumperWords, colourway, globeJumper, spindrift } from "./jumper";
 

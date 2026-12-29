@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { type Globe, kindOf } from "../../globe/kinds";
 import type { Design, Placement, Shade, SizeAbout, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import { type RoundIndex, roundNames } from "../../reading/progress";
@@ -37,8 +38,8 @@ const PatternUpdated: React.FC<{
   /** The knitter's own tension, where they have said, and where their knitting is fitted to it. */
   tension: Tension | undefined;
   fit: ProjectFit | undefined;
-  /** Its knitting has an Earth of the knitter's own on it: see projects' earthOf. */
-  earth?: boolean;
+  /** The globe of the knitter's own its knitting has on it, if any: see projects' globeOf. */
+  globe?: Globe;
   palette: Palette;
   /** The colourway as it would be on a sweater planned otherwise, and the wools that would add: see useColourway. */
   coloursOn: (placement: Placement | undefined) => { palette: Palette; added: Shade[] };
@@ -56,7 +57,7 @@ const PatternUpdated: React.FC<{
   onJoin: (knitting: SweaterStitches, round: number, placed?: Saved) => void;
   /** Taking the rest worked out afresh from the updated pattern. */
   onFit: (fitted: Fitted) => void;
-}> = ({ sweater, size, knitted, index, soFar, places, tension, fit, earth, palette, coloursOn, errata, onSeen, onSwitch, onJoin, onFit }) => {
+}> = ({ sweater, size, knitted, index, soFar, places, tension, fit, globe, palette, coloursOn, errata, onSeen, onSwitch, onJoin, onFit }) => {
   const [update, setUpdate] = useState<Update>();
   // The size's knitting now: what the update is taken as.
   const [now, setNow] = useState<SweaterStitches>();
@@ -80,17 +81,17 @@ const PatternUpdated: React.FC<{
       // Knitted in any order, the update is not to be had where its pieces can't be carried to it, each where it was.
       const stays = soFar.runs && ((found.kind === "ahead" && !carried(now)) || (found.kind === "joined" && !carried(found.knitting)));
       setNow(now);
-      // Knitting fitted to its knitter is not the pattern's to join an update to: only ever worked out again. Nor is knitting with an Earth of
+      // Knitting fitted to its knitter is not the pattern's to join an update to: only ever worked out again. Nor is knitting with a globe of
       // their own on it: the update has the design's, and would put that in its place. Nor is knitting from the bottom up,
       // which is the same sweater from the top down stitch for stitch, and an update's rounds joined to it would be no sweater's.
-      setUpdate(((fit || earth) && found.kind !== "behind") || (knitted.bottomUp && found.kind === "joined") || stays ? { kind: "apart" } : found);
+      setUpdate(((fit || globe) && found.kind !== "behind") || (knitted.bottomUp && found.kind === "joined") || stays ? { kind: "apart" } : found);
     }, () => undefined);
     return () => {
       open = false;
     };
     // Where the knitter is when the note is first shown: it does not change under them as they knit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sweater, size.id, knitted, fit, earth]);
+  }, [sweater, size.id, knitted, fit, !!globe]);
 
   /*
    * Taken from where the knitting is now, which need not be where it was as
@@ -112,7 +113,7 @@ const PatternUpdated: React.FC<{
 
   if (update?.kind === "behind") {
     // Which rounds they are is the update's doing only on the pattern's own knitting: with the knitter's tension or Earth, most differ and always did.
-    const [first, last] = fit || earth ? [] : [update.changed[0], update.changed[update.changed.length - 1]];
+    const [first, last] = fit || globe ? [] : [update.changed[0], update.changed[update.changed.length - 1]];
     return (
       <aside className="pattern-updated" aria-label="This pattern has been updated">
         <p>
@@ -165,11 +166,11 @@ const PatternUpdated: React.FC<{
           </p>
         </>
       )}
-      {update?.kind === "apart" && earth && (
-        <p>The update has the design's own Earth on it, so it can't be joined to your knitting, which has yours. You knit on as you were.</p>
+      {update?.kind === "apart" && globe && (
+        <p>The update has the design's own {kindOf(globe).inLine} on it, so it can't be joined to your knitting, which has yours. You knit on as you were.</p>
       )}
       {update?.kind === "apart" &&
-        !earth &&
+        !globe &&
         // Recalculated from the stitches on the needles of the one piece knitted so far: knitted in any order, there is more than one.
         (!soFar.runs && mayFit(sweater, knitted, progress) ? (
           <Refit
