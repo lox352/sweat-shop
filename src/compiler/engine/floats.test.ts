@@ -57,6 +57,8 @@ describe("catching the floats", () => {
     expect(caught(`A${long}C`, 0, true, "wrong")).toEqual([]);
     expect(caught(`${"AAABBB".repeat(5)}CC`, 0, true, "wrong")).toEqual([]);
     expect(caught(`C${"AAABBB".repeat(5)}C`, 0, true, "wrong").length).toBeGreaterThanOrEqual(3);
+    // Nor is the yarn in hand behind itself, though it is knitted both sides of the run.
+    expect(caught("BAB" + "B".repeat(15) + "CB", 0, true, "wrong")).toEqual([]);
   });
 
   /** The longest any yarn goes without being knitted or caught, between two stitches of it in a round, or a row. */
