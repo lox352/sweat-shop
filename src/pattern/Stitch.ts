@@ -75,7 +75,7 @@ export interface Stitch {
    * Catch the yarn, or yarns, carried behind the work as this stitch is
    * knitted: twist it round the working yarn, so a long float is held to the
    * fabric. Only where a design lets floats run longer than seven stitches:
-   * see compiler/engine/rules' floatCatches.
+   * see pattern/floats.
    */
   catch?: true;
   /** Worked from the wrong side, on a short row knitted back the other way. */

@@ -83,4 +83,21 @@ describe("a jumper knitted from the bottom up", () => {
     expect(ownEdition("hamefarin", size.id, twin.edition)).toBeUndefined();
     expect(ownEdition("hamefarin", size.id, knitting.edition)).toBeUndefined();
   });
+
+  it("lets nothing go while there is a project it can't read, which a newer version of the site may have saved", () => {
+    const { knitting, project } = own();
+    const saved = JSON.parse(localStorage.getItem(project.id)!);
+    localStorage.setItem(project.id, JSON.stringify({ ...saved, made: { from: "0123456789ab", steps: [{ later: true }] } }));
+    expect(readProject(project.id)).toBeUndefined();
+    dropUnknitted();
+    expect(ownEdition("hamefarin", size.id, knitting.edition)).toBeDefined();
+  });
+
+  it("but for a hat's, whose site keeps its projects beside these, or one that is spoiled, lets it go as ever", () => {
+    const { knitting, project } = own();
+    localStorage.setItem("project-1700000000000", JSON.stringify({ version: 1, id: "project-1700000000000", hatId: "a-hat", progress: 12 }));
+    localStorage.setItem("project-1700000000001", "{");
+    deleteProject(project.id);
+    expect(ownEdition("hamefarin", size.id, knitting.edition)).toBeUndefined();
+  });
 });

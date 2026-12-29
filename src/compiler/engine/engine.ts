@@ -1,6 +1,7 @@
 import Needles from "./needles";
 import { roundHeightFor } from "../../reading/tension";
-import { everyYarn, floatCatches } from "./rules";
+import { floatCatches } from "../../pattern/floats";
+import { everyYarn } from "./rules";
 import { adjacentStitchDistance } from "../../constants";
 import type { Knitting } from "../../pattern/knitting";
 import { type SweaterStitches, markSpacer } from "../../pattern/knitted";
@@ -561,7 +562,7 @@ export const buildSweater = (
   pattern.lay?.({ knitting }, size).forEach((slot, id) => {
     if (slot) stitches[id].slot = slot;
   });
-  // The floats a design's rules let run long, caught behind the work: see rules' floatCatches.
+  // The floats a design's rules let run long, caught behind the work: see pattern/floats.
   for (const id of floatCatches(stitches, rounds, roundKinds, { every: everyYarn(pattern.rules) })) stitches[id].catch = true;
   return { stitches, rounds, roundLabels, roundPieces, roundKinds, holds, needleChanges, checks, roundHeight, knitting };
 };

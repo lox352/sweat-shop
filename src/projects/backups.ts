@@ -4,7 +4,7 @@ import { editionOf } from "../library/editions";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
 import { keepEdition, ownEdition } from "../library/editions/own";
 import { knittingToHand } from "../library/knitting";
-import { currentVersion, fitKnittedInto, isFit, isMade, isPieces, isShadesOf, isTension, listProjects, type Project, writeProject } from "./projects";
+import { currentVersion, earthOf, fitKnittedInto, isFit, isMade, isPieces, isShadesOf, isTension, listProjects, type Project, writeProject } from "./projects";
 import { isLog, readLog, writeLog, type Row } from "./timing/log";
 
 /**
@@ -74,10 +74,10 @@ export function parseBackup(text: string): BackupProject[] {
       (p.edition !== undefined && (typeof p.edition !== "string" || !/^[0-9a-f]{1,64}$/.test(p.edition))) ||
       (p.bottomUp !== undefined && p.bottomUp !== true) ||
       (p.tension !== undefined && !isTension(p.tension)) ||
-      // A project fitted to its knitter knits knitting of its own, which must come with it; any that comes must be what the project knits.
+      // A project fitted to its knitter, or with an Earth of theirs on it, knits knitting of its own, which must come with it; any that comes must be what the project knits.
       (p.fit !== undefined && !isFit(p.fit)) ||
       (p.made !== undefined && !isMade(p.made)) ||
-      ((p.fit !== undefined || p.knitting !== undefined) && !isOwnKnitting(p)) ||
+      ((p.fit !== undefined || p.knitting !== undefined || (p.made && earthOf(p))) && !isOwnKnitting(p)) ||
       (p.twin !== undefined && !isTwin(p)) ||
       (p.upTo !== undefined && (typeof p.upTo !== "string" || !/^[0-9a-f]{1,64}$/.test(p.upTo))) ||
       pastTheEnd(sweater, p) ||

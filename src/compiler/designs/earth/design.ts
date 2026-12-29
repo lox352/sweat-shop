@@ -1,5 +1,6 @@
 import type { Colourway, Fitting, Measurements, Size, SlotId, SweaterPattern } from "../types";
-import { layable, publishedEarth, slots, yarnsOf } from "../../../globe/lay";
+import { layable, slots, yarnsOf } from "../../../globe/lay";
+import { publishedEarth } from "../../../globe/which";
 import { type Construction, type Knitted, type Neck, knit, sizes, tension } from "./knit";
 
 /**

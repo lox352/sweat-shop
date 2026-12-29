@@ -3,7 +3,7 @@ import { type SweaterStitches, type Twins, isSpacer, markSpacer } from "../../pa
 import { type Stitch, isFabric, isMakeOne, secondLoop, seen, worksInto } from "../../pattern/Stitch";
 import { type KindId, kinds } from "../../pattern/kinds";
 import { type MarkerRound, markerRoutes } from "../../reading/marker-routes";
-import { floatCatches } from "./rules";
+import { floatCatches } from "../../pattern/floats";
 
 /**
  * The same sweater knitted the other way: from the cuffs and the hem up.

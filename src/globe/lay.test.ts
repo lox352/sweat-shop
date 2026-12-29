@@ -5,8 +5,9 @@ import type { SweaterStitches } from "../pattern/knitted";
 import { crowdedRounds, paint } from "./dye";
 import { HEIGHT, WIDTH, Yarn, earthCells } from "./earth";
 import type { Fabric } from "./fabric";
-import { type Earth, layable, publishedEarth, slots, yarnsOf } from "./lay";
+import { layable, slots, yarnsOf } from "./lay";
 import { placeUnder, rotationOf } from "./turn";
+import { type Earth, publishedEarth } from "./which";
 
 const tension = { stitchesPer10cm: 28, roundsPer10cm: 32 };
 const laid = new Map<string, { knitted: SweaterStitches; fabric: Fabric }>();
