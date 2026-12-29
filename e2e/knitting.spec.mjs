@@ -105,7 +105,7 @@ test("the design and its projects work without WebGL, and nothing fetches the so
   await page.goto("");
   const links = await page.locator(".design-card").evaluateAll(nodes => nodes.map(node => node.href));
   // A card a design, and one for each family of designs, which offers its ways of making it on its page.
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(6);
   await page.goto(links[0]);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("tab", { name: "Start", exact: true }).click();
