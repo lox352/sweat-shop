@@ -51,6 +51,8 @@ import {
 } from "../../projects/projects";
 import { addressOf, linkOf, linkParam, readLink } from "../../projects/link";
 import { askToKeep } from "../../projects/keeping";
+import { publishedEarth } from "../../globe/which";
+import { frontOf, leanOf, particulars } from "../../globe/places";
 import Restore from "./Restore";
 import PageLayout from "./ui/PageLayout";
 import StageLayout from "./ui/StageLayout";
@@ -167,8 +169,8 @@ const JumperLink: React.FC<{ project: SavedProject; title: string }> = ({ projec
   return (
     <div className="jumper-link">
       <p className="quiet">
-        This jumper is kept in this browser, which may clear it. Its link makes it again anywhere, with its pattern, its wool and your place: keep a copy, or
-        send it to someone to knit one like it.
+        This jumper is kept in this browser, which may clear it. Its link makes it again anywhere, with its pattern,{earthOf(project) ? " its Earth," : ""} its wool and your place: keep a
+        copy, or send it to someone to knit one like it.
       </p>
       <p className="jumper-manage">
         <Button onClick={copy}>Copy link</Button>
@@ -1071,6 +1073,8 @@ const ProjectView: React.FC<{
     </>
   );
 
+  // Which Earth it has, where its design is a globe.
+  const earth = earthOf(project) ?? publishedEarth;
   // The jumper as a thing kept: what it is and since when, naming it, and doing away with it.
   const keptPage = (
     <>
@@ -1079,6 +1083,7 @@ const ProjectView: React.FC<{
         <span className="quiet">
           Size {size.label} · started {formatDate(project.startedAt)}
         </span>
+        {sweater.globe && <span className="quiet">{[[`${frontOf(earth)} at the front`, leanOf(earth)].filter(Boolean).join(", "), ...particulars(earth)].join(" · ")}</span>}
       </p>
       <p className="jumper-manage">
         <Button onClick={() => setRenaming(true)}>Rename</Button>
