@@ -303,6 +303,22 @@ A knitter's own sky is kept and made again as an Earth is (`sky/which.ts`,
 `sky/laid.ts`), each star with the stitch it is on, and is fetched apart from
 the Earth: a page has one or the other.
 
+**A sky can be the one over somewhere, at some time**: the night somebody was
+born, say. A town is found by name among some sixty-seven thousand
+(`sky/towns.ts`), each with its time zone; the zone's rules, as the browser
+knows them, make a moment of what the clocks said there (`sky/clock.ts`, which
+says where they are not to be relied on: before 1970, here and there); and the
+moment, the town and the way somebody faced, or lay, make a turn
+(`sky/over.ts`). The turn is all a jumper keeps of it. The towns are a file of
+their own, `public/places/`, fetched when a knitter first goes to look for one
+and searched in the browser, so what they look for is not sent anywhere. `npm
+run places -- <a checkout of jumpers-which-look-like-space>` writes it, from
+that site's list, which is from [Wikidata](https://www.wikidata.org) (CC0), and
+the time zones of [geo-tz](https://github.com/evansiroky/node-geo-tz), whose
+boundaries are © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors, under the ODbL. The page says so, and so does
+`public/licences/towns.txt`.
+
 **The constellations are embroidered** (`sky/embroider.ts`), where a knitter
 wants them: their stick figures, d3-celestial's too, a line of chain stitch
 from each star to the next. It is done once the jumper is knitted, so none of
@@ -311,9 +327,9 @@ which can be changed at any time, and the lines are worked out from its sky:
 followed over the knitting a fraction of a stitch at a time, and broken off
 where they come to a rib or run out of jumper. The jumper in three dimensions
 has them (`SewnLines.tsx`), on the design's page, and on its own over its wool
-and once every stitch is knitted; then so has the chart (`reading/sewing.ts`), over the
-stitches they cross. They are in the white, the yarn of the stars that are
-knitted, which the list of wool has as many more metres of.
+and once every stitch is knitted; then so has the chart (`reading/sewing.ts`),
+over the stitches they cross. They are in the white, the yarn of the stars that
+are knitted, which the list of wool has as many more metres of.
 
 ## Editions: a project knits what it was started on
 
@@ -580,19 +596,20 @@ The rules every screen keeps, so that none has to be learnt twice:
   (`useTurning.ts`). Dragging the jumper itself still turns the jumper. The
   tab's second page is how it is laid, each map said by what it keeps and what
   it costs, with whether the places by the arms are on it once or twice asked
-  only of the two it is a question for. Its third is what is on it: the sea ice and New Zealand, on or
-  off, and whether a round has all the yarns the map does or Fair Isle's two,
-  with how many of this jumper's rounds that is about.
+  only of the two it is a question for. Its third is what is on it: the sea ice
+  and New Zealand, on or off, and whether a round has all the yarns the map
+  does or Fair Isle's two, with how many of this jumper's rounds that is about.
   The Night Sky's tab is *Sky*, and the same but for what is in it
   (`ui/globe/sky/`): the globe has the Milky Way and the brighter stars, its
   dials read as an atlas of the stars does, in hours and in degrees, and it is
   started from a constellation, or from the Milky Way laid round the jumper or
   over its shoulders. Turned anywhere else, its front is called after the
   constellation nearest. How it is laid also asks which side of the stars it is
-  seen from. Its third page is the stars: beads or stitches of white yarn, how
-  many of them, and in how many rounds white is a third yarn; and its fourth
+  seen from. Its second page turns the sky to what was over a town at a time,
+  and how it is laid is its third. Then come the stars: beads or stitches of
+  white yarn, how many of them, and in how many rounds white is a third yarn;
   the Milky Way, solid to one of five outlines or faded out through them all.
-  Its last is the constellations, to be embroidered over it or not.
+  And its last is the constellations, to be embroidered over it or not.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

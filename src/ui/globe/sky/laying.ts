@@ -6,6 +6,7 @@ import type { Tension } from "../../../pattern/design";
 import type { Embroidered } from "../useEmbroidered";
 import ConstellationsPage from "./ConstellationsPage";
 import MilkyWayPage from "./MilkyWayPage";
+import OverPage from "./OverPage";
 import StarsPage from "./StarsPage";
 
 export { layableOf, asTwin } from "../../../globe/relaid";
@@ -14,6 +15,9 @@ export { withOwn } from "../../../projects/lay";
 export { default as LaidPage } from "./SkyLaidPage";
 export { default as Stage } from "./SkyStage";
 export { default as TurnPage } from "./SkyTurnPage";
+
+/** The other way to turn it: to what was over somewhere, at some time. */
+export const over = { id: "over", label: "Over a place, at a time", Page: OverPage };
 
 /** What is in it, which is the knitter's to choose. */
 export const more = [

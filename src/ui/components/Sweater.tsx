@@ -686,6 +686,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
     // Where the design is a globe, how it is turned: after the size, which is what it is laid on, and before its colours.
     ...(laying && of ? [{ id: of, label: kind.name, pages: [
       { id: "front", label: "What's at the front", content: <laying.TurnPage turning={turning} palette={palette} /> },
+      ...(laying.over ? [{ id: laying.over.id, label: laying.over.label, content: <laying.over.Page turning={turning} /> }] : []),
       { id: "laid", label: "How it's laid", content: <laying.LaidPage turning={turning} choosing={asLaid.choosing} /> },
       ...laying.more.map(({ id, label, Page }) => ({ id, label, content: <Page turning={turning} crowds={crowds} sewing={sewing} /> })),
     ] }] : []),
