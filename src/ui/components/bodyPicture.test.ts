@@ -339,3 +339,24 @@ it("shows the top of a front, a whole number of pixels a stitch", () => {
   expect(frontScale(160, 154)).toBe(2);
   expect(frontScale(40, 154)).toBe(1);
 });
+
+it("shows a globe as a flat map, every round of its yoke as wide as the last", () => {
+  const built = buildSweater(sweaters.find((each) => each.id === "earth-raglan")!, "m");
+  const yokeCount = built.roundPieces.findIndex((piece) => piece !== built.roundPieces[0]);
+  const width = built.rounds[yokeCount - 1].length;
+  const { rows, shown } = cardPicture(built, true)!;
+  expect(shown).toBe("top");
+  for (const row of rows) expect(row.period).toBe(width);
+  // Nothing left out of the yoke's rounds, and the middle of the front in the middle of each.
+  const wide = built.rounds.slice(0, yokeCount).filter((round) => round.length * 2 >= width && new Set(round.map((id) => built.stitches[id].slot)).size > 1);
+  wide.slice(-20).forEach((round, i) => {
+    const row = yokePicture(built, true)!.rows.slice(-20)[i];
+    expect(new Set(row.at)).toEqual(new Set(round));
+    expect(row.at[0]).toBe(round[round.length / 2]);
+  });
+  // And under the equator the sleeves are beside the body, so the map is whole there too.
+  const body = built.rounds.filter((_, index) => built.roundPieces[index] === "body").slice(0, 60);
+  const from = rows.findIndex((row) => row.at.includes(body[0][0]));
+  body.forEach((_, i) => expect(rows[from + i].at.every((id) => id >= 0)).toBe(true));
+  expect(new Set(body.flatMap((_, i) => [...rows[from + i].at].filter((id) => id >= 0).map((id) => built.stitches[id].piece)))).toEqual(new Set(["body", "sleeve-left", "sleeve-right"]));
+}, 60000);

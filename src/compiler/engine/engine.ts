@@ -1,6 +1,6 @@
 import Needles from "./needles";
 import { roundHeightFor } from "../../reading/tension";
-import { floatCatches } from "./rules";
+import { everyYarn, floatCatches } from "./rules";
 import { adjacentStitchDistance } from "../../constants";
 import type { Knitting } from "../../pattern/knitting";
 import { type SweaterStitches, markSpacer } from "../../pattern/knitted";
@@ -224,8 +224,9 @@ export const buildSweater = (
 
   /*
    * Which needles. A size gives its main needles and finer ones for the
-   * ribbing, and the knitting starts on the ribbing's: the neck is ribbed.
-   * A change after that is a step of its own, where the pattern says.
+   * ribbing, and the knitting starts on the ribbing's: the neck is ribbed -
+   * unless the pattern says otherwise before it casts on. A change after that
+   * is a step of its own, where the pattern says.
    */
   const needleFor = (which: "rib" | "main" | "colour") =>
     which === "rib"
@@ -233,7 +234,7 @@ export const buildSweater = (
       : which === "colour"
         ? (size.colourNeedlesMm ?? size.needlesMm)
         : size.needlesMm;
-  const startingNeedles = needleFor("rib");
+  let startingNeedles = needleFor("rib");
   // Carried on, the needles in hand are the ones the last stitch made was worked on.
   let onNeedles = (start && needles.stitches[needles.stitches.length - 1].needles) ?? startingNeedles;
   // And the changes of needles so far, those made before the round carried on from.
@@ -282,7 +283,7 @@ export const buildSweater = (
           if (needles.rounds.length > 0) {
             needleChanges.push(needles.rounds.length);
             needles.changeNeedles(to);
-          }
+          } else if (!start) startingNeedles = to;
           onNeedles = to;
         }
         break;
@@ -548,8 +549,6 @@ export const buildSweater = (
     if (stitch.type === "needles" || (stitch.type === "resume" && stitch.needles !== undefined)) on = stitch.needles;
     else if (on !== undefined) stitch.needles = on;
   }
-  // The floats a design's rules let run long, caught behind the work: see rules' floatCatches.
-  for (const id of floatCatches(stitches, rounds, roundKinds)) stitches[id].catch = true;
   const knitting: Knitting = {
     fromSeam: true,
     stitches,
@@ -558,6 +557,12 @@ export const buildSweater = (
     roundPieces: objective.pieces,
     roundHeight,
   };
+  // A picture of the whole sweater, laid on it now that it is whole.
+  pattern.lay?.({ knitting }, size).forEach((slot, id) => {
+    if (slot) stitches[id].slot = slot;
+  });
+  // The floats a design's rules let run long, caught behind the work: see rules' floatCatches.
+  for (const id of floatCatches(stitches, rounds, roundKinds, { every: everyYarn(pattern.rules) })) stitches[id].catch = true;
   return { stitches, rounds, roundLabels, roundPieces, roundKinds, holds, needleChanges, checks, roundHeight, knitting };
 };
 

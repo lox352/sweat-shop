@@ -1,13 +1,13 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { Design, SizeAbout, SlotId, Tension } from "../../pattern/design";
+import React, { lazy, Suspense, useMemo, useState } from "react";
+import type { SizeAbout, SlotId, Tension } from "../../pattern/design";
 import type { SweaterStitches } from "../../pattern/knitted";
 import type { Palette, Pulse } from "../../reading/palette";
 import { twinWorked } from "../../reading/twins";
 import { type SoFar, upTo } from "../../reading/places";
 import { sweaterById } from "../../library/catalogue";
-import { loadEdition } from "../../library/editions";
 import { knittingToHand } from "../../library/knitting";
 import { useShape } from "../useShape";
+import { useTwin } from "../useTwin";
 import type { Look } from "../model/look";
 import Glass from "./Glass";
 import PreviewBoundary from "./PreviewBoundary";
@@ -104,28 +104,6 @@ const Drawn: React.FC<{
       {look && onPick && <Glass look={look} palette={palette} onPick={onPick} />}
     </div>
   );
-};
-
-/**
- * The edition a sweater knitted from the bottom up was turned over from, once
- * it is to hand: fetched, or the project's own, kept on the device with it.
- * Nothing, where it is from the top down or can't be had; and whether it is
- * still on its way.
- */
-const useTwin = (sweater: Design, sizeId: string, from: string | undefined): { twin?: SweaterStitches; coming: boolean } => {
-  const toHand = from ? knittingToHand(sweater, sizeId, from) : undefined;
-  /** The one last asked for that has been answered, to hand now or not to be had. */
-  const [answered, setAnswered] = useState<string>();
-  useEffect(() => {
-    if (!from || toHand) return;
-    let live = true;
-    const answer = () => live && setAnswered(from);
-    void loadEdition(sweater.id, sizeId, from).then(answer, answer);
-    return () => {
-      live = false;
-    };
-  }, [sweater, sizeId, from, toHand]);
-  return { twin: toHand, coming: !!from && !toHand && answered !== from };
 };
 
 /**

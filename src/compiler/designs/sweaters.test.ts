@@ -97,7 +97,7 @@ describe.each(sweaters.map((sweater) => [sweater.id, sweater] as const))("%s", (
     });
 
     it("needs a believable amount of each yarn, of every yarn this size knits", () => {
-      const estimated = metresBySlot(built.stitches, built.rounds);
+      const estimated = metresBySlot(built.stitches, built.rounds, !!sweater.globe);
       const knitted = Object.keys(estimated).filter((slot) => estimated[slot] > 0).sort();
       const total = (metres: Record<string, number>) => Object.values(metres).reduce((sum, length) => sum + length, 0);
       if (size.yardage) {

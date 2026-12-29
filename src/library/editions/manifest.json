@@ -1,4 +1,304 @@
 {
+ "earth-fitted": {
+  "2xl": {
+   "current": "881b5e10c6c8",
+   "up": {
+    "current": "6952a76829d0"
+   }
+  },
+  "3xl": {
+   "current": "492b43213f47",
+   "up": {
+    "current": "eb3563856e87"
+   }
+  },
+  "4xl": {
+   "current": "709c95ca6ea0",
+   "up": {
+    "current": "1558decfcf90"
+   }
+  },
+  "l": {
+   "current": "0b86cea0e596",
+   "up": {
+    "current": "850e0c5596e6"
+   }
+  },
+  "m": {
+   "current": "202a30ec8d38",
+   "up": {
+    "current": "f6477e03ff62"
+   }
+  },
+  "s": {
+   "current": "f88578b0cd55",
+   "up": {
+    "current": "e2e4b82b1f94"
+   }
+  },
+  "xl": {
+   "current": "1340b6b87a13",
+   "up": {
+    "current": "bb76806c7937"
+   }
+  },
+  "xs": {
+   "current": "a6611a9a85f3",
+   "up": {
+    "current": "dc4d67fb7586"
+   }
+  }
+ },
+ "earth-fitted-plain": {
+  "2xl": {
+   "current": "466c3464b7a4",
+   "up": {
+    "current": "ed799dbed428"
+   }
+  },
+  "3xl": {
+   "current": "5fc978d69a15",
+   "up": {
+    "current": "372f1682de05"
+   }
+  },
+  "4xl": {
+   "current": "25deb1188e93",
+   "up": {
+    "current": "fdeea46c98d2"
+   }
+  },
+  "l": {
+   "current": "14bbfb3a9657",
+   "up": {
+    "current": "755b65553543"
+   }
+  },
+  "m": {
+   "current": "7a0f7e7ac3e9",
+   "up": {
+    "current": "3735539fd024"
+   }
+  },
+  "s": {
+   "current": "4c54dc029084",
+   "up": {
+    "current": "291964b752bc"
+   }
+  },
+  "xl": {
+   "current": "a1d4614b9fa0",
+   "up": {
+    "current": "fc51003cd1bd"
+   }
+  },
+  "xs": {
+   "current": "62e1c346b8b6",
+   "up": {
+    "current": "55a9d618f969"
+   }
+  }
+ },
+ "earth-raglan": {
+  "2xl": {
+   "current": "974ea4b69526",
+   "up": {
+    "current": "ade2b2f9d94f"
+   }
+  },
+  "3xl": {
+   "current": "a1a6eaa596d6",
+   "up": {
+    "current": "ed2323a098af"
+   }
+  },
+  "4xl": {
+   "current": "a55ffe6de93b",
+   "up": {
+    "current": "d0ddad7679c9"
+   }
+  },
+  "l": {
+   "current": "829edb3196de",
+   "up": {
+    "current": "6ea8ba5bf083"
+   }
+  },
+  "m": {
+   "current": "42305fd9a2da",
+   "up": {
+    "current": "87955e2d8b8a"
+   }
+  },
+  "s": {
+   "current": "d47343269c3a",
+   "up": {
+    "current": "0d3fca5f50e8"
+   }
+  },
+  "xl": {
+   "current": "48f8d37e0a5e",
+   "up": {
+    "current": "9e245acbe1a0"
+   }
+  },
+  "xs": {
+   "current": "22b78ac284b1",
+   "up": {
+    "current": "2e01afc950ec"
+   }
+  }
+ },
+ "earth-raglan-plain": {
+  "2xl": {
+   "current": "cb9260a3e5d3",
+   "up": {
+    "current": "62c39bc65724"
+   }
+  },
+  "3xl": {
+   "current": "378c8974f12d",
+   "up": {
+    "current": "677992d55012"
+   }
+  },
+  "4xl": {
+   "current": "396357823a66",
+   "up": {
+    "current": "331197c487dd"
+   }
+  },
+  "l": {
+   "current": "bf1d8f736a0c",
+   "up": {
+    "current": "942c4abe2ae9"
+   }
+  },
+  "m": {
+   "current": "3aacefa05e24",
+   "up": {
+    "current": "7de821f5af96"
+   }
+  },
+  "s": {
+   "current": "fa756ea47a8e",
+   "up": {
+    "current": "03b3aa88bcae"
+   }
+  },
+  "xl": {
+   "current": "39389ee95d6b",
+   "up": {
+    "current": "ca4f6d0c9df2"
+   }
+  },
+  "xs": {
+   "current": "5f38364d2431",
+   "up": {
+    "current": "4cb6db59f77f"
+   }
+  }
+ },
+ "earth-round": {
+  "2xl": {
+   "current": "ace1158af99b",
+   "up": {
+    "current": "058c0ddd2ffd"
+   }
+  },
+  "3xl": {
+   "current": "01210670a71a",
+   "up": {
+    "current": "c492c64a3352"
+   }
+  },
+  "4xl": {
+   "current": "238496fb3966",
+   "up": {
+    "current": "657cdba6ea1e"
+   }
+  },
+  "l": {
+   "current": "cf298b2e62d1",
+   "up": {
+    "current": "2f56cc265302"
+   }
+  },
+  "m": {
+   "current": "7cabebaff553",
+   "up": {
+    "current": "775970243178"
+   }
+  },
+  "s": {
+   "current": "dfc12713d482",
+   "up": {
+    "current": "b3d2a07982ff"
+   }
+  },
+  "xl": {
+   "current": "03a46eb921df",
+   "up": {
+    "current": "01a390b84733"
+   }
+  },
+  "xs": {
+   "current": "aceb66e202c4",
+   "up": {
+    "current": "fa899c6c7fd9"
+   }
+  }
+ },
+ "earth-round-plain": {
+  "2xl": {
+   "current": "afeab39912e4",
+   "up": {
+    "current": "090aed551169"
+   }
+  },
+  "3xl": {
+   "current": "f0fe9bfa9dc2",
+   "up": {
+    "current": "c3aace5f0034"
+   }
+  },
+  "4xl": {
+   "current": "b5b17120ea32",
+   "up": {
+    "current": "f5c7628236c6"
+   }
+  },
+  "l": {
+   "current": "9595e18c51b2",
+   "up": {
+    "current": "5390dc8f120d"
+   }
+  },
+  "m": {
+   "current": "200766c58c3b",
+   "up": {
+    "current": "339f56cb0069"
+   }
+  },
+  "s": {
+   "current": "d91e81fe4824",
+   "up": {
+    "current": "3d7d2d90cae2"
+   }
+  },
+  "xl": {
+   "current": "7d2e5f5c0067",
+   "up": {
+    "current": "4a6827190a72"
+   }
+  },
+  "xs": {
+   "current": "a581f361a36d",
+   "up": {
+    "current": "18d37272a7cb"
+   }
+  }
+ },
  "feline-raglan": {
   "2xl": {
    "current": "f96c0c926f5e",

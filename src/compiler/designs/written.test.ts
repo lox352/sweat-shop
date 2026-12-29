@@ -17,4 +17,13 @@ describe("a size written out", () => {
     expect(text).toMatch(/Divide, in A: k\d+, put \d+ on hold for sleeve-right, cast on \d+/);
     expect(text).toMatch(/Bind off/);
   });
+
+  it("names no yarn where a picture is laid over the whole jumper, and says where they are to be found", () => {
+    const pattern = sweaterById("earth-raglan")!;
+    const text = writtenPattern(pattern, "m", buildSweater(pattern, "m").checks);
+    expect(text).toContain("The yarn of every stitch is on the chart");
+    expect(text).toMatch(/^ {2}Cast on 128\. \(128 sts\)/m);
+    expect(text).toMatch(/^ {2}Divide: k/m);
+    expect(text).not.toMatch(/\bin A\b/);
+  });
 });

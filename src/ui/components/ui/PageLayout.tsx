@@ -32,10 +32,10 @@ const PageLayout: React.FC<PageLayoutProps> = ({ title, showTitle = true, eyebro
       <OfflineStatus />
       {home && (
         <p>
-          Yokes knitted from the neck down, never more than two colours in a
-          round, as Shetland knitters have worked them for a century; each
-          design says whose it is. The wool is Shetland's too - every shade here
-          is one the Shetland spinners sell.
+          Yokes knitted from the neck down, most of them never more than two
+          colours in a round, as Shetland knitters have worked them for a
+          century; each design says whose it is. The wool is Shetland's too -
+          every shade here is one the Shetland spinners sell.
         </p>
       )}
       <p className="quiet">

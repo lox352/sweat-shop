@@ -67,32 +67,34 @@ const segment = (one: DivideSegment): string => {
 const fabric = (spec: RoundSpec) => ("fabric" in spec && spec.fabric ? ` [${spec.fabric}]` : "");
 const counted = (spec: RoundSpec, counts: Record<string, number>) => (spec.check && counts[spec.check] !== undefined ? ` (${counts[spec.check]} sts)` : "");
 
-const line = (spec: RoundSpec, counts: Record<string, number>): string => {
+/** A line of it. `laid` where the yarns are laid on once it is knitted, and no line of it can say which. */
+const line = (spec: RoundSpec, counts: Record<string, number>, laid: boolean): string => {
+  const inYarn = "slot" in spec && !laid ? ` in ${spec.slot}` : "";
   const end = `${counted(spec, counts)}${fabric(spec)}`;
   switch (spec.type) {
     case "castOn":
-      return `Cast on ${spec.count} in ${spec.slot}.${end}`;
+      return `Cast on ${spec.count}${inYarn}.${end}`;
     case "join":
       return "Join to work in the round.";
     case "needles":
       return `Change to the ${spec.to === "rib" ? "ribbing" : spec.to === "colour" ? "colourwork" : "main"} needles.`;
     case "rounds":
-      return `${spec.count} round${spec.count === 1 ? "" : "s"} of ${(spec.sequence ?? ["k"]).map((s) => (s === "k1tbl" ? "k1 tbl" : `${s}1`)).join(", ")} in ${spec.slot}.${markers(spec.markers)}${end}`;
+      return `${spec.count} round${spec.count === 1 ? "" : "s"} of ${(spec.sequence ?? ["k"]).map((s) => (s === "k1tbl" ? "k1 tbl" : `${s}1`)).join(", ")}${inYarn}.${markers(spec.markers)}${end}`;
     case "shaping":
       // Its count is the one it says it goes to.
-      return `Shaping round in ${spec.slot}: ${shaped(spec.ops)}, to ${spec.to} sts.${spec.borrow ? ` Begun ${spec.borrow} sts early.` : ""}${markers(spec.markers)}${fabric(spec)}`;
+      return `Shaping round${inYarn}: ${shaped(spec.ops)}, to ${spec.to} sts.${spec.borrow ? ` Begun ${spec.borrow} sts early.` : ""}${markers(spec.markers)}${fabric(spec)}`;
     case "chart":
       return `Chart ${spec.chart}, rows ${spec.rows[0]}-${spec.rows[1]}${spec.repeats ? `, ${spec.repeats} repeats a round` : ""}${spec.passes && spec.passes > 1 ? `, ${spec.passes} times` : ""}.${markers(spec.markers)}${end}`;
     case "divide":
-      return `Divide, in ${spec.slot}: ${spec.segments.map(segment).join(", ")}.${end}`;
+      return `Divide${inYarn && `,${inYarn}`}: ${spec.segments.map(segment).join(", ")}.${end}`;
     case "walk":
-      return `Knit on to the new beginning of the round, in ${spec.slot}.${end}`;
+      return `Knit on to the new beginning of the round${inYarn && `,${inYarn}`}.${end}`;
     case "piece":
-      return `Begin ${spec.held}: pick up and knit ${spec.before}, knit the held stitches, pick up and knit ${spec.after}, in ${spec.slot}.${end}`;
+      return `Begin ${spec.held}: pick up and knit ${spec.before}, knit the held stitches, pick up and knit ${spec.after}${inYarn && `,${inYarn}`}.${end}`;
     case "bindOff":
-      return `Bind off ${spec.sequence ? `in pattern, (${spec.sequence.map((s) => `${s}1`).join(", ")})` : "knitwise"}, in ${spec.slot}.${end}`;
+      return `Bind off ${spec.sequence ? `in pattern, (${spec.sequence.map((s) => `${s}1`).join(", ")})` : "knitwise"}${inYarn && `,${inYarn}`}.${end}`;
     case "shortRows":
-      return `${{ german: "German" }[spec.method ?? "german"]} short rows in ${spec.slot}: ${spec.pairs} pairs, the first ${spec.first} sts past the beginning of the round, each ${spec.extend} further${spec.extendLast ? `, the last ${spec.extendLast} further again` : ""}.${
+      return `${{ german: "German" }[spec.method ?? "german"]} short rows${inYarn}: ${spec.pairs} pairs, the first ${spec.first} sts past the beginning of the round, each ${spec.extend} further${spec.extendLast ? `, the last ${spec.extendLast} further again` : ""}.${
         spec.shaping?.wrong ? ` Last row back: ${shaped(spec.shaping.wrong)}.` : ""
       }${spec.shaping?.right ? ` Row to the end of the round: ${shaped(spec.shaping.right)}.` : ""}${end}`;
   }
@@ -105,7 +107,8 @@ export const writtenPattern = (pattern: SweaterPattern, sizeId: string, counts: 
   const head = [
     `${pattern.name}, size ${size.label}`,
     `${size.stitchesPer10cm} sts and ${size.roundsPer10cm} rounds to 10cm on ${size.needlesMm}mm needles${size.ribNeedlesMm ? `, ribbing on ${size.ribNeedlesMm}mm` : ""}${size.colourNeedlesMm ? `, colourwork on ${size.colourNeedlesMm}mm` : ""}.`,
+    ...(pattern.lay ? ["The yarn of every stitch is on the chart: its picture is laid over the whole jumper, and is not in these rounds."] : []),
   ];
-  const sections = size.sections.map((section) => [`${section.label} (${section.piece})`, ...section.rounds.map((spec) => `  ${line(spec, counts)}`)].join("\n"));
+  const sections = size.sections.map((section) => [`${section.label} (${section.piece})`, ...section.rounds.map((spec) => `  ${line(spec, counts, !!pattern.lay)}`)].join("\n"));
   return `${[head.join("\n"), ...sections].join("\n\n")}\n`;
 };

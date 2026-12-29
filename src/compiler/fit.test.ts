@@ -3,6 +3,7 @@ import { sweaterById, sweaters } from "./designs";
 import { buildSweater } from "./engine/engine";
 import { asEdition } from "../library/editions/own";
 import { cutAfter, fit, fitOptions, startAfter } from "./fit";
+import type { SweaterStitches } from "../pattern/knitted";
 
 const once = "wool-week-strips-once-oldest";
 const pieceRounds = (knitted: ReturnType<typeof buildSweater>, piece: string) => knitted.roundPieces.filter((one) => one === piece).length;
@@ -670,7 +671,8 @@ describe("Thirteen Strips planned for its knitter", () => {
  */
 describe("a design planned only from the cast-on", () => {
   const plain = ({ type, slot, links }: { type: string; slot: string; links: number[] }) => ({ type, slot, links });
-  const wholeOnly = ["feline-raglan", "feline-yoke", "paul-klee"];
+  const earths = ["raglan", "round", "fitted"].flatMap((yoke) => [`earth-${yoke}`, `earth-${yoke}-plain`]);
+  const wholeOnly = ["feline-raglan", "feline-yoke", "paul-klee", ...earths];
   const tensionOf = (design: string, sizeId: string) => {
     const { stitchesPer10cm, roundsPer10cm } = sweaterById(design)!.sizes.find((size) => size.id === sizeId)!;
     return { stitchesPer10cm, roundsPer10cm };
@@ -691,7 +693,7 @@ describe("a design planned only from the cast-on", () => {
   }, 600000);
 
   it("at the pattern's own tension is the size as published, to the stitch", () => {
-    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)]] as const) {
+    for (const [design, sizes] of [["feline-raglan", ["s", "xl"]], ["feline-yoke", ["s", "xl"]], ["paul-klee", sweaterById("paul-klee")!.sizes.map((size) => size.id)], ...earths.map((id) => [id, ["m"]] as const)] as const) {
       for (const sizeId of sizes) {
         const published = buildSweater(sweaterById(design)!, sizeId);
         const fitted = fit({ design, sizeId, tension: tensionOf(design, sizeId) });
@@ -703,6 +705,28 @@ describe("a design planned only from the cast-on", () => {
       }
     }
   }, 900000);
+
+  it("a globe at a knitter's own: the size's measurements in their stitches, the globe laid on those, and in words where it can't be done", () => {
+    const slotsOf = (ids: number[], built: SweaterStitches) => new Set(ids.map((id) => built.stitches[id].slot));
+    for (const design of earths) {
+      const size = sweaterById(design)!.sizes.find((one) => one.id === "m")!;
+      for (const tension of [{ stitchesPer10cm: 22, roundsPer10cm: 28 }, { stitchesPer10cm: 34, roundsPer10cm: 42 }]) {
+        const name = `${design} at ${tension.stitchesPer10cm}`;
+        const { knitted, finished, written } = fit({ design, sizeId: "m", tension });
+        expect(knitted.roundPieces.at(-1), name).toBe("sleeve-left");
+        expect(Math.abs(finished.chestCm - size.finished.chestCm), name).toBeLessThan(3);
+        // The four yarns of the Earth, and the hem in the one.
+        expect([...slotsOf(knitted.rounds.flat(), knitted)].sort(), name).toEqual(["A", "B", "C", "D"]);
+        expect(slotsOf(knitted.rounds[knitted.roundPieces.lastIndexOf("body") - 2], knitted).size, name).toBe(1);
+        expect(written, name).not.toMatch(/\bin A\b/);
+      }
+      try {
+        fit({ design, sizeId: "m", tension: { stitchesPer10cm: 6, roundsPer10cm: 3.5 } });
+      } catch (error) {
+        expect((error as Error).message, design).toMatch(/at this tension/);
+      }
+    }
+  }, 600000);
 
   for (const design of ["feline-raglan", "feline-yoke"]) {
     it(`${design} at a knitter's own: the size's measurements in their stitches, and each feline drawn afresh as large as the front then has room for`, () => {

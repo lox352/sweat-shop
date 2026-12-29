@@ -892,6 +892,64 @@ Metropolitan Museum of Art, offered as one with a raglan yoke or a round one
   across the front a hundred stitches and more, and a claw or an eye puts a
   third colour in a round. The long floats are caught behind the work.
 
+## The Whole Earth
+
+[jumpers.whichlooklike.earth](https://jumpers.whichlooklike.earth)'s jumper,
+knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
+`earthJumper` with a yoke and a neck; all they share is in
+`src/compiler/designs/earth/`, and the Earth is laid on by `src/globe/`.
+
+- **The knitting is that site's own**, its grading and its three yokes:
+  measured against it, a raglan and a round yoke come out the same stitch for
+  stitch. Four things are different.
+  - A fitted yoke is shaped to the bodies of its own size, as the samplers'
+    is, and not to those of the size below.
+  - A plain neck has one plain round before its short rows whatever its yoke,
+    to place the markers in: short rows are awkward straight off a cast-on.
+  - Ribs are drawn a tenth narrower than the rest, as every rib here is.
+  - From the bottom up it is the top down turned over, as every design here
+    is, and not a script of its own.
+- **Longitude is where a column comes from.** Seen from above, the neck is a
+  ring round the pole and every column runs out from it, so a stitch looks the
+  way its column began: the middle of the front is 0, and it grows left to
+  right as the jumper is seen. A stitch made between two pushes its neighbours
+  aside over a few centimetres. Left at that, a raglan's new stitches would all
+  crowd into its four lines and the map with them, so each round is pulled a
+  quarter of the way to even.
+- **Latitude keeps shapes true.** The yoke is the northern hemisphere and the
+  dividing round the equator. Going up a column the Mercator ordinate grows by
+  the distance climbed over the radius of the round there - on a cone, that is
+  Lambert's conformal conic. The body and each sleeve are the southern
+  hemisphere by the same rule, each round's radius its length over the
+  longitudes it covers. The distances are the jumper's as it hangs and not as
+  it lies flat: `hangs.json` has how much each part stretches when it is worn.
+- **Antarctica at every edge.** Mercator never reaches a pole, so the last
+  fifteen centimetres above each rib are drawn south, more and more, until the
+  last plain round is at 80 degrees, and the rib has the rest.
+- **The map is cut under the arms and down the sides.** The sleeves take the
+  longitudes over the shoulders, the body the rest. The underarm's stitches
+  carry on from the ones beside them, rather than squeeze a sleeve's worth of
+  the world into a dozen stitches.
+- **Each edge in one yarn.** A rib of stranded colours has no give, so each is
+  in the commonest yarn over it. But the neck and the hem go round holes, and
+  are the colour of what would be in them: the neck's yarn is the commonest
+  inside the Arctic circle, and the hem's counts the Antarctic's cap for half.
+  A plain neck's cast-on is an edge too.
+- **The Earth** (`earth.txt`) is the hat site's raster, 1080 cells by 540, each
+  a third of a degree, in sea, land, ice and desert. Bare ground past 54
+  degrees is taken for ice, and specks of ice in the deserts for desert. The
+  sea ice is drawn by hand from its usual least extent at the end of summer.
+- **What it asks of a knitter.** In the medium raglan 226 of the 480 rounds
+  are in three yarns and one is in four. Three
+  yarns or more means one can be carried a long way behind short runs of the
+  others, where no single run is long enough to be caught: so each is followed
+  round, and along the short rows behind the neck, and caught every seven
+  stitches or so (`everyYarn` in `src/compiler/engine/rules.ts`). The ocean's
+  own long floats are caught as any design's are. The balls to buy count every
+  yarn a round has as carried all the way round it.
+- **Colours.** A the sea, B land, C ice, D desert, in five colourways of
+  Spindrift. *From above* is the site's own: Clyde Blue, Moss, White, Camel.
+
 ## The chart's views
 
 Every stitch on a chart stands over the stitches it was worked into, so a

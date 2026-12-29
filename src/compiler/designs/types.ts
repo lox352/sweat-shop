@@ -367,6 +367,13 @@ export interface SweaterPattern extends Omit<Design, "sizes"> {
    * of the design's yarns out: a small one has room for less of each.
    */
   slotsVaryBySize?: boolean;
+  /**
+   * Its picture is of the whole sweater and not of a round, and is laid on it
+   * once it is knitted: which yarn each stitch is in, by id, for a knitting
+   * whose every stitch the script put in one yarn or another to be going on
+   * with. Nought for a step. See globe/lay.
+   */
+  lay?: (knitted: Pick<SweaterStitches, "knitting">, size: Size) => (SlotId | 0)[];
   /** How the rest of a size is planned from one part knitted, where the design can: see Fitting. */
   fitting?: Fitting;
   /** The yarns by place of its stepped colourways, by colourway: published beside the catalogue, a file each. See Steps. */

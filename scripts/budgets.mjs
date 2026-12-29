@@ -91,9 +91,12 @@ const kb = 1024;
  * compiler/engine/bottom-up), brings it to 110KB: 120KB. The felines
  * tidied as pixel art - their faces drawn again from even shapes, the back
  * one's whiskers alike either side, and their claws - bring it to 117KB:
- * 130KB.
+ * 130KB. The Whole Earth, which a jumper planned again has laid on it again,
+ * brings it to 160KB: the map (17KB, its half a million cells written as
+ * runs from coast to coast) and how each size hangs, which the map is laid by
+ * (11KB): 180KB.
  */
-const budgets = { page: 230 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 130 * kb, yarns: 50 * kb };
+const budgets = { page: 230 * kb, stage: 260 * kb, shape: 200 * kb, body: 250 * kb, edition: 40 * kb, fitting: 180 * kb, yarns: 50 * kb };
 
 const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

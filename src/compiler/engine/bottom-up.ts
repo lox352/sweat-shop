@@ -796,7 +796,9 @@ export const bottomUp = (td: SweaterStitches): SweaterStitches => {
     : `${top.includes(" · ") ? top.split(" · ")[0] : "Yoke"} · joining round`;
 
   holds.sort((p, q) => p.heldAt - q.heldAt);
-  for (const id of floatCatches(out, rounds, roundKinds)) out[id].catch = true;
+  // Caught as the top down's floats are: with every yarn of a round followed, where they are caught so there.
+  const every = floatCatches(S, td.rounds, td.roundKinds, { every: true }).every((id) => S[id].catch);
+  for (const id of floatCatches(out, rounds, roundKinds, { every })) out[id].catch = true;
 
   // Each stitch of the fabric's twin, by their places in the two fabrics: see Twins.
   const fabricOut = new Int32Array(out.length).fill(-1);

@@ -39,14 +39,14 @@ const holding = async (page, fetched) => {
 test("Home offers each family as one card, named for the family, which opens as its first design", async ({ page }) => {
   await page.goto("");
   const cards = page.locator(".design-card");
-  await expect(cards).toHaveCount(4);
-  for (const [family, first] of [["Wool Week Sampler", "wool-week-strips-once-oldest"], ["Nasca Felines", "feline-raglan"]]) {
+  await expect(cards).toHaveCount(5);
+  for (const [family, first] of [["Wool Week Sampler", "wool-week-strips-once-oldest"], ["Nasca Felines", "feline-raglan"], ["Whole Earth", "earth-raglan"]]) {
     const card = cards.filter({ hasText: family });
     await expect(card).toHaveCount(1);
     await expect(card).toHaveAttribute("href", `#/sweater/${first}`);
   }
   // Its designs are not cards of their own.
-  for (const name of ["Each Year Once", "Thirteen Strips", "Nasca Felines,"]) await expect(cards.filter({ hasText: name })).toHaveCount(0);
+  for (const name of ["Each Year Once", "Thirteen Strips", "Nasca Felines,", "Whole Earth,"]) await expect(cards.filter({ hasText: name })).toHaveCount(0);
 
   await cards.filter({ hasText: "Nasca Felines" }).click();
   await expect(title(page)).toHaveText("Nasca Felines, raglan", landing);

@@ -223,9 +223,10 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   // What that adds to the wools the design lists.
   const added = useMemo(() => woolsAdded(trimmed(published, trim), colourway), [published, trim, colourway]);
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
+  const carriesAll = !!sweater.globe;
   const metres = useMemo(
-    () => (pageOf ? metresFor({}, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor(size, stitches, rounds)),
-    [size, pageOf, stitches, rounds],
+    () => (pageOf ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
+    [size, pageOf, stitches, rounds, carriesAll],
   );
   const counts = useMemo(() => totals(index, upTo(0)), [index]);
   // Pictured whole, every stitch in its wool.
@@ -288,7 +289,7 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   };
 
   // The yoke's bands, for the strips that show each colourway: placed, where a strip would not do. See yokePicture.
-  const placed = yokePicture(pictured);
+  const placed = yokePicture(pictured, !!sweater.globe);
   const body = useMemo(() => ({ stitches: pictured.stitches, rounds: yokeRounds(pictured), front: placed }), [pictured, placed]);
   const bought = balls.reduce((total, ball) => total + ball.balls, 0);
   const changed = choice.own;

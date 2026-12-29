@@ -1,0 +1,148 @@
+Whole Earth, round yoke, size XL
+28 sts and 32 rounds to 10cm on 3.25mm needles, ribbing on 2.75mm.
+The yarn of every stitch is on the chart: its picture is laid over the whole jumper, and is not in these rounds.
+
+Neck and yoke (yoke)
+  Cast on 134. (134 sts) [rib]
+  Join to work in the round.
+  8 rounds of k1, p1. Markers: after 0, place for the start of the round. [rib]
+  Change to the main needles.
+  German short rows: 3 pairs, the first 21 sts past the beginning of the round, each 7 further.
+  2 rounds of k1.
+  Shaping round: k1, [m1, k5] x 13, m1, k4, [m1, k5] x 12, m1, k4, to 161 sts.
+  2 rounds of k1.
+  Shaping round: k1, m1, k6, m1, k7, [m1, k6] x 4, m1, k7, [m1, k6] x 4, m1, k7, [m1, k6] x 4, m1, k7, [m1, k6] x 4, m1, k7, [m1, k6] x 3, m1, k5, to 187 sts.
+  2 rounds of k1.
+  Shaping round: k1, [m1, k7] x 13, m1, k6, [m1, k7] x 12, m1, k5, to 214 sts.
+  2 rounds of k1.
+  Shaping round: k2, [m1, k8] x 3, m1, k7, [m1, k8] x 12, m1, k7, [m1, k8] x 9, m1, k6, to 241 sts.
+  2 rounds of k1.
+  Shaping round: k2, [m1, k9] x 6, m1, k8, [m1, k9] x 13, m1, k8, [m1, k9] x 5, m1, k7, to 268 sts.
+  2 rounds of k1.
+  Shaping round: k2, m1, k11, [m1, k10] x 2, m1, k11, [m1, k10] x 3, m1, k11, [m1, k10] x 2, m1, k11, [m1, k10] x 2, m1, k11, [m1, k10] x 2, m1, k11, [m1, k10] x 3, m1, k11, [m1, k10] x 2, m1, k11, m1, k10, m1, k8, to 294 sts.
+  2 rounds of k1.
+  Shaping round: k2, [m1, k11] x 8, m1, k10, [m1, k11] x 8, m1, k10, [m1, k11] x 8, m1, k8, to 321 sts.
+  2 rounds of k1.
+  Shaping round: k3, [m1, k12] x 2, m1, k11, [m1, k12] x 8, m1, k11, [m1, k12] x 8, m1, k11, [m1, k12] x 5, m1, k9, to 348 sts.
+  2 rounds of k1.
+  Shaping round: k3, [m1, k13, m1, k14] x 2, [m1, k13] x 2, [m1, k14, m1, k13] x 2, m1, k13, m1, k14, [m1, k13] x 2, [m1, k14, m1, k13] x 2, [m1, k13, m1, k14] x 2, [m1, k13] x 2, m1, k14, m1, k10, to 374 sts.
+  2 rounds of k1.
+  Shaping round: k3, [m1, k14] x 4, m1, k13, [m1, k14] x 6, m1, k13, [m1, k14] x 6, m1, k13, [m1, k14] x 6, m1, k13, m1, k11, to 401 sts.
+  2 rounds of k1.
+  Shaping round: k3, [m1, k15] x 6, m1, k14, [m1, k15] x 6, m1, k14, [m1, k15] x 6, m1, k14, [m1, k15] x 5, m1, k11, to 428 sts.
+  2 rounds of k1.
+  Shaping round: k4, m1, k16, m1, k15, [m1, k16] x 6, m1, k15, [m1, k16] x 5, m1, k15, [m1, k16] x 6, m1, k15, [m1, k16] x 4, m1, k12, to 455 sts.
+  2 rounds of k1.
+  Shaping round: k4, [m1, k18, m1, k17] x 12, m1, k18, m1, k13, to 481 sts.
+  2 rounds of k1.
+  Shaping round: k4, [m1, k18] x 3, m1, k17, [m1, k18] x 5, m1, k17, [m1, k18] x 4, m1, k17, [m1, k18] x 5, m1, k17, [m1, k18] x 4, m1, k17, m1, k14, to 508 sts.
+  23 rounds of k1.
+
+Body (body)
+  Divide: k81, put 92 on hold for sleeve-right, cast on 14, k162, put 92 on hold for sleeve-left, cast on 14, k81. (352 sts)
+  107 rounds of k1.
+  Change to the ribbing needles.
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]
+
+Right sleeve (sleeve-right)
+  Begin sleeve-right: pick up and knit 7, knit the held stitches, pick up and knit 7.
+  12 rounds of k1.
+  Shaping round: k1, k2tog, k100, ssk, k1, to 104 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k98, ssk, k1, to 102 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k96, ssk, k1, to 100 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k94, ssk, k1, to 98 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k92, ssk, k1, to 96 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k90, ssk, k1, to 94 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k88, ssk, k1, to 92 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k86, ssk, k1, to 90 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k84, ssk, k1, to 88 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k82, ssk, k1, to 86 sts.
+  3 rounds of k1.
+  Shaping round: k1, k2tog, k80, ssk, k1, to 84 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k78, ssk, k1, to 82 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k76, ssk, k1, to 80 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k74, ssk, k1, to 78 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k72, ssk, k1, to 76 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k70, ssk, k1, to 74 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k68, ssk, k1, to 72 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k66, ssk, k1, to 70 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k64, ssk, k1, to 68 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k62, ssk, k1, to 66 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k60, ssk, k1, to 64 sts.
+  3 rounds of k1.
+  Shaping round: k1, k2tog, k58, ssk, k1, to 62 sts.
+  16 rounds of k1.
+  Change to the ribbing needles.
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]
+
+Left sleeve (sleeve-left)
+  Begin sleeve-left: pick up and knit 7, knit the held stitches, pick up and knit 7.
+  12 rounds of k1.
+  Shaping round: k1, k2tog, k100, ssk, k1, to 104 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k98, ssk, k1, to 102 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k96, ssk, k1, to 100 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k94, ssk, k1, to 98 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k92, ssk, k1, to 96 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k90, ssk, k1, to 94 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k88, ssk, k1, to 92 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k86, ssk, k1, to 90 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k84, ssk, k1, to 88 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k82, ssk, k1, to 86 sts.
+  3 rounds of k1.
+  Shaping round: k1, k2tog, k80, ssk, k1, to 84 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k78, ssk, k1, to 82 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k76, ssk, k1, to 80 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k74, ssk, k1, to 78 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k72, ssk, k1, to 76 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k70, ssk, k1, to 74 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k68, ssk, k1, to 72 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k66, ssk, k1, to 70 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k64, ssk, k1, to 68 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k62, ssk, k1, to 66 sts.
+  4 rounds of k1.
+  Shaping round: k1, k2tog, k60, ssk, k1, to 64 sts.
+  3 rounds of k1.
+  Shaping round: k1, k2tog, k58, ssk, k1, to 62 sts.
+  16 rounds of k1.
+  Change to the ribbing needles.
+  16 rounds of k1, p1. [rib]
+  Bind off in pattern, (k1, p1). [rib]

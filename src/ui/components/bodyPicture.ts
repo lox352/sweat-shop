@@ -359,10 +359,24 @@ const asRow = (row: Lined, lent?: Int32Array): FrontRow => {
  *
  * `leaning` says whether any band had room that changed within it: whether a
  * strip, a round at a time, would have sheared it.
+ *
+ * A globe's yoke is a map and no band of it is a repeat, so every round of it
+ * is drawn out to the width of the yoke's last, as a flat map of the world
+ * draws out the lines of latitude nearer the pole; and the rounds next the
+ * neck that would be drawn out to more than twice their width are left off.
  */
-const placeYoke = (built: SweaterStitches, rounds: number[][]) => {
+const placeYoke = (built: SweaterStitches, rounds: number[][], globe: boolean) => {
   const { stitches, roundPieces, knitting } = built;
   const yokeCount = roundPieces.findIndex((piece) => piece !== roundPieces[0]);
+  if (globe) {
+    const period = built.rounds[yokeCount - 1].length;
+    // A round begins at the middle of the back, so the middle of the front is half way along it.
+    const rows = rounds.filter((round) => round.length * 2 >= period).map((round): FrontRow => ({
+      period,
+      at: Int32Array.from({ length: period }, (_, place) => round[mod(Math.floor(((place + 0.5) / period + 0.5) * round.length), round.length)]),
+    }));
+    return { rows, leaning: true };
+  }
   const body = built.rounds[yokeCount];
   if (!body || body.length % 2) return undefined;
   const ofYoke = <T,>(all: T[]) => all.filter((_, index) => knitting.roundPieces[index] === roundPieces[0]);
@@ -450,6 +464,33 @@ const groundOf = (rounds: number[][], stitches: Stitch[]): SlotId => {
 };
 
 /**
+ * What a globe has either side of its body: the sleeves, which have the rest
+ * of the map, in the room the body's rows leave for them. Each of a sleeve's
+ * rounds is drawn out to the width it was held at, as the yoke's are to
+ * theirs, and stands by a round of the body near as far down the map as it: a
+ * sleeve narrows, and goes down the map the faster for it.
+ */
+const fillSleeves = ({ stitches, rounds, roundPieces }: SweaterStitches, rows: FrontRow[], body: number[][], placeOf: Map<number, number>) => {
+  for (const piece of ["sleeve-right", "sleeve-left"]) {
+    const sleeve = rounds.filter((_, index) => roundPieces[index] === piece);
+    if (sleeve.length === 0) continue;
+    const wide = sleeve[0].length;
+    /** Where each stitch held for it stands under the yoke, and how far round the sleeve it is. */
+    const held = sleeve[0].flatMap((id, index) => {
+      const place = placeOf.get(worksInto(stitches[id])[0]);
+      return place === undefined ? [] : [{ place, along: index / wide }];
+    });
+    let round = 0;
+    let [down, sleeves] = [0, 0];
+    rows.forEach((row, index) => {
+      down += body[0].length / body[index].length;
+      while (round < sleeve.length - 1 && sleeves + wide / sleeve[round].length < down) sleeves += wide / sleeve[round++].length;
+      for (const { place, along } of held) if (row.at[place] < 0) row.at[place] = sleeve[round][Math.floor(along * sleeve[round].length)];
+    });
+  }
+};
+
+/**
  * A sweater whose yoke's pattern runs on into the body - a picture down the
  * front, not bands round the yoke - as its card shows it: the front, from the
  * yoke's first patterned round to the picture's last, about the middle of the
@@ -457,9 +498,10 @@ const groundOf = (rounds: number[][], stitches: Stitch[]): SlotId => {
  *
  * The yoke's rounds are placed as `placeYoke` has them. The body's stand
  * under the yoke's last, each stitch under the one it was worked into, so
- * whatever has begun in the yoke carries straight on.
+ * whatever has begun in the yoke carries straight on. A globe's has its
+ * sleeves beside it, so that the map is whole: see `fillSleeves`.
  */
-const front = (built: SweaterStitches): FrontPicture | undefined => {
+const front = (built: SweaterStitches, globe: boolean): FrontPicture | undefined => {
   const { stitches, rounds, roundPieces } = built;
   const yokeCount = roundPieces.findIndex((piece) => piece !== roundPieces[0]);
   if (yokeCount <= 0) return undefined;
@@ -474,7 +516,7 @@ const front = (built: SweaterStitches): FrontPicture | undefined => {
   const width = rounds[yokeCount].length;
   if (width % 2 || rounds.slice(yokeCount, end).some((round) => round.length !== width)) return undefined;
 
-  const yoke = placeYoke(built, rounds.slice(first, yokeCount));
+  const yoke = placeYoke(built, rounds.slice(first, yokeCount), globe);
   if (!yoke) return undefined;
   const rows = yoke.rows;
 
@@ -483,30 +525,37 @@ const front = (built: SweaterStitches): FrontPicture | undefined => {
   const placeOf = new Map<number, number>();
   last.at.forEach((id, place) => id >= 0 && placeOf.set(id, place));
   const places: number[] = [];
+  /** A globe's body is drawn without them, whose part of the map is a sleeve's: see `fillSleeves`. */
+  const underarm = new Set<number>();
   rounds[yokeCount].forEach((id, index) => {
     const parent = worksInto(stitches[id])[0];
+    if (globe && !placeOf.has(parent)) underarm.add(index);
     // A stitch cast on at the underarm goes on from the stitch before it.
     places.push(placeOf.get(parent) ?? (places[index - 1] ?? 0) + 1);
   });
   for (const round of rounds.slice(yokeCount, end)) {
     const at = new Int32Array(last.period).fill(-1);
-    round.forEach((id, index) => (at[mod(places[index], last.period)] = id));
+    round.forEach((id, index) => {
+      if (!underarm.has(index)) at[mod(places[index], last.period)] = id;
+    });
     rows.push({ period: last.period, at });
   }
+  if (globe) fillSleeves(built, rows.slice(rows.length - (end - yokeCount)), rounds.slice(yokeCount, end), placeOf);
   return { rows, ground: groundOf(rounds.slice(first, end), stitches), shown: "top" };
 };
 
 /** Worked out once a knitting: by its `knitting`, which is the same object however the rest is spread about. */
-const once = <T,>(make: (built: SweaterStitches) => T | undefined) => {
-  const made = new WeakMap<object, T | null>();
-  return (built: SweaterStitches): T | undefined => {
-    let picture = made.get(built.knitting);
-    if (picture === undefined) made.set(built.knitting, (picture = make(built) ?? null));
+const once = <T,>(make: (built: SweaterStitches, globe: boolean) => T | undefined) => {
+  const made = [new WeakMap<object, T | null>(), new WeakMap<object, T | null>()];
+  return (built: SweaterStitches, globe = false): T | undefined => {
+    const kept = made[globe ? 1 : 0];
+    let picture = kept.get(built.knitting);
+    if (picture === undefined) kept.set(built.knitting, (picture = make(built, globe) ?? null));
     return picture ?? undefined;
   };
 };
 
-/** A sweater's front, where its card shows that and not its yoke's bands: see FrontPicture. */
+/** A sweater's front, where its card shows that and not its yoke's bands: see FrontPicture. `globe` for a design that is one (see Design.globe). */
 export const frontPicture = once(front);
 
 /**
@@ -522,13 +571,13 @@ export const frontPicture = once(front);
  *
  * A strip shows it at its own scale, from the top: see useFrontPainting.
  */
-const yoke = (built: SweaterStitches): FrontPicture | undefined => {
+const yoke = (built: SweaterStitches, globe: boolean): FrontPicture | undefined => {
   const { stitches, rounds, roundPieces } = built;
   const yokeCount = roundPieces.findIndex((piece) => piece !== roundPieces[0]);
   if (yokeCount <= 0) return undefined;
   const body = bodyRounds(rounds.slice(0, yokeCount), stitches);
   if (body.length === 0 || !isPatterned(body[0], stitches)) return undefined;
-  const fronted = frontPicture(built);
+  const fronted = frontPicture(built, globe);
   // A band can only lean where a round of it grows at a few lines - a stitch either side of each - and not all the way
   // round: with no such round, and no front, there is nothing to lay the chart out for.
   const mayLean = body.some((round, y) => {
@@ -536,7 +585,7 @@ const yoke = (built: SweaterStitches): FrontPicture | undefined => {
     return gain > 0 && gain <= LINES;
   });
   if (!fronted && !mayLean) return undefined;
-  const placed = placeYoke(built, body);
+  const placed = placeYoke(built, body, globe);
   if (!placed || !(placed.leaning || fronted)) return undefined;
   return { rows: placed.rows, ground: groundOf(body, stitches), shown: "all" };
 };
@@ -545,7 +594,7 @@ const yoke = (built: SweaterStitches): FrontPicture | undefined => {
 export const yokePicture = once(yoke);
 
 /** What a sweater's card shows in a strip's place, if anything: its front, or its yoke placed. */
-export const cardPicture = (built: SweaterStitches) => frontPicture(built) ?? yokePicture(built);
+export const cardPicture = (built: SweaterStitches, globe = false) => frontPicture(built, globe) ?? yokePicture(built, globe);
 
 /** How much of a front's height its strip shows, about: the bands and the head of the picture, enough to know it by. */
 const SHOWN = 0.65;

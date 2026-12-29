@@ -86,7 +86,7 @@ const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, 
     <li className="project-card">
       <Link to={overviewPath(id)} className="project-card-body">
         <span className="project-card-picture">
-          <BodyStrip stitches={pictured.stitches} rounds={yokeRounds(pictured)} palette={palette} front={cardPicture(pictured)} className="design-card-body" />
+          <BodyStrip stitches={pictured.stitches} rounds={yokeRounds(pictured)} palette={palette} front={cardPicture(pictured, !!sweater.globe)} className="design-card-body" />
           <span className="project-card-bar" aria-hidden="true">
             <span style={{ width: `${counts.percent}%` }} />
           </span>
@@ -129,7 +129,7 @@ const KnownProjectCard: React.FC<CardProps & { sweater: Design }> = ({ project, 
 const DesignStrip: React.FC<{ sweater: Design }> = ({ sweater }) => {
   const built = useKnitting(sweater, sweater.sizes[0].id);
   const palette = useMemo(() => paletteOf(sweater.colourways[0]), [sweater]);
-  return <BodyStrip stitches={built.stitches} rounds={yokeRounds(built)} palette={palette} front={cardPicture(built)} className="design-card-body" />;
+  return <BodyStrip stitches={built.stitches} rounds={yokeRounds(built)} palette={palette} front={cardPicture(built, !!sweater.globe)} className="design-card-body" />;
 };
 
 const Home: React.FC = () => {

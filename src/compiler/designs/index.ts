@@ -7,6 +7,12 @@ import stripsOnceOldest from "./wool-week-strips-once-oldest";
 import stripsOnceOldestShaped from "./wool-week-strips-once-oldest-shaped";
 import felineRaglan from "./feline-raglan";
 import felineYoke from "./feline-yoke";
+import earthRaglan from "./earth-raglan";
+import earthRaglanPlain from "./earth-raglan-plain";
+import earthFitted from "./earth-fitted";
+import earthFittedPlain from "./earth-fitted-plain";
+import earthRound from "./earth-round";
+import earthRoundPlain from "./earth-round-plain";
 
 /**
  * Every design the site knows about.
@@ -26,6 +32,13 @@ export const sweaters: SweaterPattern[] = [
   // The Nasca felines, one file each: see felines.
   felineRaglan,
   felineYoke,
+  // The whole Earth, a yoke and a neck each: see earth.
+  earthRaglan,
+  earthRaglanPlain,
+  earthFitted,
+  earthFittedPlain,
+  earthRound,
+  earthRoundPlain,
 ];
 
 export const sweaterById = (id: string): SweaterPattern | undefined =>
