@@ -18,18 +18,38 @@ export const mapIds: MapId[] = ["shapes", "sizes", "chest"];
 
 /**
  * How a jumper's globe is laid: by one of these, or where it says none, as it
- * is published. And under the arms, where the ends of a sleeve's share of the
- * map meet: folded back on itself, or left to meet in a `seam`. That is the
- * choice of the two that carry the map on from the body to the sleeves; seen
- * from the chest, a sleeve has no ends.
+ * is published, with shapes kept and each place on it once.
+ *
+ * By the maps of shapes and of sizes a sleeve shows again what the body's
+ * side has, its share of the map cut down the underarm, where the two ends
+ * meet in a `seam`. With sizes kept `once`, each place is on the jumper once
+ * instead: that is worked out from the knitting, as the published is, and
+ * wants none of these (see latitudes).
+ *
+ * Without a seam, a sleeve's map is folded back on itself under the arm. That
+ * was offered once and is no longer, but a jumper laid so is still made again
+ * as it was.
  */
 export interface Laying {
   map?: MapId;
   seam?: true;
+  once?: true;
 }
 
-/** Whether a map has two ways of meeting under the arms. */
-export const hasSeam = (map?: MapId): boolean => map === "shapes" || map === "sizes";
+/** Whether a map is one whose sleeves show the body's sides again, or needn't. */
+export const canRepeat = (map: MapId): boolean => map !== "chest";
+/** What a jumper is laid by, the published way being shapes kept too. */
+export const mapOf = ({ map }: Laying): MapId => map ?? "shapes";
+/** Whether some places are on it twice, on the body and on a sleeve. */
+export const isTwice = ({ map, once }: Laying): boolean => map !== undefined && canRepeat(map) && !once;
+/** Whether it is laid by one of a size's maps, which have to be fetched. */
+export const wantsMaps = ({ map, once }: Laying): boolean => map !== undefined && !once;
+/** A way of laying it, as it is chosen: every part of it said, to be put over another. */
+export const layingBy = (map: MapId, twice: boolean): { map: MapId | undefined; seam: true | undefined; once: true | undefined } => ({
+  map: map === "shapes" && !twice ? undefined : map,
+  seam: canRepeat(map) && twice ? true : undefined,
+  once: map === "sizes" && !twice ? true : undefined,
+});
 
 /** Which way a piece looks, at places evenly down it, from its first plain round to its last, and round it: three numbers a place. */
 export interface Table {

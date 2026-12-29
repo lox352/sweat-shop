@@ -126,6 +126,8 @@ describe("a jumper with an Earth of its knitter's own", () => {
     const maps = await loadMaps(design.globe!.maps, size.id);
     const mapped = async (earth: Partial<Earth>) => (await withOwnEarth(design, size.id, { down }, size, { ...publishedEarth, ...earth }, maps)).file.edition;
     expect([await mapped({ map: "shapes" }), await mapped({ map: "shapes", seam: true }), await mapped({ map: "sizes" }), await mapped({ map: "chest" })]).toEqual(["cadd9be47cc4", "be5dfdef0db2", "e159eda4145a", "cc19f45d0431"]);
+    // Sizes kept with each place once, which wants none of them.
+    expect([await named({ map: "sizes", once: true }), await named({ map: "sizes", once: true }, true)]).toEqual(["2cfa5353805b", "f6472ccbc878"]);
   }, 30000);
 
   it("can't be made on a design that is no globe", async () => {
@@ -147,8 +149,8 @@ describe("how it was made", () => {
   it("is read back only where its Earth is one that could be kept", () => {
     const made = (lay: unknown) => isMade({ from: "0123456789ab", steps: [{ lay }] });
     expect(made(mine)).toBe(true);
-    for (const laid of [{ map: "chest" }, { map: "shapes" }, { map: "sizes", seam: true }]) expect(made({ ...mine, ...laid })).toBe(true);
-    for (const wrong of [{ ...mine, map: "globe" }, { ...mine, seam: true }, { ...mine, map: "chest", seam: true }, { ...mine, map: "sizes", seam: false }, null, {}, { ...mine, lat: 91 }, { ...mine, lon: "15" }, { ...mine, tilt: NaN }, { ...mine, lat: 1.23456 }, { ...mine, two: 1 }, { ...mine, seaIce: undefined }]) expect(made(wrong)).toBe(false);
+    for (const laid of [{ map: "chest" }, { map: "shapes" }, { map: "sizes", seam: true }, { map: "sizes", once: true }]) expect(made({ ...mine, ...laid })).toBe(true);
+    for (const wrong of [{ ...mine, map: "globe" }, { ...mine, seam: true }, { ...mine, map: "chest", seam: true }, { ...mine, map: "sizes", seam: false }, { ...mine, once: true }, { ...mine, map: "shapes", once: true }, { ...mine, map: "sizes", seam: true, once: true }, null, {}, { ...mine, lat: 91 }, { ...mine, lon: "15" }, { ...mine, tilt: NaN }, { ...mine, lat: 1.23456 }, { ...mine, two: 1 }, { ...mine, seaIce: undefined }]) expect(made(wrong)).toBe(false);
   });
 
   it("keeps an Earth turned any way as the same one, within a hundredth of a degree", () => {

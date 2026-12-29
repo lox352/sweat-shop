@@ -923,6 +923,12 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
   hemisphere by the same rule, each round's radius its length over the
   longitudes it covers. The distances are the jumper's as it hangs and not as
   it lies flat: `hangs.json` has how much each part stretches when it is worn.
+- **Or sizes.** A knitter can have those kept instead, each place still on it
+  once: every square centimetre of the jumper as it hangs has as much of the
+  globe as any other, down to where the ice is drawn south. There is more of a
+  jumper below its divide than above, so the divide is at about 30 degrees
+  north and not the equator. The body and the sleeves are each stretched to
+  reach the pole at their own ends.
 - **Antarctica at every edge.** Mercator never reaches a pole, so the last
   fifteen centimetres above each rib are drawn south, more and more, until the
   last plain round is at 80 degrees, and the rib has the rest.

@@ -34,7 +34,7 @@ export const linkParam = "jumper";
  * option], ["j", edition, round], or ["l", lat, lon, tilt, how]: an Earth,
  * `how` the sum of what is not as published - 1 no sea ice, 2 no New Zealand,
  * 4 two yarns a round, 8, 16 or 24 the first, the second or the third of the
- * other maps, 32 a seam under the arms.
+ * other maps, 32 a seam under the arms, 64 each place once by a map that can have some twice.
  */
 type WrittenStep = ["f", number, number, number, string?] | ["j", string, number] | ["l", number, number, number, number];
 
@@ -94,7 +94,7 @@ const toBytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").r
 
 const writtenStep = (step: Step): WrittenStep =>
   "lay" in step
-    ? ["l", step.lay.lat, step.lay.lon, step.lay.tilt, (step.lay.seaIce ? 0 : 1) + (step.lay.newZealand ? 0 : 2) + (step.lay.two ? 4 : 0) + (step.lay.map ? 8 * (mapIds.indexOf(step.lay.map) + 1) : 0) + (step.lay.seam ? 32 : 0)]
+    ? ["l", step.lay.lat, step.lay.lon, step.lay.tilt, (step.lay.seaIce ? 0 : 1) + (step.lay.newZealand ? 0 : 2) + (step.lay.two ? 4 : 0) + (step.lay.map ? 8 * (mapIds.indexOf(step.lay.map) + 1) : 0) + (step.lay.seam ? 32 : 0) + (step.lay.once ? 64 : 0)]
     : "fit" in step
     ? step.option
       ? ["f", step.fit.stitchesPer10cm, step.fit.roundsPer10cm, step.round ?? 0, step.option]
@@ -109,9 +109,9 @@ const readStep = (step: unknown): Step | undefined => {
   }
   if (step[0] === "l") {
     const [, lat, lon, tilt, how] = step as unknown[];
-    if (!(Number.isSafeInteger(how) && (how as number) >= 0 && (how as number) < 64)) return undefined;
+    if (!(Number.isSafeInteger(how) && (how as number) >= 0 && (how as number) < 128)) return undefined;
     const has = (bit: number) => ((how as number) & bit) > 0;
-    return { lay: { lat, lon, tilt, seaIce: !has(1), newZealand: !has(2), two: has(4), ...((how as number) & 24 ? { map: mapIds[(((how as number) & 24) >> 3) - 1] } : {}), ...(has(32) ? { seam: true } : {}) } as Earth };
+    return { lay: { lat, lon, tilt, seaIce: !has(1), newZealand: !has(2), two: has(4), ...((how as number) & 24 ? { map: mapIds[(((how as number) & 24) >> 3) - 1] } : {}), ...(has(32) ? { seam: true } : {}), ...(has(64) ? { once: true } : {}) } as Earth };
   }
   return step[0] === "j" ? { join: step[1] as string, round: step[2] as number } : undefined;
 };

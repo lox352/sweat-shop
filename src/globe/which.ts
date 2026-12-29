@@ -1,5 +1,5 @@
 import type { OnTheMap } from "./earth";
-import { type Laying, hasSeam, mapIds } from "./maps";
+import { type Laying, canRepeat, mapIds } from "./maps";
 import type { Turn } from "./turn";
 
 /**
@@ -35,7 +35,8 @@ export const keptEarth = (earth: Earth): Earth => ({
   newZealand: earth.newZealand,
   two: earth.two,
   ...(earth.map ? { map: earth.map } : {}),
-  ...(earth.seam && hasSeam(earth.map) ? { seam: true as const } : {}),
+  ...(earth.seam && earth.map && canRepeat(earth.map) ? { seam: true as const } : {}),
+  ...(earth.once && earth.map === "sizes" && !earth.seam ? { once: true as const } : {}),
 });
 
 /** Whether something read back is an Earth, as it is kept. */
@@ -48,10 +49,11 @@ export const isEarth = (value: unknown): value is Earth => {
     }) &&
     (["seaIce", "newZealand", "two"] as const).every((key) => typeof earth[key] === "boolean") &&
     (earth.map === undefined || mapIds.includes(earth.map)) &&
-    (earth.seam === undefined || (earth.seam === true && hasSeam(earth.map)));
+    (earth.seam === undefined || (earth.seam === true && earth.map !== undefined && canRepeat(earth.map))) &&
+    (earth.once === undefined || (earth.once === true && earth.map === "sizes" && earth.seam === undefined));
 };
 
-const earthKeys = ["lat", "lon", "tilt", "seaIce", "newZealand", "two", "map", "seam"] as const;
+const earthKeys = ["lat", "lon", "tilt", "seaIce", "newZealand", "two", "map", "seam", "once"] as const;
 
 /** Whether two Earths are the same one. */
 export const sameEarth = (a: Earth, b: Earth): boolean => earthKeys.every((key) => a[key] === b[key]);
