@@ -1,6 +1,5 @@
 import React, { useId } from "react";
-import type { Earth } from "../../globe/which";
-import { hasSeam } from "../../globe/maps";
+import { canRepeat, isTwice, mapOf } from "../../globe/maps";
 import { layings } from "../../globe/places";
 import OptionCard from "../components/OptionCard";
 import type { Choosing } from "./useLaid";
@@ -11,31 +10,34 @@ import "./globe.css";
  * How the Earth is laid on the jumper: the map of it that is knitted. No
  * flat map keeps everything a globe has, and nor does one knitted in the
  * round with sleeves, so each way is said by what it keeps and what it costs.
- * The two that carry the map on into the sleeves come with a choice of how
- * its ends meet there.
+ * Two of them can have what is by the arms on the jumper once, or on both the
+ * body and a sleeve, and are asked which.
  *
- * All but the one the jumper is published with want a file of the size's
- * maps. Until it is to hand the one chosen turns a ring, and the jumper stays
- * as it was: see useLaid.
+ * Some want a file of the size's maps. Until it is to hand the one chosen
+ * turns a ring, and the jumper stays as it was: see useLaid.
  */
 const LaidPage: React.FC<{ turning: Turning; choosing: Choosing }> = ({ turning, choosing: { coming, failed, choose } }) => {
   const earth = useLiveEarth(turning);
   const heading = useId();
-  const seam = (seam: Earth["seam"]) => turning.turn({ ...turning.now(), seam }, true);
+  const chosen = mapOf(earth);
+  const twice = isTwice(earth);
+  // What is on its way is what a press now is over, so that two quick ones come to the same as two slow ones.
+  const next = coming && mapOf(coming);
+  const over = next && canRepeat(next) ? next : chosen;
   return (
     <div className="earth-laid">
       <div className="earth-choices">
         {layings.map(({ map, label, about }) => (
-          <OptionCard key={label} className="earth-place" label={label} about={about} chosen={earth.map === map} coming={!!map && coming === map} onChoose={() => choose(map)} />
+          <OptionCard key={map} className="earth-place" label={label} about={about} chosen={map === chosen} coming={map === next && map !== chosen} onChoose={() => choose(map, isTwice(coming ?? earth))} />
         ))}
       </div>
       {failed && <p role="alert">{failed}</p>}
-      {hasSeam(earth.map) && (
+      {canRepeat(chosen) && (
         <section aria-labelledby={heading}>
-          <h3 id={heading}>Under the arms</h3>
+          <h3 id={heading}>Places by the arms</h3>
           <div className="earth-choices">
-            <OptionCard className="earth-place" label="Folded" about="Mirrored, with no edge" chosen={!earth.seam} onChoose={() => seam(undefined)} />
-            <OptionCard className="earth-place" label="Seamed" about="The map's two ends meet" chosen={!!earth.seam} onChoose={() => seam(true)} />
+            <OptionCard className="earth-place" label="Once" about="On the body or a sleeve" chosen={!twice} onChoose={() => choose(over, false)} />
+            <OptionCard className="earth-place" label="Twice" about="On the body and a sleeve" chosen={twice} coming={next === chosen} onChoose={() => choose(over, true)} />
           </div>
         </section>
       )}

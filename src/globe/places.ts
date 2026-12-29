@@ -1,5 +1,5 @@
 import type { Earth } from "./which";
-import type { MapId } from "./maps";
+import { type MapId, isTwice, mapOf } from "./maps";
 import type { Turn } from "./turn";
 
 /** A place to have at the front, north straight up the jumper: what it is called, and what comes with it. */
@@ -46,17 +46,20 @@ export const leanOf = (turn: Turn): string | undefined => {
 };
 
 /** The ways of laying the Earth on a jumper, as a card has them, and as they are said in a line. The first is how a jumper is published. */
-export const layings: { map?: MapId; label: string; about: string; said: string }[] = [
-  { label: "Each place once", about: "Cut down the sides", said: "" },
-  { map: "shapes", label: "Shapes kept", about: "Some twice, sizes vary", said: "shapes kept" },
-  { map: "sizes", label: "Sizes kept", about: "Some twice, shapes bend", said: "sizes kept" },
+export const layings: { map: MapId; label: string; about: string; said: string }[] = [
+  { map: "shapes", label: "Shapes kept", about: "Sizes vary", said: "shapes kept" },
+  { map: "sizes", label: "Sizes kept", about: "Shapes bend", said: "sizes kept" },
   { map: "chest", label: "From your chest", about: "Drawn out down the arms", said: "from the chest" },
 ];
 
+/** How it is laid, in a few words: nothing, where that is as it is published. */
+const laidBy = (earth: Earth): string[] =>
+  earth.map ? [[layings.find(({ map }) => map === mapOf(earth))!.said, ...(isTwice(earth) ? ["some places twice"] : []), ...(isTwice(earth) && !earth.seam ? ["folded under the arms"] : [])].join(", ")] : [];
+
 /** What a knitter has chosen of the Earth besides which way it is turned, in a few words each: nothing, where that is as it is published. */
-export const particulars = ({ map, seam, seaIce, newZealand, two }: Earth): string[] => [
-  ...(map ? [layings.find((one) => one.map === map)!.said + (seam ? ", seamed under the arms" : "")] : []),
-  ...(seaIce ? [] : ["no sea ice"]),
-  ...(newZealand ? [] : ["no New Zealand"]),
-  ...(two ? ["two yarns a round"] : []),
+export const particulars = (earth: Earth): string[] => [
+  ...laidBy(earth),
+  ...(earth.seaIce ? [] : ["no sea ice"]),
+  ...(earth.newZealand ? [] : ["no New Zealand"]),
+  ...(earth.two ? ["two yarns a round"] : []),
 ];

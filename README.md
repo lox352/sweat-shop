@@ -228,18 +228,19 @@ other: a sequence of stitches, each with its yarn.
 - **Which way each stitch looks** (`fabric.ts`, `latitudes.ts`, `foot.ts`):
   its longitude from where its column begins at the neck, its latitude from
   how far down the jumper it is, by a map that keeps shapes true as the jumper
-  hangs. This depends on the knitting alone.
-- **Or by another map** (`maps.ts`, `mapped.ts`): shapes kept true from the
-  body on down the sleeves beside it, or sizes, or simply what is seen from
-  the middle of the chest. These are worked out on a jumper as it hangs, a
+  hangs, or one that keeps sizes true. This depends on the knitting alone, and
+  has each place on the jumper once, but for a strip by each underarm.
+- **Or by another map** (`maps.ts`, `mapped.ts`): shapes or sizes kept
+  true from the body on down the sleeves beside it, so that what is by the arms
+  is on both, or simply what is seen from the middle of the chest. These are worked out on a jumper as it hangs, a
   place for every stitch at once, which no page could wait for; so they are
   worked out beforehand by jumpers.whichlooklike.earth, whose maps they are,
   and kept as small tables of which way each piece looks (`npm run maps`, and
   `public/maps/`). That site has no children's sizes, so theirs were worked
   out by a copy of it that does (`scripts/maps-children`). A table is within a
   stitch of what was worked out, or a few at the back of the neck, and one does
-  for every tension and both ways up. A map that can't be fetched leaves the
-  Earth laid as the jumper is published, and the page says so.
+  for every tension and both ways up. A map that can't be fetched leaves
+  each place on the jumper once, and the page says so.
 - **How the globe is turned** inside the jumper (`turn.ts`): the place at the
   middle of the front, and how far north leans.
 - **What is there** (`earth.ts`), and so the yarn (`dye.ts`): the cell of the
@@ -530,8 +531,8 @@ The rules every screen keeps, so that none has to be learnt twice:
   its pictures follow once the globe has been let go, and left a moment
   (`useTurning.ts`). Dragging the jumper itself still turns the jumper. The
   tab's second page is how it is laid, each map said by what it keeps and what
-  it costs, with what happens under the arms asked only of the two it is a
-  question for. Its third is what is on it: the sea ice and New Zealand, on or
+  it costs, with whether the places by the arms are on it once or twice asked
+  only of the two it is a question for. Its third is what is on it: the sea ice and New Zealand, on or
   off, and whether a round has all the yarns the map does or Fair Isle's two,
   with how many of this jumper's rounds that is about.
 - **One scale of type and one corner**, named in `src/index.css`

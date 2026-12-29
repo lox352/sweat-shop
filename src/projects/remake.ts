@@ -3,6 +3,7 @@ import { joinedAt } from "../library/editions/difference";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
 import { asEdition } from "../library/editions/own";
 import { type Fitted, askForFit } from "../library/fit";
+import { wantsMaps } from "../globe/maps";
 import { loadMaps } from "../library/maps";
 import type { SweaterStitches } from "../pattern/knitted";
 import type { Linked } from "./link";
@@ -90,7 +91,7 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         const { withOwnEarth } = await import("./lay").catch(() => {
           throw new NotRemade("What lays its Earth on it could not be fetched. Check your connection and try again.");
         });
-        const maps = step.lay.map
+        const maps = wantsMaps(step.lay)
           ? await loadMaps(sweater.globe.maps, sizeId).catch(() => {
               throw new NotRemade("The map its Earth is laid by could not be fetched. Check your connection and try again.");
             })

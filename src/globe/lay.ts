@@ -20,8 +20,8 @@ import type { Earth } from "./which";
 /** The Earth's yarns as an Earth jumper's slots: see earth's Yarn. */
 export const slots: SlotId[] = ["A", "B", "C", "D"];
 
-/** A jumper as something to lay a globe on: one of a construction and a size (see hangs), knitted from the neck down at a tension. */
-export const layable = (knitting: Knitting, construction: string, size: string, tension: Tension): Fabric => fabricOf(knitting, cmPerUnit(tension), hangOf(construction, size));
+/** A jumper as something to lay a globe on: one of a construction and a size (see hangs), knitted from the neck down at a tension. Shapes keep true on it, or `areas` do. */
+export const layable = (knitting: Knitting, construction: string, size: string, tension: Tension, areas = false): Fabric => fabricOf(knitting, cmPerUnit(tension), hangOf(construction, size), areas);
 
 /** Each fabric stitch's yarn, by its place in the fabric. */
 export const yarnsOf = (fabric: Fabric, earth: Earth, out?: Uint8Array): Uint8Array => paint(fabric, rotationOf(earth), earthCells(earth), earth.two, out);

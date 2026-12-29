@@ -70,8 +70,8 @@ const meanTurn = (us: number[]): number => {
 const FINE = 2 ** 20;
 export const fine = (x: number) => Math.round(x * FINE) / FINE + 0;
 
-/** Lay out a knitting, knitted from the neck down, given the centimetres in one of its units and how it hangs. */
-export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang): Fabric => {
+/** Lay out a knitting, knitted from the neck down, given the centimetres in one of its units and how it hangs: so that shapes keep true, or `areas` do. See latitudes. */
+export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang, areas = false): Fabric => {
   const { stitches, rounds, roundPieces, roundKinds, roundHeight } = knitting;
   const N = stitches.length;
   const turn = new Float64Array(N).fill(NaN);
@@ -106,7 +106,7 @@ export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang): Fa
   const { edge, edges } = edgesOf(knitting, index, n);
 
   const lonOf = (id: number) => (turn[id] - 0.5) * 360;
-  const lats = latitudes(knitting, lonOf, cmPerUnit, hang);
+  const lats = latitudes(knitting, lonOf, cmPerUnit, hang, areas);
   const round = Int32Array.from(ids, (id) => roundOf[id]);
   const D = Math.PI / 180;
   const lat = polarFoot(

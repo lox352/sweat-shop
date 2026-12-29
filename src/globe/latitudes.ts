@@ -17,6 +17,15 @@ import type { Hang } from "./hangs";
  *   pole, so it is scaled to reach 65 south a few centimetres above the hem
  *   or cuff, and the rib and the rounds above it go on to the pole evenly:
  *   Antarctica all the way round every edge.
+ * - Or so that sizes keep true, `areas`: every square centimetre of the
+ *   jumper has as much of the globe on it as any other, as nearly as a map
+ *   with each place on it once can have. What a round's knitting covers is
+ *   its depth by its radius, a turn of longitude at a time, and what it takes
+ *   of the globe is the same share of the sine of the latitude. The neck's
+ *   opening is counted as the disc it is. There is more of a jumper below
+ *   the dividing round than above it, so that is some way north of the
+ *   equator, and level all round; and as the body and the sleeves all go from
+ *   there to the pole, whichever is the longer has less to a centimetre.
  * - "As it hangs": the distances up the columns and round the rounds are the
  *   fabric's, as knitted, times how much longer or shorter the jumper came
  *   out where it hung on a body (see hangs). Without that, the fabric's own.
@@ -58,7 +67,7 @@ const alongAround = (table: number[][], t: number, lon: number): number => {
  * Each stitch's latitude, in degrees, by stitch id (NaN for steps), given each
  * fabric stitch's longitude and the centimetres in one of the knitting's units.
  */
-export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmPerUnit: number, hang?: Hang): Float64Array => {
+export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmPerUnit: number, hang?: Hang, areas = false): Float64Array => {
   const { stitches, rounds, roundPieces, roundKinds, roundHeight } = knitting;
   const fab = rounds.map((round) => round.filter((id) => isFabric(stitches[id])));
   const lastYoke = roundPieces.lastIndexOf("yoke");
@@ -104,13 +113,16 @@ export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmP
   // How far up a column from its round to the one it is worked into.
   const rise = (id: number, r: number) => (stitches[id].rise ?? roundHeight) * cmPerUnit * riseRatio(r, lonOf(id));
 
-  // The yoke: the Mercator ordinate down every column from the neck.
+  // How much further down the map a centimetre of knitting goes, in a round: the Mercator ordinate; or, by area, the square centimetres to a radian.
+  const worth = (r: number) => (areas ? radius[r] : 1 / radius[r]);
+
+  // The yoke: that, down every column from the neck.
   const m = new Float64Array(stitches.length).fill(NaN);
   const lat = new Float64Array(stitches.length).fill(NaN);
   for (let r = 0; r <= lastYoke; r++) {
     for (const id of fab[r]) {
       const parents = worksInto(stitches[id]).filter((p) => Number.isFinite(m[p]));
-      if (parents.length) m[id] = parents.reduce((a, p) => a + m[p], 0) / parents.length + rise(id, r) / radius[r];
+      if (parents.length) m[id] = parents.reduce((a, p) => a + m[p], 0) / parents.length + rise(id, r) * worth(r);
     }
     fillBetween(fab[r], m);
   }
@@ -124,8 +136,23 @@ export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmP
     const t = Math.min(1, ((lon - edge[lo].lon + 360) % 360) / span);
     return edge[lo].m * (1 - t) + edge[hi].m * t;
   };
+  // By area: how much of the jumper there is to a radian, above the divide and in each piece below it; what of it goes to a unit of the globe; and the sine of the latitude the divide is at.
+  const spread = (piece: string) => byPiece.get(piece)!.reduce((sum, r) => sum + (fab[r].reduce((a, id) => a + rise(id, r), 0) / fab[r].length) * radius[r], 0);
+  const evenly = () => {
+    const north = radius[0] ** 2 / 2 + edge.reduce((sum, at) => sum + at.m, 0) / edge.length;
+    // The pieces below come to rather more than one turn between them, as an underarm's stitches carry on the longitudes beside them: what counts is what they have to a turn.
+    const below = [...byPiece.keys()].filter((piece) => piece !== "yoke").map((piece) => ({ span: spanOf(byPiece.get(piece)![0]), spread: spread(piece) }));
+    const south = below.reduce((sum, piece) => sum + piece.span * piece.spread, 0) / below.reduce((sum, piece) => sum + piece.span, 0);
+    const unit = (north + south) / 2;
+    return { unit, divide: 1 - north / unit };
+  };
+  const even = areas ? evenly() : undefined;
+  const latOf = (sine: number) => Math.asin(Math.max(-1, Math.min(1, sine))) / D;
   for (let r = 0; r <= lastYoke; r++) {
-    for (const id of fab[r]) lat[id] = gudermannian(edgeAt(lonOf(id)) - m[id]);
+    for (const id of fab[r]) {
+      const down = edgeAt(lonOf(id)) - m[id];
+      lat[id] = even ? latOf(even.divide + down / even.unit) : gudermannian(down);
+    }
     easeAlong(fab[r], lat, (roundKinds[r] ?? "round") === "round");
   }
 
@@ -138,10 +165,17 @@ export const latitudes = (knitting: Knitting, lonOf: (id: number) => number, cmP
     let cm = 0;
     for (const r of list) {
       const step = fab[r].reduce((a, id) => a + rise(id, r), 0) / fab[r].length;
-      ordinate.push(sum + step / radius[r] / 2);
+      ordinate.push(sum + (step * worth(r)) / 2);
       length.push(cm + step / 2);
-      sum += step / radius[r];
+      sum += step * worth(r);
       cm += step;
+    }
+    if (even) {
+      // From the divide's latitude to the pole at its end, whatever its own share of the jumper is.
+      list.forEach((r, i) => {
+        for (const id of fab[r]) lat[id] = latOf(even.divide - ((1 + even.divide) * ordinate[i]) / sum);
+      });
+      return;
     }
     let ice = list.length - 1;
     while (ice > 0 && cm - length[ice] < iceCm(piece)) ice--;

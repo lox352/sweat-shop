@@ -187,15 +187,19 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
   await open(page, "?tab=earth&size=xs");
   await turnTo(page, "How it's laid");
   const card = (name) => page.getByRole("button", { name });
-  const arms = page.getByRole("heading", { name: "Under the arms" });
-  await expect(card(/^Each place once/)).toHaveAttribute("aria-pressed", "true", landing);
-  await expect(arms).toHaveCount(0);
+  const arms = page.getByRole("heading", { name: "Places by the arms" });
+  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-pressed", "true", landing);
+  await expect(card(/^Once/)).toHaveAttribute("aria-pressed", "true");
 
-  // The size's maps are fetched only now. Not had, it says so, and stays as it was.
+  // The size's maps are fetched only for some places twice. Not had, it says so, and stays as it was.
   await page.route("**/maps/*", (route) => route.abort());
-  await card(/^Shapes kept/).click();
+  await card(/^Sizes kept/).click();
+  await expect(card(/^Sizes kept/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Once/)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await card(/^Twice/).click();
   await expect(page.getByRole("alert")).toContainText("could not be fetched");
-  await expect(card(/^Each place once/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Once/)).toHaveAttribute("aria-pressed", "true");
   await page.unroute("**/maps/*");
   // And on its way, there is no starting without it; nor does the keyboard lose its place.
   let come;
@@ -204,28 +208,33 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
     await coming;
     await route.continue();
   });
-  await card(/^Shapes kept/).focus();
+  await card(/^Twice/).focus();
   await page.keyboard.press("Enter");
-  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-busy", "true");
-  await expect(card(/^Shapes kept/)).toBeFocused();
+  await expect(card(/^Twice/)).toHaveAttribute("aria-busy", "true");
+  await expect(card(/^Twice/)).toBeFocused();
   await expect(page.locator(".ready-start")).toBeDisabled();
+  // Another pressed before it has come is as well as it, as it would be after.
+  await card(/^Shapes kept/).click();
+  await expect(card(/^Shapes kept/)).toHaveAttribute("aria-busy", "true");
   come();
   await expect(card(/^Shapes kept/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".ready-start")).toBeEnabled();
   await page.unroute("**/maps/*");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
-  await expect(card(/^Folded/)).toHaveAttribute("aria-pressed", "true");
-  await card(/^Seamed/).click();
-  // Seen from the chest there is nothing to join; and back again, no seam is remembered.
+  // The other of the two maps is laid the same way by the arms. From the chest that is not a question; and back again, each place is once.
+  await card(/^Sizes kept/).click();
+  await expect(card(/^Sizes kept/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
   await card(/^From your chest/).click();
   await expect(arms).toHaveCount(0);
   await card(/^Sizes kept/).click();
-  await expect(card(/^Folded/)).toHaveAttribute("aria-pressed", "true");
-  await card(/^Seamed/).click();
-  await expect(card(/^Seamed/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Once/)).toHaveAttribute("aria-pressed", "true");
+  await card(/^Twice/).click();
+  await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
 
-  // Another size's maps not to be had, it is shown all the same, with the Earth laid as published and still turned as it was.
+  // Another size's maps not to be had, it is shown all the same, with each place on it once, its sizes still kept and still turned as it was.
   await turnTo(page, "What's at the front");
   await page.getByRole("button", { name: /^Australia/ }).click();
   const size = (named) => page.locator(".size-option").filter({ hasText: named }).first();
@@ -236,14 +245,15 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
   await tab(page, "Earth").click();
   await turnTo(page, "How it's laid");
   await expect(page.getByRole("alert")).toContainText("so each place is on it once");
-  await expect(card(/^Each place once/)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toHaveText("EarthAustralia at the front; the map chosen could not be fetched");
+  await expect(card(/^Sizes kept/)).toHaveAttribute("aria-pressed", "true");
+  await expect(card(/^Once/)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toHaveText("EarthAustralia sizes kept; the map chosen could not be fetched");
   await page.unroute("**/maps/*");
   await turnTo(page, "What's at the front");
   await page.getByRole("button", { name: /^Africa/ }).click();
   await turnTo(page, "How it's laid");
-  await card(/^Sizes kept/).click();
-  await card(/^Seamed/).click();
+  await card(/^Twice/).click();
+  await expect(card(/^Twice/)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("alert")).toHaveCount(0);
 
   // Another size is laid by its own maps, a child's like any other.
@@ -254,7 +264,7 @@ test("how it is laid is chosen on a page of its own, and a jumper started so is 
   await theirs;
   await expect(badge(page)).toHaveText("Kids 1 · From above", landing);
   await tab(page, "Start").click();
-  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toContainText("Africa sizes kept, seamed under the arms");
+  await expect(page.locator(".ready-choices button").filter({ hasText: "Earth" })).toContainText("Africa sizes kept, some places twice");
   await page.getByRole("button", { name: "Start knitting" }).click();
   await expect(page).toHaveURL(/\/chart/, landing);
   expect(await started(page)).toMatchObject({ sizeId: "k1", made: { steps: [{ lay: { lat: 0, lon: 15, tilt: 0, seaIce: true, newZealand: true, two: false, map: "sizes", seam: true } }] } });

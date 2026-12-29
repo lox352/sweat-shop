@@ -101,7 +101,7 @@ describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yok
     for (const piece of ["body", "sleeve-left", "sleeve-right"]) expect(mean(plain(piece).at(-1)!, 2)).toBeLessThan(-0.95);
   });
 
-  it.each(["shapes", "sizes"] as const)("has no edge under its arms by the map of %s, unless it is asked for", (map) => {
+  it.each(["shapes", "sizes"] as const)("has an edge under its arms by the map of %s, but for one laid folded before that went", (map) => {
     const { knitting, on } = sized(yoke, sizeId);
     // The furthest any stitch of a sleeve's round looks from the next, across where the rounds begin as well, some way down the arm and above the ice.
     const jump = (fabric: Fabric) => {
@@ -111,14 +111,54 @@ describe.each(["raglan", "fitted", "round"].flatMap((yoke) => [[yoke, "m"], [yok
     expect(jump(on({ map })!)).toBeLessThan(6);
     expect(jump(on({ map, seam: true })!)).toBeGreaterThan(30);
   });
+
+  it("keeps sizes with each place on it once, as nearly as a map can, and level at the divide", () => {
+    const { knitting, on } = sized(yoke, sizeId);
+    const roundCm = 10 / sweaterById(`earth-${yoke}`)!.sizes.find((one) => one.id === sizeId)!.roundsPer10cm;
+    // How much of the globe each round's stitches have, above where the ice is drawn down to the hem and cuffs, against the least of any round.
+    const spread = (fabric: Fabric) => {
+      const plains = roundsOf(fabric);
+      const shares = plains.flatMap((round, r) => {
+        const piece = knitting.roundPieces[r];
+        const its = knitting.roundPieces.flatMap((one, other) => (one === piece && plains[other].length > 0 ? [other] : []));
+        const above = piece === "yoke" || r < its[its.length - 1] - 15 / roundCm;
+        if (!above || round.length === 0 || (knitting.roundKinds[r] ?? "round") !== "round") return [];
+        const of = round.flatMap((i, k) => {
+          const next = round[(k + 1) % round.length];
+          const across = Math.abs(fabric.turn[next] - fabric.turn[i]);
+          const below = fabric.below[i];
+          // Not across where the rounds begin, nor from one side of an underarm to the other.
+          return below < 0 || across > 0.03 ? [] : [across * Math.abs(fabric.dir[below * 3 + 2] - fabric.dir[i * 3 + 2])];
+        });
+        return of.length > round.length / 2 ? [of.reduce((a, b) => a + b, 0) / of.length] : [];
+      });
+      shares.sort((a, b) => a - b);
+      return shares[Math.floor(shares.length * 0.95)] / shares[Math.floor(shares.length * 0.05)];
+    };
+    const fabric = on({ map: "sizes", once: true })!;
+    expect(spread(fabric)).toBeLessThan(1.65);
+    // By the published map it is more: seen on a medium, as there is little of a child's body above the ice's reach.
+    if (sizeId === "m") expect(spread(on({})!)).toBeGreaterThan(1.8);
+    // North at the neck, the south at every foot, and all three pieces from the one latitude.
+    const north = (round: number[]) => round.reduce((sum, i) => sum + (Math.asin(fabric.dir[i * 3 + 2]) * 180) / Math.PI, 0) / round.length;
+    const plain = (piece: string) => roundsOf(fabric).filter((round, r) => round.length > 0 && knitting.roundPieces[r] === piece);
+    const divide = north(plain("yoke").at(-1)!);
+    expect(north(plain("yoke")[0])).toBeGreaterThan(60);
+    for (const piece of ["body", "sleeve-left", "sleeve-right"]) {
+      expect(Math.abs(north(plain(piece)[0]) - divide)).toBeLessThan(2);
+      expect(north(plain(piece).at(-1)!)).toBeLessThan(-75);
+    }
+    // And the longitudes are the published jumper's, which are cut down the sides.
+    expect(fabric.turn).toEqual(on({})!.turn);
+  });
 });
 
 it.each(["raglan-plain", "round-plain", "fitted-plain"])("goes on evenly down the back of the neck, through its short rows: %s", (jumper) => {
   const design = sweaterById(`earth-${jumper}`)!;
   const knitted = buildSweater(design, "m");
   const on = layableOf(design, "m", knitted, design.sizes.find((one) => one.id === "m")!, () => readMaps(fileOf(`${jumper}-m`)));
-  for (const map of mapIds) {
-    const fabric = on({ map })!;
+  for (const how of [...mapIds.map((map) => ({ map })), { map: "sizes" as const, once: true as const }]) {
+    const fabric = on(how)!;
     // How far north each round is at the middle of the back, from the cast-on to below the short rows.
     const norths = Array.from({ length: 14 }, (_, r) => {
       const round = [...fabric.ids.keys()].filter((i) => fabric.round[i] === r);
@@ -128,7 +168,7 @@ it.each(["raglan-plain", "round-plain", "fitted-plain"])("goes on evenly down th
     norths.slice(1).forEach((north, r) => {
       // The short rows share the way from the whole round before them to the one after, and leave it no step.
       const short = knitted.knitting.roundKinds[r] !== undefined && knitted.knitting.roundKinds[r] !== "round";
-      expect(Math.abs(north - norths[r]), `${map} at ${r + 1}`).toBeLessThan(short ? 1 : 5);
+      expect(Math.abs(north - norths[r]), `${JSON.stringify(how)} at ${r + 1}`).toBeLessThan(short ? 1 : 5);
     });
   }
 });
@@ -154,6 +194,7 @@ it("reads the same map at another tension: a stitch at the same place looks the 
 it("lays the same by sines that differ in the last place, and wants maps only for these", () => {
   const { on } = medium("raglan");
   const laid = on({ map: "sizes" })!;
+  const once = on({ map: "sizes", once: true })!;
   const design = sweaterById("earth-raglan")!;
   const knitted = buildSweater(design, "m");
   const names = ["sin", "cos", "asin", "acos", "atan2", "exp", "hypot"] as const;
@@ -165,9 +206,28 @@ it("lays the same by sines that differ in the last place, and wants maps only fo
     const size = design.sizes.find((one) => one.id === "m")!;
     expect(layableOf(design, "m", knitted, size, () => readMaps(fileOf("raglan-m")))({ map: "sizes" })!.dir).toEqual(laid.dir);
     without = layableOf(design, "m", knitted, size);
+    expect(without({ map: "sizes", once: true })!.dir).toEqual(once.dir);
   } finally {
     vi.restoreAllMocks();
   }
   expect(without({ map: "sizes" })).toBeUndefined();
   expect(without({})).toBeDefined();
+});
+
+/*
+ * Sizes kept with each place once is worked out as it is wanted, and is what
+ * a jumper laid so is made again by. Where these change so does every one of
+ * them, and none that was shared can be made again.
+ */
+it("lays sizes kept with each place once as it did when these were written", () => {
+  const jumpers = ["raglan", "fitted", "round"].flatMap((yoke) => [yoke, `${yoke}-plain`]);
+  const laid = Object.fromEntries(jumpers.map((name) => [name, ["k1", "m"].map((size) => hashOf(Buffer.from(sized(name, size).on({ map: "sizes", once: true })!.dir.buffer)))]));
+  expect(laid).toEqual({
+    raglan: ["8ec7de182d2c", "dbe6e2a76dd6"],
+    "raglan-plain": ["233aeddd2e51", "aeff17df0b78"],
+    fitted: ["6bc93bbdd3da", "368aa210bf6f"],
+    "fitted-plain": ["9586967b9c01", "0697b3d5e722"],
+    round: ["affc52aacdf8", "4c612ae124a2"],
+    "round-plain": ["7b92715e61a4", "b8ed94f9cbe8"],
+  });
 });

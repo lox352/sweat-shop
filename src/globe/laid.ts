@@ -42,10 +42,14 @@ export type Layable = (how: Laying) => Fabric | undefined;
 export const layableOf = (design: Pick<Design, "globe">, sizeId: string, knitted: SweaterStitches, tension: Tension, maps: () => Maps | undefined = () => undefined): Layable => {
   if (!design.globe) throw new Error("there is no globe on this design");
   const published = layable(knitted.knitting, design.globe.yoke, sizeId, tension);
-  let last: { map: Laying["map"]; seam: Laying["seam"]; fabric: Fabric } | undefined;
-  return ({ map, seam }) => {
+  let last: (Laying & { fabric: Fabric }) | undefined;
+  return ({ map, seam, once }) => {
     if (!map) return published;
-    if (last?.map === map && last.seam === seam) return last.fabric;
+    if (last?.map === map && last.seam === seam && last.once === once) return last.fabric;
+    if (once) {
+      last = { map, once, fabric: layable(knitted.knitting, design.globe!.yoke, sizeId, tension, true) };
+      return last.fabric;
+    }
     const theirs = maps();
     if (!theirs) return undefined;
     last = { map, seam, fabric: mapped(knitted.knitting, published, theirs, { map, seam }, knitted.knitting.roundHeight * cmPerUnit(tension)) };

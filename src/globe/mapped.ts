@@ -1,7 +1,7 @@
 import type { Knitting } from "../pattern/knitting";
 import { type Fabric, fine } from "./fabric";
 import { polarFoot } from "./foot";
-import { type Laying, type MapId, type Maps, type Table, hasSeam, mappedPieces } from "./maps";
+import { type Laying, type MapId, type Maps, type Table, canRepeat, mappedPieces } from "./maps";
 
 /**
  * What a table says at a place down the piece - from 0 to 1, or a little
@@ -41,6 +41,8 @@ const WIDENS_CM = 8;
  * and widens over a few centimetres, so that the sleeve still meets the yoke
  * it is knitted from. `half` is how much of the way round is folded back
  * either side of the underarm.
+ *
+ * No jumper is offered so any more: this is for making again the ones that were.
  */
 const folded = (t: number, half: number): number => {
   const fromUnderarm = t < 0.5 ? t : t - 1;
@@ -95,7 +97,7 @@ export const mapped = (knitting: Knitting, fabric: Fabric, maps: Maps, { map, se
       within[r].forEach((i, k) => {
         // Round the yoke by where its column comes from at the neck, as the globe it is published with is; round the rest evenly, from where its rounds begin.
         const t = piece === "yoke" ? turn[i] : (k + 0.5) / within[r].length;
-        readTable(table, !sleeve, down[r], sleeve && hasSeam(map) && !seam ? folded(t, half) : t, found);
+        readTable(table, !sleeve, down[r], sleeve && canRepeat(map) && !seam ? folded(t, half) : t, found);
         looks.set(found, i * 3);
         lat[i] = Math.asin(Math.max(-1, Math.min(1, found[2])));
       });
