@@ -235,7 +235,21 @@ other: a sequence of stitches, each with its yarn.
   Earth under each stitch, each rib in one yarn, and a round kept to two yarns
   where that is asked for.
 
-Turning the Earth is only the last two, a few milliseconds' work. Every
+A knitter's own Earth is laid on the knitting there is: the published
+edition's, or one worked out for their tension (`laid.ts`). It is the same
+stitches in the same order, in other yarns and with their floats caught
+again. From the bottom up it is laid on the jumper from the neck down, and
+each stitch takes its twin's yarn. What comes of it is an edition of the
+project's own, and how it was made is kept with it as everything else is: a
+step that says how the globe is turned and what is on it. It is laid before
+the cast-on, and the pattern's updates are not joined to it: they have the
+design's Earth and not the knitter's.
+
+The map is 17KB and how each size hangs another 11, which only a globe wants.
+So which Earth a jumper has - its turn, and what is on it (`which.ts`) - is all
+the site's pages know of one, and the rest is fetched when there is one to lay.
+
+Turning the Earth is only the last two of those three, a few milliseconds' work. Every
 device comes to the same jumper stitch for stitch, since a jumper is named by
 its knitting: directions are kept to a millionth, and an edge between two
 cells belongs to one of them by a hair.
@@ -684,7 +698,8 @@ its link.
 tiny - a design, a size, the wool, how far it has got - and where its knitting
 is its own, so is what made it: the published edition it began as, and each
 thing done since, in order (`made`, on the project: a recalculation's tension,
-round and way; an update's edition and the round it was joined at). All of it
+round and way; an update's edition and the round it was joined at; an Earth
+of the knitter's own). All of it
 is written into the jumper's address (`?jumper=`), a few hundred characters,
 and kept there as the jumper changes. So whatever holds the address holds the
 jumper as it last was: a tab left open, a bookmark, the browser's history, a
@@ -708,7 +723,8 @@ there is no address bar.
 - **It can't be had once the planning has changed**: a link to a recalculated
   pattern is good for as long as the planner answers as it did. A test holds
   what it answers now (`src/compiler/fit.test.ts`, "what the planner answers is
-  what a link names"), so a change to it is seen and meant. Where a link's
+  what a link names"), and another what laying an Earth does
+  (`src/projects/lay.test.ts`), so a change to either is seen and meant. Where a link's
   pattern can't be made again the knitter is offered the pattern as written, in
   the same wool, with their tension kept to recalculate it by; a backup file
   has the pattern itself, and is the copy that never depends on the planner.

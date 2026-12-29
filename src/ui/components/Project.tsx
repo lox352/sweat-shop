@@ -41,6 +41,7 @@ import {
   fitKnittedInto,
   fitLeaves,
   fitLeft,
+  earthOf,
   fitTaken,
   madeOf,
   madeWith,
@@ -652,6 +653,7 @@ const ProjectView: React.FC<{
       places={places}
       tension={project.tension}
       fit={project.fit}
+      earth={!!earthOf(project)}
       palette={palette}
       coloursOn={coloursOn}
       errata={errataOf(sweater.id, size.id, project.bottomUp)}

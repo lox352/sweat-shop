@@ -1,3 +1,4 @@
+import type { Earth } from "../globe/which";
 import { sweaterById } from "../library/catalogue";
 import type { Design, Tension } from "../pattern/design";
 import type { Overrides } from "../reading/palette";
@@ -29,9 +30,11 @@ export const linkParam = "jumper";
 /**
  * A link as it is written: short names, as it is all read at once and the
  * address is long enough. A step is ["f", stitches, rounds, round or 0,
- * option] or ["j", edition, round].
+ * option], ["j", edition, round], or ["l", lat, lon, tilt, how]: an Earth,
+ * `how` the sum of what is not as published - 1 no sea ice, 2 no New Zealand,
+ * 4 two yarns a round.
  */
-type WrittenStep = ["f", number, number, number, string?] | ["j", string, number];
+type WrittenStep = ["f", number, number, number, string?] | ["j", string, number] | ["l", number, number, number, number];
 
 interface Written {
   v: 1;
@@ -88,7 +91,9 @@ const toText = (bytes: Uint8Array) => btoa(Array.from(bytes, (byte) => String.fr
 const toBytes = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0));
 
 const writtenStep = (step: Step): WrittenStep =>
-  "fit" in step
+  "lay" in step
+    ? ["l", step.lay.lat, step.lay.lon, step.lay.tilt, (step.lay.seaIce ? 0 : 1) + (step.lay.newZealand ? 0 : 2) + (step.lay.two ? 4 : 0)]
+    : "fit" in step
     ? step.option
       ? ["f", step.fit.stitchesPer10cm, step.fit.roundsPer10cm, step.round ?? 0, step.option]
       : ["f", step.fit.stitchesPer10cm, step.fit.roundsPer10cm, step.round ?? 0]
@@ -99,6 +104,12 @@ const readStep = (step: unknown): Step | undefined => {
   if (step[0] === "f") {
     const [, stitchesPer10cm, roundsPer10cm, round, option] = step as unknown[];
     return { fit: { stitchesPer10cm, roundsPer10cm } as Tension, ...(round ? { round: round as number } : {}), ...(option !== undefined ? { option: option as string } : {}) };
+  }
+  if (step[0] === "l") {
+    const [, lat, lon, tilt, how] = step as unknown[];
+    if (!(Number.isSafeInteger(how) && (how as number) >= 0 && (how as number) < 8)) return undefined;
+    const has = (bit: number) => ((how as number) & bit) > 0;
+    return { lay: { lat, lon, tilt, seaIce: !has(1), newZealand: !has(2), two: has(4) } as Earth };
   }
   return step[0] === "j" ? { join: step[1] as string, round: step[2] as number } : undefined;
 };

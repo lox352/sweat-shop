@@ -14,8 +14,8 @@ import { type Project, type ProjectFit, currentVersion } from "./projects";
  * A published edition is fetched: its file never changes, and is not taken
  * down. Knitting of a project's own is made as it was made, a step at a time
  * from the published edition it began as - the design's planner asked what
- * it was asked then, an update joined at the round it was joined at - and
- * what comes of it is named, as an edition is, by a hash of itself. The link
+ * it was asked then, an update joined at the round it was joined at, the
+ * knitter's own Earth laid on it - and what comes of it is named, as an edition is, by a hash of itself. The link
  * says what that name was. So the knitter is given the pattern they had,
  * stitch for stitch, or told it can't be had: never a pattern that is nearly
  * it. It can't be had where the planning has changed since the link was
@@ -67,6 +67,8 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
     let file: EditionFile | undefined;
     let fitted: Fitted | undefined;
     let fittedFrom: string | undefined;
+    /** From the bottom up, the same sweater from the top down, where that is its own as well. */
+    let twin: EditionFile | undefined;
     for (const [nth, step] of made.steps.entries()) {
       if (cancelled) throw new NotRemade("Stopped.");
       if ("join" in step) {
@@ -75,6 +77,20 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         if (!together) throw new NotRemade("Its pattern can't be made again as it was: an update it was joined to no longer joins there.", true);
         knitting = together;
         file = await asEdition(knitting, sweater.id, sizeId);
+      } else if ("lay" in step) {
+        if (!knitting) throw new NotRemade("Its pattern can't be made again: the link does not say what it began as.", true);
+        // Laid on the sweater from the top down, whichever way up it is knitted: the one just planned, or the one the published was turned over from.
+        const from = knitting.twins?.from;
+        const down: SweaterStitches | undefined = !linked.bottomUp ? knitting : twin ? decodeEdition(twin) : from ? await fetched(linked, from) : undefined;
+        if (!down || !sweater.globe) throw new NotRemade("Its pattern can't be made again as it was: there is nothing to lay its Earth on.", true);
+        // The size's tension is today's: were a design ever published at another, an Earth laid at the old one would not be made again.
+        const at = fitted?.tension ?? sweater.sizes.find((size) => size.id === sizeId)!;
+        // The map and the laying of it, which no other jumper wants.
+        const { withOwnEarth } = await import("./lay").catch(() => {
+          throw new NotRemade("What lays its Earth on it could not be fetched. Check your connection and try again.");
+        });
+        ({ file, twin } = await withOwnEarth(sweater, sizeId, { down, ...(linked.bottomUp ? { up: knitting } : {}) }, at, step.lay));
+        knitting = decodeEdition(file);
       } else {
         const whole = step.round === undefined;
         if (!whole && !knitting) throw new NotRemade("Its pattern can't be made again: the link does not say what it began as.", true);
@@ -102,17 +118,19 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         fitted = found[0];
         if (!fitted) throw new NotRemade("Its pattern can't be made again as it was.", true);
         file = fitted.file;
+        twin = fitted.twin;
         knitting = decodeEdition(file);
       }
       progress?.((nth + 1) / made.steps.length);
     }
     if (!knitting || !file || file.edition !== linked.edition) {
-      throw new NotRemade("Its pattern was recalculated, and can't be made again exactly as it was: the site's pattern-making has changed since this link was made.", true);
+      const how = made.steps.every((step) => "lay" in step) ? "has an Earth of its knitter's own" : "was recalculated";
+      throw new NotRemade(`Its pattern ${how}, and can't be made again exactly as it was: the site's pattern-making has changed since this link was made.`, true);
     }
     return {
       edition: file.edition,
       file,
-      ...(fitted?.twin ? { twin: fitted.twin } : {}),
+      ...(twin ? { twin } : {}),
       last: knitting.stitches.length - 1,
       ...(fitted
         ? {

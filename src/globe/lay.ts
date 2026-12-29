@@ -1,11 +1,12 @@
 import { cmPerUnit } from "../constants";
 import type { SlotId, Tension } from "../pattern/design";
 import type { Knitting } from "../pattern/knitting";
-import { type OnTheMap, earthCells } from "./earth";
+import { earthCells } from "./earth";
 import { paint } from "./dye";
 import { type Fabric, fabricOf } from "./fabric";
 import { hangOf } from "./hangs";
-import { type Turn, rotationOf } from "./turn";
+import { rotationOf } from "./turn";
+import type { Earth } from "./which";
 
 /**
  * The Earth laid on a jumper: which yarn each stitch of it is in.
@@ -16,14 +17,6 @@ import { type Turn, rotationOf } from "./turn";
  * comes first and says nothing of colour; then the Earth is laid on it, and
  * each stitch is in the yarn of the place on the globe it lies over.
  */
-export interface Earth extends Turn, OnTheMap {
-  /** Kept to Fair Isle's two yarns a round. */
-  two: boolean;
-}
-
-/** The Earth a jumper is published with: Africa and Europe at the front, and everything on the map. */
-export const publishedEarth: Earth = { lat: 0, lon: 15, tilt: 0, seaIce: true, newZealand: true, two: false };
-
 /** The Earth's yarns as an Earth jumper's slots: see earth's Yarn. */
 export const slots: SlotId[] = ["A", "B", "C", "D"];
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Linked } from "../../projects/link";
-import { keepKnitting, overviewPath, writeProject } from "../../projects/projects";
+import { earthOf, keepKnitting, overviewPath, writeProject } from "../../projects/projects";
 import { NotRemade, asWritten, projectOf, remake } from "../../projects/remake";
 import { colourwayLabel, trimmed } from "../../reading/palette";
 import PageLayout from "./ui/PageLayout";
@@ -35,6 +35,7 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
   const begun = linked.progress > 0 || linked.pieces !== undefined;
   // The tension its pattern was last recalculated for, where it was.
   const fitted = linked.made?.steps.flatMap((step) => ("fit" in step ? [step.fit] : [])).at(-1);
+  const earth = linked.made && earthOf({ made: linked.made });
 
   const make = (carriedOn: boolean) => {
     asked.current?.cancel();
@@ -62,7 +63,8 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
       <p>
         <strong>This jumper is not kept on this device.</strong> Its link says what it is, and it can be made again here: {sweater.name}, size {size.label}, in{" "}
         {colourwayLabel(colourway, linked.shades)}
-        {fitted ? `, its pattern recalculated for ${fitted.stitchesPer10cm} stitches and ${fitted.roundsPer10cm} rounds to 10cm` : ""}.
+        {fitted ? `, its pattern recalculated for ${fitted.stitchesPer10cm} stitches and ${fitted.roundsPer10cm} rounds to 10cm` : ""}
+        {earth ? ", with an Earth of its knitter's own" : ""}.
       </p>
       {state.at === "rest" && (
         <>
@@ -88,7 +90,7 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
       {state.at === "working" && (
         <div role="status" className="restore-working">
           <progress value={linked.made ? state.fraction : undefined} max={1} aria-label="How far the making of its pattern has got" />
-          <p className="quiet">{linked.made ? "Making its pattern again, as it was recalculated. This can take a minute or two." : "Fetching its pattern…"}</p>
+          <p className="quiet">{linked.made ? fitted ? "Making its pattern again, as it was recalculated. This can take a minute or two." : "Making its pattern again, as it was." : "Fetching its pattern…"}</p>
         </div>
       )}
       {state.at === "failed" && (
@@ -98,7 +100,7 @@ const Restore: React.FC<{ linked: Linked }> = ({ linked }) => {
             <>
               <p className="quiet">
                 A backup file saved from the device it was on has the pattern itself, and restores it exactly. Or it can be started here on the pattern as
-                written, in the same wool{linked.tension ? ", with its tension kept to recalculate it by" : ""}.
+                written, {earth ? "with the design's own Earth on it, " : ""}in the same wool{linked.tension ? ", with its tension kept to recalculate it by" : ""}.
               </p>
               <p className="restore-actions">
                 <Button onClick={startAsWritten}>Start on the pattern as written</Button>

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { sweaterById } from "../designs";
 import { bottomUp } from "./bottom-up";
 import { buildSweater } from "./engine";
-import { floatCatches, longestFloat } from "./rules";
+import { floatCatches } from "../../pattern/floats";
+import { longestFloat } from "./rules";
 import { type Stitch, isFabric } from "../../pattern/Stitch";
 import type { SweaterStitches } from "../../pattern/knitted";
 

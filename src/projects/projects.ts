@@ -1,3 +1,4 @@
+import { type Earth, isEarth } from "../globe/which";
 import { Overrides } from "../reading/palette";
 import type { Saved } from "../reading/places";
 import type { Measurements, Placement, Tension } from "../pattern/design";
@@ -136,7 +137,9 @@ export type Step =
   /** The rest planned for a tension from after a round, one of the design's ways (see library/fit): the whole, from the cast-on, with no round. */
   | { fit: Tension; round?: number; option?: string }
   /** The knitter's rounds to the end of one, then a published edition's from the same round in it: see editions/difference. */
-  | { join: string; round: number };
+  | { join: string; round: number }
+  /** An Earth of the knitter's own laid on the whole of it, before it is cast on: see globe/laid, and lay.ts here. */
+  | { lay: Earth };
 
 const measures: (keyof Measurements)[] = ["chestCm", "neckCm", "yokeDepthCm", "bodyLengthCm", "upperArmCm", "sleeveLengthCm", "cuffCm"];
 
@@ -191,12 +194,18 @@ export const isMade = (value: unknown): value is Made => {
   const made = value as Partial<Made> | null;
   return typeof made === "object" && made !== null && (made.from === undefined || isEditionName(made.from)) &&
     Array.isArray(made.steps) && made.steps.length > 0 && made.steps.length <= 40 &&
-    made.steps.every((step: Partial<{ fit: unknown; join: unknown; round: unknown; option: unknown }> | null) =>
+    made.steps.every((step: Partial<{ fit: unknown; join: unknown; round: unknown; option: unknown; lay: unknown }> | null) =>
       typeof step === "object" && step !== null &&
       ("fit" in step
         ? isTension(step.fit) && (step.round === undefined || isRound(step.round)) && (step.option === undefined || (typeof step.option === "string" && step.option.length <= 40))
-        : isEditionName(step.join) && isRound(step.round)));
+        : "lay" in step
+          ? isEarth(step.lay)
+          : isEditionName(step.join) && isRound(step.round)));
 };
+
+/** The Earth of its knitter's own that a project's knitting has on it, where it has one: otherwise its design's. */
+export const earthOf = (project: Pick<Project, "made">): Earth | undefined =>
+  project.made?.steps.reduce<Earth | undefined>((earth, step) => ("lay" in step ? step.lay : earth), undefined);
 
 /**
  * How a project's knitting was made, as far as is known. A project fitted
@@ -228,6 +237,8 @@ export const madeWith = (project: Project, step: Step): Made | undefined => {
   // A whole sweater from the cast-on begins as nothing: whatever was knitted before is no part of it.
   if ("fit" in step && step.round === undefined) return { steps: [step] };
   const before = madeOf(project);
+  // One Earth takes the place of another: the one laid first is no part of it.
+  if (before && "lay" in step && "lay" in before.steps[before.steps.length - 1]) return { ...before, steps: [...before.steps.slice(0, -1), step] };
   if (before) return { ...before, steps: [...before.steps, step] };
   const edition = editionOf(project);
   return edition ? { from: edition, steps: [step] } : undefined;
@@ -559,8 +570,32 @@ export const keepKnitting = (file: EditionFile): boolean => {
   return false;
 };
 
-/** Drop any knitting kept on the device that no project knits now. */
+/**
+ * Whether the device keeps a sweater's project this page can't read: saved by
+ * a newer version of the site than this tab has open, which may knit in ways
+ * this one has not heard of. Only a sweater's: the hats' site is at the same
+ * address and names its projects as this one does, and what they knit is not
+ * kept here.
+ */
+const keepsUnreadable = (): boolean => {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith(prefix) && !readProject(key) && isSweaters(localStorage.getItem(key)));
+  } catch {
+    return true;
+  }
+};
+const isSweaters = (raw: string | null): boolean => {
+  try {
+    return typeof (JSON.parse(raw ?? "") as Partial<Project> | null)?.sweaterId === "string";
+  } catch {
+    // Spoiled, and so nobody's to read again.
+    return false;
+  }
+};
+
+/** Drop any knitting kept on the device that no project knits now. None, where there is a project that can't be asked what it knits. */
 export const dropUnknitted = () => {
+  if (keepsUnreadable()) return;
   const projects = listProjects();
   // What a project knits, and for one knitted from the bottom up the same sweater from the top down, which it is drawn as (see SweaterModel).
   const knitted = projects.flatMap((project) => {
