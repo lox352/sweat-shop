@@ -929,8 +929,8 @@ knitted here. Six designs, `src/compiler/designs/earth-*.ts`, each a call to
   south. There is more of a jumper below its divide than above, so the divide
   is at about 30 degrees north and not the equator. The body and the sleeves
   each go from there to the pole at their own ends, so whichever is longer has
-  less to a centimetre: a child's are much the same, and the largest sizes'
-  bodies have about half as much again as their sleeves.
+  less to a centimetre: a child's are much the same, and a grown-up's body has
+  from a fifth to nearly a half as much again as its sleeves, the most in an XL.
 - **Antarctica at every edge.** Mercator never reaches a pole, so the last
   fifteen centimetres above each rib are drawn south, more and more, until the
   last plain round is at 80 degrees, and the rib has the rest.

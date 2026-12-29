@@ -125,7 +125,7 @@ describe("a jumper with an Earth of its knitter's own", () => {
     // And by each of the other maps, which are what was kept of them too: see scripts/maps.
     const maps = await loadMaps(design.globe!.maps, size.id);
     const mapped = async (earth: Partial<Earth>) => (await withOwnEarth(design, size.id, { down }, size, { ...publishedEarth, ...earth }, maps)).file.edition;
-    expect([await mapped({ map: "shapes" }), await mapped({ map: "shapes", seam: true }), await mapped({ map: "sizes" }), await mapped({ map: "chest" })]).toEqual(["cadd9be47cc4", "be5dfdef0db2", "e159eda4145a", "cc19f45d0431"]);
+    expect([await mapped({ map: "shapes" }), await mapped({ map: "shapes", seam: true }), await mapped({ map: "sizes" }), await mapped({ map: "sizes", seam: true }), await mapped({ map: "chest" })]).toEqual(["cadd9be47cc4", "be5dfdef0db2", "e159eda4145a", "87a7d5c27cd7", "cc19f45d0431"]);
     // Sizes kept with each place once, which wants none of them.
     expect([await named({ map: "sizes", once: true }), await named({ map: "sizes", once: true }, true)]).toEqual(["38fccf0a55cb", "e1a39141c959"]);
   }, 30000);
