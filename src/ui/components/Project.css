@@ -421,6 +421,10 @@
   font-size: var(--text-s);
 }
 
+.jumper-sewn + .jumper-manage {
+  margin-top: 1rem;
+}
+
 .jumper-manage {
   display: flex;
   flex-wrap: wrap;

@@ -303,6 +303,18 @@ A knitter's own sky is kept and made again as an Earth is (`sky/which.ts`,
 `sky/laid.ts`), each star with the stitch it is on, and is fetched apart from
 the Earth: a page has one or the other.
 
+**The constellations are embroidered** (`sky/embroider.ts`), where a knitter
+wants them: their stick figures, d3-celestial's too, a line of chain stitch
+from each star to the next. It is done once the jumper is knitted, so none of
+it is in the pattern. The project keeps only that it is wanted (`embroidered`),
+which can be changed at any time, and the lines are worked out from its sky:
+followed over the knitting a fraction of a stitch at a time, and broken off
+where they come to a rib or run out of jumper. The jumper in three dimensions
+has them (`SewnLines.tsx`), on the design's page, and on its own over its wool
+and once every stitch is knitted; then so has the chart (`reading/sewing.ts`), over the
+stitches they cross. They are in the white, the yarn of the stars that are
+knitted, which the list of wool has as many more metres of.
+
 ## Editions: a project knits what it was started on
 
 A project's progress is the id of the last stitch it worked, so it only means
@@ -580,6 +592,7 @@ The rules every screen keeps, so that none has to be learnt twice:
   seen from. Its third page is the stars: beads or stitches of white yarn, how
   many of them, and in how many rounds white is a third yarn; and its fourth
   the Milky Way, solid to one of five outlines or faded out through them all.
+  Its last is the constellations, to be embroidered over it or not.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

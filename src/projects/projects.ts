@@ -32,6 +32,8 @@ export interface Project {
   /** The trim chosen among the colourway's own, by its wool: see SweaterPattern.trim. */
   trim?: string;
   shades?: Overrides;
+  /** Embroidered once it is knitted: a sky's constellations, in its white. No part of its pattern, and so a knitter's to change at any time. */
+  embroidered?: true;
   /** Id of the last stitch worked: of the piece in hand, where `pieces` are kept. 0 means nothing knitted yet. */
   progress: number;
   /**
@@ -425,6 +427,7 @@ const isProject = (value: unknown): value is Project => {
     (candidate.trim !== undefined && typeof candidate.trim !== "string") ||
     (candidate.edition !== undefined && typeof candidate.edition !== "string") ||
     (candidate.bottomUp !== undefined && candidate.bottomUp !== true) ||
+    (candidate.embroidered !== undefined && candidate.embroidered !== true) ||
     (candidate.tension !== undefined && !isTension(candidate.tension)) ||
     (candidate.fit !== undefined && !isFit(candidate.fit)) ||
     (candidate.made !== undefined && !isMade(candidate.made)) ||
@@ -526,7 +529,7 @@ export const startProject = (
    * How it is begun, where that is not the size as written from the top down: knitted from the bottom up, at its knitter's tension, or on
    * knitting of its own, worked out for its knitter before the cast-on (see library/fit) and already kept on the device.
    */
-  own?: Pick<Project, "edition" | "bottomUp" | "tension" | "fit" | "made" | "upTo">,
+  own?: Pick<Project, "embroidered" | "edition" | "bottomUp" | "tension" | "fit" | "made" | "upTo">,
 ): Project => {
   const edition = own?.edition ?? currentEdition(sweaterId, sizeId, own?.bottomUp);
   return writeProject({
@@ -540,6 +543,7 @@ export const startProject = (
     progress: 0,
     ...(edition ? { edition } : {}),
     ...(own?.bottomUp ? { bottomUp: true as const } : {}),
+    ...(own?.embroidered ? { embroidered: true as const } : {}),
     ...(own?.tension ? { tension: own.tension } : {}),
     ...(own?.fit ? { fit: own.fit } : {}),
     ...(own?.made ? { made: own.made } : {}),

@@ -12,6 +12,8 @@ import { type SoFar, isWorked } from "../../reading/places";
 import type { Shape } from "../useShape";
 import type { BeadId } from "../../pattern/beads";
 import Beads, { type Strung } from "./Beads";
+import SewnLines from "./SewnLines";
+import type { Sewing } from "../../reading/sewing";
 import BodyMesh from "./BodyMesh";
 import { neckOf } from "./framing";
 import { place } from "./placed";
@@ -54,10 +56,12 @@ export interface SweaterStageProps {
    * has any, in place of its own.
    */
   dyed?: { yarns: Uint8Array; slots: SlotId[]; strung?: Strung };
+  /** What is sewn on it, and in what colour. */
+  sewn?: { lines: Sewing; hex: string };
 }
 
 /** A sweater as it is drawn: what it is, where its stitches are, and who is in it. */
-interface Scene extends Pick<SweaterStageProps, "knitting" | "palette" | "soFar" | "worked" | "tension" | "turned" | "dyed"> {
+interface Scene extends Pick<SweaterStageProps, "knitting" | "palette" | "soFar" | "worked" | "tension" | "turned" | "dyed" | "sewn"> {
   /** Which sweater it is, and which way up its stitches are: its wools and what is worked of it may change, and it is still that one. */
   key: string;
   positions: Float32Array;
@@ -75,7 +79,7 @@ const keyOf = (positions: Float32Array, turned: boolean | undefined): string => 
 
 /** A sweater, and whoever is wearing it. */
 const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; reducedMotion: boolean; pulse?: Pulse; onLook?: SweaterStageProps["onLook"] }> = ({
-  scene: { knitting: built, palette, soFar, worked: given, tension, turned, dyed, positions, body },
+  scene: { knitting: built, palette, soFar, worked: given, tension, turned, dyed, sewn, positions, body },
   hidden,
   onPlaced,
   reducedMotion,
@@ -145,6 +149,7 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
         mesh={stitchesRef}
       />
       {settled && strung && strung.at.length > 0 && <Beads strung={strung} worked={worked} stitches={stitchesRef} />}
+      {settled && sewn && sewn.lines.length > 0 && <SewnLines sewing={sewn.lines} hex={sewn.hex} stitches={stitchesRef} />}
       {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} mesh={bodyRef} />}
     </group>
   );
@@ -158,14 +163,14 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
  * going from one to another there is always a sweater to see. And it is seen
  * from the same place, unless somebody else is wearing it: see FrameModel.
  */
-export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, onLook, frame, surface, turned, dyed }: SweaterStageProps) {
+export default function SweaterStage({ knitting, tension, shape: { worn, body }, palette, soFar, worked, reducedMotion, pulse, onLook, frame, surface, turned, dyed, sewn }: SweaterStageProps) {
   const controls = useRef<OrbitLike | null>(null);
   const { positions, extremes } = useMemo(() => place(knitting, tension, worn), [knitting, tension, worn]);
   // With whoever wears it, a little of their neck too.
   const seen = useMemo(() => (body ? [...extremes, neckOf(body)] : extremes), [extremes, body]);
   const scene: Scene = useMemo(
-    () => ({ key: keyOf(positions, turned), knitting, tension, palette, soFar, worked, turned, dyed, positions, seen, body }),
-    [knitting, tension, palette, soFar, worked, turned, dyed, positions, seen, body],
+    () => ({ key: keyOf(positions, turned), knitting, tension, palette, soFar, worked, turned, dyed, sewn, positions, seen, body }),
+    [knitting, tension, palette, soFar, worked, turned, dyed, sewn, positions, seen, body],
   );
   const [shown, setShown] = useState(scene);
   /** The sweater to come that has every stitch in its place. */

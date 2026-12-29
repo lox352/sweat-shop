@@ -153,6 +153,20 @@ describe("the chart painted a piece at a time", () => {
     expect(none.arcs.some((one) => one.fill === "#ff9a55")).toBe(false);
   });
 
+  it("sews thread over the stitches it is on, in its own colour over a line of ink", () => {
+    const id = yoke[4][3];
+    const strokes: { width: number; hex: string }[] = [];
+    const paint = recorder();
+    const ctx = new Proxy(paint.ctx, {
+      get: (on, key) => (key === "stroke" ? () => strokes.push({ width: on.lineWidth, hex: String(on.strokeStyle) }) : Reflect.get(on, key)),
+      set: (on, key, value) => Reflect.set(on, key, value),
+    });
+    paintRegion(ctx, whole, scene, stateFor(layout, { overlay: { thread: { on: new Map([[id, [0.5, 0.5, 0, 0.5]]]), hex: "#c0ffee" } } }));
+    const at = strokes.findIndex(({ hex }) => hex === "#c0ffee");
+    expect(at).toBeGreaterThan(0);
+    expect(strokes[at - 1].width).toBeGreaterThan(strokes[at].width);
+  });
+
   it("fills a run of one yarn along a row as one rectangle, and every stitch somewhere", () => {
     const paint = recorder();
     paintRegion(paint.ctx, whole, scene, stateFor(layout));

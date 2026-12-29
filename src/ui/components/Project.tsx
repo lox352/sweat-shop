@@ -19,7 +19,7 @@ import type { SweaterStitches } from "../../pattern/knitted";
 import { sameTension, yarnPerStitch } from "../../reading/tension";
 import { makeOnesAtMarkers } from "../../reading/marker-routes";
 import { type ChartView, firstUnworkedIn } from "../../reading/views";
-import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, type Overrides } from "../../reading/palette";
+import { ballsOf, colourwayLabel, paletteOf, trimmed, woolsAdded, yarnFor, type Overrides } from "../../reading/palette";
 import { totals, positionOf, currentRun, whereYouAre, roundNames, roundWhats } from "../../reading/progress";
 import { type Change, type Move, type Saved, changesBetween, lastWorked, movedTo, sameSaved, savedOf, switchedTo, undone, upTo } from "../../reading/places";
 import { momentOf, pieceOfView, piecesOffered, waitingFor } from "../../reading/pieces";
@@ -52,6 +52,9 @@ import {
 import { addressOf, linkOf, linkParam, readLink } from "../../projects/link";
 import { askToKeep } from "../../projects/keeping";
 import { kindOf, kinds, saidOf } from "../../globe/kinds";
+import { onKnitting, threadOn } from "../../reading/sewing";
+import { sewnIn, useEmbroidered } from "../globe/useEmbroidered";
+import { SettingRow, Toggle } from "./ui/SettingRow";
 import Restore from "./Restore";
 import PageLayout from "./ui/PageLayout";
 import StageLayout from "./ui/StageLayout";
@@ -381,6 +384,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
     change(current => ({ ...current, colourwayId, shades: undefined, trim: undefined }));
   }, [change]);
 
+  const setEmbroidered = useCallback((on: boolean) => change((current) => ({ ...current, embroidered: on ? (true as const) : undefined })), [change]);
   const setTrim = useCallback((trim: string | undefined) => {
     change(current => ({ ...current, trim }));
   }, [change]);
@@ -490,6 +494,7 @@ const Project: React.FC<{ view: "overview" | "chart" }> = ({ view }) => {
       moves={moves}
       setColourway={setColourway}
       setTrim={setTrim}
+      setEmbroidered={setEmbroidered}
       setShade={setShade}
       resetShades={resetShades}
       setTension={setTension}
@@ -515,6 +520,7 @@ const ProjectView: React.FC<{
   moves: readonly Move[];
   setColourway: (id: string) => void;
   setTrim: (trim: string | undefined) => void;
+  setEmbroidered: (on: boolean) => void;
   setShade: (slots: SlotId[], chosen: Chosen | undefined) => void;
   resetShades: () => void;
   setTension: (tension: Tension | undefined) => void;
@@ -534,6 +540,7 @@ const ProjectView: React.FC<{
   moves,
   setColourway,
   setTrim,
+  setEmbroidered,
   setShade,
   resetShades,
   setTension,
@@ -677,7 +684,7 @@ const ProjectView: React.FC<{
   // Fitted to its knitter, the knitting is in their stitches, not the size's: what it measures, and the yarn a stitch takes.
   const fitted = useMemo(() => project.fit && { finished: project.fit.finished, ...project.fit.tension }, [project.fit]);
   const carriesAll = !!sweater.globe;
-  const metres = useMemo(
+  const knittedMetres = useMemo(
     () => (fitted ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, fitted)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),
     [size, fitted, stitches, rounds, carriesAll],
   );
@@ -712,6 +719,17 @@ const ProjectView: React.FC<{
   // The yoke's bands, for the strips that show the wool being chosen: placed, where a strip would not do. See yokePicture.
   // A globe's is a map, the right way up only as it is worn: knitted from the bottom up, the yoke of the sweater it was turned over from, once that is to hand.
   const topDown = useTwin(sweater, size.id, sweater.globe ? built.twins?.from : undefined).twin;
+  // What is embroidered on it once it is knitted, where that is wanted: see useEmbroidered. The jumper and its chart have it on once every stitch is worked.
+  const ownGlobe = globeOf(project);
+  const embroidery = useEmbroidered(!!project.embroidered, sweater, size.id, knitted.twins ? topDown : knitted, project.fit?.tension ?? size, ownGlobe);
+  const metres = useMemo(() => (embroidery ? { ...knittedMetres, [sewnIn]: (knittedMetres[sewnIn] ?? 0) + embroidery.metres } : knittedMetres), [knittedMetres, embroidery]);
+  const { hex: sewnHex, name: sewnYarn } = yarnFor(palette, sewnIn);
+  const sewn = useMemo(() => (embroidery && counts.worked >= counts.total ? { lines: embroidery.lines, hex: sewnHex } : undefined), [embroidery, counts.worked, counts.total, sewnHex]);
+  const sewnIds = useMemo(() => sewn && onKnitting(sewn.lines, knitted), [sewn, knitted]);
+  const threaded = useMemo(() => (sewn && sewnIds ? { thread: { on: threadOn(sewnIds, chart.layout), hex: sewn.hex } } : undefined), [sewn, sewnIds, chart.layout]);
+  // And on the window of its knitting's own view, on the jumper's page.
+  const threadedWindow = useMemo(() => (view !== "chart" && sewn && sewnIds ? { thread: { on: threadOn(sewnIds, knittingChart.layout), hex: sewn.hex } } : undefined), [view, sewn, sewnIds, knittingChart.layout]);
+  const sewnOver = useMemo(() => ({ ...overlay, ...threaded }), [overlay, threaded]);
   const placed = sweater.globe && built.twins && !topDown ? undefined : yokePicture(topDown ?? built, !!sweater.globe);
   const body = useMemo(() => ({ stitches: topDown?.stitches ?? stitches, rounds: topDown ? yokeRounds(topDown) : yoke, front: placed }), [topDown, stitches, yoke, placed]);
 
@@ -800,6 +818,10 @@ const ProjectView: React.FC<{
   /** How the jumper is shown while its wools are being changed: see Customise. */
   const [showing, setShowing] = useState<Showing>();
   const onStage = showing?.palette ?? palette;
+  // Over its wool the jumper is whole, so what is sewn on it is there too, in the wool being tried.
+  const stagedHex = yarnFor(onStage, sewnIn).hex;
+  const onWhole = shownTab === "wool" || !!sewn;
+  const sewnOnStage = useMemo(() => (embroidery && onWhole ? { lines: embroidery.lines, hex: stagedHex } : undefined), [embroidery, onWhole, stagedHex]);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.
@@ -866,7 +888,7 @@ const ProjectView: React.FC<{
             kinds={counted.kinds}
             roundPieces={counted.pieces}
             holdRegions={holdRegions}
-            overlay={overlay}
+            overlay={threaded ? sewnOver : overlay}
             pickerNote={(id) => <StitchTime time={detail} id={id} round={index.roundOf.get(id)} />}
           />
         </section>
@@ -908,6 +930,7 @@ const ProjectView: React.FC<{
             kinds={counted.kinds}
             roundPieces={counted.pieces}
             holdRegions={holdRegions}
+            overlay={threaded}
           />
         </section>
 
@@ -928,6 +951,7 @@ const ProjectView: React.FC<{
             onPieces={another ? openPieces : undefined}
             waiting={waiting}
             note={note}
+            sewn={!!project.embroidered}
           />
         ) : (
           <LookBar
@@ -1036,6 +1060,7 @@ const ProjectView: React.FC<{
               rounds={counted.rounds}
               layout={knittingChart.layout}
               markers={knittingChart.markers}
+              overlay={threadedWindow}
               palette={palette}
               soFar={soFar}
               follow
@@ -1084,6 +1109,24 @@ const ProjectView: React.FC<{
         {/* Which Earth or sky it has, where its design is one. */}
         {sweater.globe && <span className="quiet">{saidOf(globeOf(project) ?? kinds[sweater.globe.of].published)}</span>}
       </p>
+      {sweater.globe?.of === "sky" && (
+        <ul className="setting-rows jumper-sewn">
+          <SettingRow
+            title="Embroider the constellations"
+            detail={
+              embroidery
+                ? `${embroidery.lines.length.toLocaleString("en-GB")} lines of chain stitch, star to star, in about ${embroidery.metres}m of ${sewnYarn}. ${sewn ? "The chart draws each one." : "The chart draws each one once it is knitted."}`
+                : "In chain stitch, star to star, once it is knitted"
+            }
+          >
+            <Toggle
+              label="Embroider the constellations"
+              checked={!!project.embroidered}
+              onChange={setEmbroidered}
+            />
+          </SettingRow>
+        </ul>
+      )}
       <p className="jumper-manage">
         <Button onClick={() => setRenaming(true)}>Rename</Button>
         <Button onClick={() => setDeleting(true)}>Delete</Button>
@@ -1118,6 +1161,7 @@ const ProjectView: React.FC<{
         metres={metres}
         stated={size.yardage !== undefined && !fitted}
         overrides={project.shades ?? noShades}
+        sewn={!!embroidery}
         onPick={customiseFrom}
       />
       <BeadList stitches={stitches} />
@@ -1222,6 +1266,7 @@ const ProjectView: React.FC<{
             onPick={showing?.onPick}
             // Over its wool the jumper is drawn whole in it, knitted or not: a colourway chosen there is seen on it at once, as on the design's page. Elsewhere, only as far as it is knitted.
             soFar={shownTab === "wool" ? whole : soFar}
+            sewn={sewnOnStage}
             fill
           />
         }

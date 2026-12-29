@@ -18,6 +18,8 @@ interface WoolListProps {
   /** Whether the metres are the pattern's own rather than estimated. */
   stated?: boolean;
   overrides: Overrides;
+  /** Whether any of it is for what is embroidered on it once it is knitted. */
+  sewn?: boolean;
   /** A ball chosen to be changed, by the yarns it does. */
   onPick: (slots: SlotId[]) => void;
 }
@@ -27,6 +29,7 @@ const WoolList: React.FC<WoolListProps> = ({
   metres,
   stated,
   overrides,
+  sewn,
   onPick,
 }) => {
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.
@@ -65,7 +68,7 @@ const WoolList: React.FC<WoolListProps> = ({
       <p className="wool-list-restore">
         {stated
           ? "The metres are the pattern's own, for this size, and the balls from "
-          : "The metres are worked out from this size's stitches, with a tenth to spare, and the balls from "}
+          : `The metres are worked out from this size's stitches${sewn ? " and the lines embroidered on it" : ""}, with a tenth to spare, and the balls from `}
         {colourway.ballMetres ? `${colourway.ballMetres}m a ball` : "the yarn's ball length"}
         {stated ? "." : ": an estimate, not a promise."}
         {yours &&

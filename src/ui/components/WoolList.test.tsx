@@ -14,6 +14,8 @@ it("counts balls of the colourway's own wool from the size's metres", () => {
     overrides={{}} onPick={() => {}}/>);
   expect(html).toMatch(/\d+ balls · about [\d,]+m/);
   expect(html).toContain("an estimate, not a promise");
+  expect(html).not.toContain("embroidered");
+  expect(renderToStaticMarkup(<WoolList colourway={sweater.colourways[0]} metres={metres} overrides={{}} sewn onPick={() => {}} />)).toContain("stitches and the lines embroidered on it, with a tenth to spare");
 });
 
 it("gives metres rather than balls for wool of your own", () => {

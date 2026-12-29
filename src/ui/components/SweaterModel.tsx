@@ -48,6 +48,8 @@ export interface SweaterModelProps {
   own?: OwnKnitting;
   /** Yarns to draw it in instead of its own: see SweaterStage. */
   dyed?: Dyed;
+  /** What is sewn on it: see SweaterStage. */
+  sewn?: SweaterStageProps["sewn"];
   /** As tall as what it is put in, where that has a height of its own: a stage. */
   fill?: boolean;
 }
@@ -84,12 +86,13 @@ const Drawn: React.FC<{
   /** Knitted the other way up from `knitting`, which it is drawn as: see SweaterStage. */
   turned?: boolean;
   dyed?: Dyed;
+  sewn?: SweaterStageProps["sewn"];
   fill?: boolean;
-}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, onPick, soFar, worked, turned, dyed, fill }) => {
+}> = ({ sweaterId, size, knitting, coming, tension = size, palette, pulse, onPick, soFar, worked, turned, dyed, sewn, fill }) => {
   const { waiting, shape } = useShape(sweaterId, size);
   const ready = useMemo(
-    () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned, dyed } : undefined),
-    [waiting, knitting, tension, shape, palette, soFar, worked, turned, dyed],
+    () => (!waiting && knitting ? { knitting, tension, shape, palette, soFar, worked, turned, dyed, sewn } : undefined),
+    [waiting, knitting, tension, shape, palette, soFar, worked, turned, dyed, sewn],
   );
   const [last, setLast] = useState(ready);
   if (ready && ready !== last) setLast(ready);
@@ -139,6 +142,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   soFar,
   own,
   dyed,
+  sewn,
   fill,
 }) => {
   const sweater = sweaterById(sweaterId)!;
@@ -151,7 +155,7 @@ const SweaterModel: React.FC<SweaterModelProps> = ({
   const size = sweater.sizes.find((one) => one.id === sizeId)!;
   // One stage, whichever it shows, so that going from one to the other it is still there.
   const shown = own ? { ...own, soFar: everything } : { knitting: drawn, coming, tension, soFar, worked, turned: !!from };
-  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} onPick={onPick} dyed={dyed} fill={fill} {...shown} />;
+  return <Drawn sweaterId={sweaterId} size={size} palette={palette} pulse={pulse} onPick={onPick} dyed={dyed} sewn={sewn} fill={fill} {...shown} />;
 };
 
 export default SweaterModel;

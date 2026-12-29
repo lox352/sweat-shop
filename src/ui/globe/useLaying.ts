@@ -1,5 +1,8 @@
 import type { Globe, GlobeKindId } from "../../globe/kinds";
+import type { Fabric } from "../../globe/fabric";
 import type { Layable } from "../../globe/relaid";
+import type { Tension } from "../../pattern/design";
+import type { Embroidered, Sewn } from "./useEmbroidered";
 import { NoKnitting } from "../../library/knitting";
 import type { Lay } from "../../projects/lay";
 import type { Palette } from "../../reading/palette";
@@ -23,7 +26,9 @@ export interface GlobeKit {
   TurnPage: React.FC<{ turning: Turning; palette: Palette }>;
   LaidPage: React.FC<{ turning: Turning; choosing: Choosing }>;
   /** The pages there are after those two, of what is on it. */
-  more: { id: string; label: string; Page: React.FC<{ turning: Turning; crowds: Crowded }> }[];
+  more: { id: string; label: string; Page: React.FC<{ turning: Turning; crowds: Crowded; sewing: Sewn }> }[];
+  /** What can be embroidered on it once it is knitted, of a globe that has any such thing. */
+  embroidered?: (fabric: Fabric, globe: Globe, tension: Tension) => Embroidered;
 }
 
 /** Of each kind: what it is, once it is here, its coming, and whether it could not be had. */
@@ -58,6 +63,9 @@ export const askForLayingAgain = () => {
     it.failed = false;
   }
 };
+
+/** What a kind has, where it is here. */
+export const layingToHand = (kind: GlobeKindId): GlobeKit | undefined => kits[kind].kit;
 
 /**
  * What lays a globe on a jumper, for the page of a design that is one:

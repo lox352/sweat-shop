@@ -97,6 +97,8 @@ export interface ChartOverlay {
   tint?: (id: number) => { fill: string; alpha: number } | undefined;
   /** By round, from 1. */
   strips?: { round: number; fill: string }[];
+  /** Thread sewn over the stitches: the bits of it on each, as reading/sewing has them, and its colour. */
+  thread?: { on: Map<number, number[]>; hex: string };
 }
 
 /** Room to the right of the chart for the round numbers: as wide as three figures, however small a stitch. */
@@ -1028,6 +1030,27 @@ export const paintRegion = (ctx: Ctx2D, region: Region, scene: ChartScene, state
       ctx.fillRect(left[index.column[k]], top(row), width[index.column[k]], height[row]);
     });
     ctx.globalAlpha = 1;
+  }
+  if (overlay?.thread) {
+    const { on, hex } = overlay.thread;
+    ctx.beginPath();
+    visit((k, row) => {
+      const bits = on.get(index.id[k]);
+      if (!bits) return;
+      const c = index.column[k];
+      for (let i = 0; i < bits.length; i += 4) {
+        ctx.moveTo(left[c] + bits[i] * width[c], top(row) + bits[i + 1] * height[row]);
+        ctx.lineTo(left[c] + bits[i + 2] * width[c], top(row) + bits[i + 3] * height[row]);
+      }
+    });
+    ctx.lineCap = "round";
+    // Light or dark, it is seen on whatever it crosses: a line of ink under it.
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.6)";
+    ctx.lineWidth = Math.max(2.4, cell * 0.32);
+    ctx.stroke();
+    ctx.strokeStyle = hex;
+    ctx.lineWidth = Math.max(1.4, cell * 0.2);
+    ctx.stroke();
   }
   if (overlay?.strips) {
     const stripWidth = Math.max(3, Math.round(cell * 0.28));

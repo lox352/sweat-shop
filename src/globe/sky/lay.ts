@@ -46,7 +46,7 @@ const BOX = 3;
 const BANDS = 180 / BOX;
 
 /** Some stitches by which way they look, for the nearest to a direction to be found among a few of them. */
-interface Boxes {
+export interface Boxes {
   /** Where each band of latitude's boxes start, and where each box's stitches do in `places`. */
   band: Int32Array;
   box: Int32Array;
@@ -57,7 +57,7 @@ const roundOf = (x: number, y: number) => (Math.atan2(y, x) + Math.PI) / (2 * Ma
 /** As many boxes round a band as keep them about as wide as they are deep. */
 const boxesIn = (band: number) => Math.max(1, Math.round((360 / BOX) * Math.sin(((band + 0.5) / BANDS) * Math.PI)));
 
-const boxUp = (dir: Float32Array, places: number[]): Boxes => {
+export const boxUp = (dir: Float32Array, places: number[]): Boxes => {
   const band = new Int32Array(BANDS + 1);
   for (let b = 0; b < BANDS; b++) band[b + 1] = band[b] + boxesIn(b);
   const boxOf = places.map((i) => {
@@ -75,10 +75,10 @@ const boxUp = (dir: Float32Array, places: number[]): Boxes => {
 };
 
 const NEAR = Math.cos((REACH * Math.PI) / 180);
-/** The stitch that looks nearest to a direction, or -1 where none does within REACH. */
-const nearest = (dir: Float32Array, { band, box, places }: Boxes, x: number, y: number, z: number): number => {
+/** The stitch that looks nearest to a direction, or -1 where none does within REACH, or closer than that: `near` is the cosine of how close. */
+export const nearest = (dir: Float32Array, { band, box, places }: Boxes, x: number, y: number, z: number, near = NEAR): number => {
   let found = -1;
-  let best = NEAR;
+  let best = near;
   const b = bandOf(z);
   const round = roundOf(x, y);
   for (let c = Math.max(0, b - 1); c <= Math.min(BANDS - 1, b + 1); c++) {
@@ -104,12 +104,12 @@ const nearest = (dir: Float32Array, { band, box, places }: Boxes, x: number, y: 
   return found;
 };
 
-/** The sheets a jumper is of, each one looking any one way only once: the yoke and the body, and each sleeve. */
-const sheetsOf = ({ round, pieces, plain, dir }: Fabric): { each: Boxes[]; all: Boxes } => {
+/** The sheets a jumper is of, each one looking any one way only once: the yoke and the body, and each sleeve. Of each, the stitches `among` has. */
+export const sheetsOf = ({ round, pieces, dir }: Fabric, among: ArrayLike<number | boolean>): { each: Boxes[]; all: Boxes } => {
   const sheets = new Map<string, number[]>();
   const all: number[] = [];
-  for (let i = 0; i < plain.length; i++) {
-    if (!plain[i]) continue;
+  for (let i = 0; i < among.length; i++) {
+    if (!among[i]) continue;
     const piece = pieces[round[i]];
     const sheet = piece === "yoke" ? "body" : piece;
     if (!sheets.has(sheet)) sheets.set(sheet, []);
@@ -120,6 +120,13 @@ const sheetsOf = ({ round, pieces, plain, dir }: Fabric): { each: Boxes[]; all: 
 };
 // Kept for as long as the fabric is, as a sky is turned many times on one.
 const sheetsKept = new WeakMap<Fabric, ReturnType<typeof sheetsOf>>();
+
+/** What stars are laid on: a place that is on a jumper twice, or seen from the chest through a body and a sleeve, has its star on each. */
+export const sheetsFor = (fabric: Fabric, sky: Sky): Boxes[] => {
+  let sheets = sheetsKept.get(fabric);
+  if (!sheets) sheetsKept.set(fabric, (sheets = sheetsOf(fabric, fabric.plain)));
+  return isTwice(sky) || sky.map === "chest" ? sheets.each : [sheets.all];
+};
 
 /** A sky on a fabric. `out` is somewhere to put the yarns, a number for each stitch of it. */
 export const layOut = (fabric: Fabric, sky: Sky, out = new Uint8Array(fabric.ids.length)): Laid => {
@@ -133,10 +140,7 @@ export const layOut = (fabric: Fabric, sky: Sky, out = new Uint8Array(fabric.ids
     yarns[i] = edge[i] >= 0 || short[round[i]] ? Night : (sky.faded ? share[yarns[i]] > dealt[(round[i] % 4) * 4 + ((i - start) % 4)] : yarns[i] >= sky.edge) ? MilkyWay : Night;
   }
 
-  let sheets = sheetsKept.get(fabric);
-  if (!sheets) sheetsKept.set(fabric, (sheets = sheetsOf(fabric)));
-  // A place that is on it twice, or seen from the chest through a body and a sleeve, has its star on each.
-  const on = isTwice(sky) || sky.map === "chest" ? sheets.each : [sheets.all];
+  const on = sheetsFor(fabric, sky);
   const at: number[] = [];
   const beads: BeadId[] = [];
   const taken = new Uint8Array(yarns.length);

@@ -8,10 +8,11 @@ import { currentEdition, forgetEditions, loadEdition } from "../library/editions
 import { decodeEdition } from "../library/editions/format";
 import { loadMaps } from "../library/maps";
 import { keepEdition } from "../library/editions/own";
+import { backupText, parseBackup } from "./backups";
 import { withOwn } from "./lay";
 import { linkOf, readLink } from "./link";
 import { startProject } from "./projects";
-import { NotRemade, remake } from "./remake";
+import { NotRemade, projectOf as projectFrom, remake } from "./remake";
 
 const design = sweaterById("sky-raglan")!;
 const size = design.sizes.find(({ id }) => id === "xs")!;
@@ -68,6 +69,21 @@ describe("a jumper with a sky of its knitter's own", () => {
     expect(new Set(beads).size).toBe(1);
     expect(beads[0] > 0).toBe(sky.stars === "beads");
   }, 30000);
+
+  it("is embroidered or not in its link and its backup, and its pattern is the same either way", async () => {
+    const plain = startProject(design.id, size.id, colourway);
+    const sewn = startProject(design.id, size.id, colourway, {}, undefined, { embroidered: true });
+    expect(sewn.edition).toBe(plain.edition);
+    expect(readLink(linkOf(plain))).not.toHaveProperty("embroidered");
+    const linked = readLink(linkOf(sewn))!;
+    expect(linked.embroidered).toBe(true);
+    expect(projectFrom(linked, await remake(linked).done, true).embroidered).toBe(true);
+    const restored = parseBackup(backupText());
+    expect(restored.map(({ embroidered }) => embroidered).sort()).toEqual([true, undefined]);
+    const wrong = JSON.parse(backupText());
+    wrong.projects[0].embroidered = "yes";
+    expect(() => parseBackup(JSON.stringify(wrong))).toThrow();
+  });
 
   it("is the published one, laid as it is published", async () => {
     expect((await laidWith(publishedSky)).file.edition).toBe(currentEdition(design.id, size.id));

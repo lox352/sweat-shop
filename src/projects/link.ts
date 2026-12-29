@@ -57,6 +57,8 @@ interface Written {
   e?: string;
   /** Knitted from the bottom up. */
   b?: 1;
+  /** Embroidered once it is knitted: see Project.embroidered. */
+  x?: 1;
   p?: number;
   /** Each piece's place, where they are not knitted in the pattern's order: see Project.pieces. */
   k?: number[];
@@ -83,6 +85,8 @@ export interface Linked {
   edition?: string;
   /** Knitted from the bottom up: see Project.bottomUp. */
   bottomUp?: true;
+  /** See Project.embroidered. */
+  embroidered?: true;
   progress: number;
   /** Each piece's place: see Project.pieces. */
   pieces?: number[];
@@ -160,6 +164,7 @@ export const linkOf = (project: Project): string => {
     ...(project.shades && Object.keys(project.shades).length > 0 ? { w: project.shades } : {}),
     ...(project.edition ? { e: project.edition } : {}),
     ...(project.bottomUp ? { b: 1 as const } : {}),
+    ...(project.embroidered ? { x: 1 as const } : {}),
     ...(project.progress > 0 ? { p: project.progress } : {}),
     ...(project.pieces ? { k: project.pieces } : {}),
     ...(project.tension ? { g: [project.tension.stitchesPer10cm, project.tension.roundsPer10cm] } : {}),
@@ -195,6 +200,7 @@ export const readLink = (text: string | null | undefined): Linked | undefined =>
       (written.w !== undefined && !isShadesOf(sweater.slots, written.w)) ||
       (written.e !== undefined && !isEdition(written.e)) ||
       (written.b !== undefined && written.b !== 1) ||
+      (written.x !== undefined && written.x !== 1) ||
       (written.u !== undefined && !isEdition(written.u)) ||
       (written.p !== undefined && !(Number.isSafeInteger(written.p) && written.p > 0)) ||
       (tension !== undefined && !isTension(tension)) ||
@@ -213,6 +219,7 @@ export const readLink = (text: string | null | undefined): Linked | undefined =>
       ...(written.w && Object.keys(written.w).length > 0 ? { shades: written.w } : {}),
       ...(written.e ? { edition: written.e } : {}),
       ...(written.b ? { bottomUp: true as const } : {}),
+      ...(written.x ? { embroidered: true as const } : {}),
       progress: written.p ?? 0,
       // Places that can't be read are let go, as a project's are: see isPieces.
       ...(isPieces(written.k) ? { pieces: written.k } : {}),

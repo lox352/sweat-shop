@@ -1005,8 +1005,9 @@ its children's sizes too, with the sky laid on it by `src/globe/sky/`.
   Milky Way, and the tab says in how many; or they can be left out as it is
   knitted, and Swiss-darned on when it is done.
 - **Colours.** A the night, B the Milky Way, C white, for stars that are
-  knitted: no size as published has any. Five colourways of Spindrift, opening
-  in *Deep space*, Dark Navy and Aubretia.
+  knitted and constellations that are embroidered: no size as published has
+  any. Five colourways of Spindrift, opening in *Deep space*, Dark Navy and
+  Aubretia.
 
 ## The chart's views
 

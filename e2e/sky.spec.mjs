@@ -135,3 +135,25 @@ test("the way back from Start is to where it was chosen, and the white is asked 
   await tab(page, "Start").click();
   await expect(colours).toContainText(/^ColoursDeep space 2 shades, \d+ balls, [\d,]+ beads/, landing);
 });
+
+test("its constellations are embroidered where they are wanted, once it is knitted, and that can be changed on the jumper's own page", async ({ page }) => {
+  await open(page);
+  await turnTo(page, "Constellations");
+  await page.getByRole("button", { name: /^Embroidered/ }).click();
+  await expect(page.locator(".sky-page").last()).toContainText(/\d+ lines of \d+ constellations, in about \d+m of White/, landing);
+  await tab(page, "Start").click();
+  await expect(page.getByRole("button", { name: /^Sky/ })).toContainText("constellations embroidered");
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  const { id, embroidered, made } = await started(page);
+  expect(embroidered).toBe(true);
+  // No part of its pattern, which is the published one.
+  expect(made).toBeUndefined();
+  await page.goto(`#/project/${id.replace("project-", "")}`);
+  await page.getByRole("tab", { name: "This jumper", exact: true }).click();
+  const sewn = page.locator(".jumper-sewn");
+  await expect(sewn).toContainText(/lines of chain stitch, star to star, in about \d+m of White/, landing);
+  await sewn.getByRole("switch").click();
+  await expect.poll(async () => (await started(page)).embroidered).toBeUndefined();
+  await expect(sewn).toContainText("once it is knitted");
+});
