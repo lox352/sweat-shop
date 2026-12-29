@@ -1,5 +1,5 @@
-const version = "e766660608d8211c";
-const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-BqKhyvs9.js","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterStage-ZSuiTLNv.js","assets/index-DO9oivem.js","assets/index-DnsKWnsx.css","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","robots.txt"];
+const version = "2219e247a26e7cc7";
+const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterComparison-O0rTGkIm.js","assets/SweaterStage-C1sqxde9.js","assets/index-BnuyI-Qt.js","assets/index-DnsKWnsx.css","assets/lay-DBekIKgT.js","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","manifest.webmanifest","robots.txt"];
 const prefix = "sweat-shop-static-";
 const cacheName = prefix + version;
 const urlFor = path => new URL(path, self.registration.scope).href;
