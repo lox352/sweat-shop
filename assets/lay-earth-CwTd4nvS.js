@@ -1,4 +1,4 @@
-import{H as l,W as a,l as p,r as A}from"./turn-CXXYveO3.js";import{f as m,d as b}from"./relaid-ixlGcnM-.js";const D=`O1080
+import{H as l,W as a,l as p,r as A}from"./turn-CXXYveO3.js";import{f as m,d as b}from"./relaid-DTWqbSbK.js";const D=`O1080
 O1080
 O1080
 O1080
