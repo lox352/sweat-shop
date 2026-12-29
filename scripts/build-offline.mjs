@@ -13,7 +13,7 @@ const files = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => 
 // fetched only when a knitter asks for the rest of their sweater to be worked
 // out again: see src/library/fit.
 const assets = files("dist").filter(path => !path.endsWith("/sw.js") &&
-  !["shapes", "bodies", "editions", "colourways"].some(dir => path.startsWith(`dist/${dir}/`)) && !/\/fit\.worker-[^/]+\.js$/.test(path)).sort();
+  !["shapes", "bodies", "editions", "colourways", "maps"].some(dir => path.startsWith(`dist/${dir}/`)) && !/\/fit\.worker-[^/]+\.js$/.test(path)).sort();
 const hash = createHash("sha256");
 for (const path of assets) hash.update(path).update(readFileSync(path));
 const template = readFileSync("scripts/service-worker.js", "utf8");

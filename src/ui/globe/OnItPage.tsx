@@ -32,7 +32,7 @@ const OnItPage: React.FC<{ turning: Turning; crowds: Crowded }> = ({ turning, cr
       </ul>
       <section aria-labelledby={heading}>
         <h3 id={heading}>Yarns in a round</h3>
-        <div className="earth-yarns">
+        <div className="earth-choices">
           <OptionCard
             className="earth-place"
             label="All the map has"

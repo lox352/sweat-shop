@@ -3,6 +3,7 @@ import { joinedAt } from "../library/editions/difference";
 import { type EditionFile, decodeEdition } from "../library/editions/format";
 import { asEdition } from "../library/editions/own";
 import { type Fitted, askForFit } from "../library/fit";
+import { loadMaps } from "../library/maps";
 import type { SweaterStitches } from "../pattern/knitted";
 import type { Linked } from "./link";
 import { type Project, type ProjectFit, currentVersion } from "./projects";
@@ -89,7 +90,12 @@ export const remake = (linked: Linked, progress?: (fraction: number) => void): {
         const { withOwnEarth } = await import("./lay").catch(() => {
           throw new NotRemade("What lays its Earth on it could not be fetched. Check your connection and try again.");
         });
-        ({ file, twin } = await withOwnEarth(sweater, sizeId, { down, ...(linked.bottomUp ? { up: knitting } : {}) }, at, step.lay));
+        const maps = step.lay.map
+          ? await loadMaps(sweater.globe.maps, sizeId).catch(() => {
+              throw new NotRemade("The map its Earth is laid by could not be fetched. Check your connection and try again.");
+            })
+          : undefined;
+        ({ file, twin } = await withOwnEarth(sweater, sizeId, { down, ...(linked.bottomUp ? { up: knitting } : {}) }, at, step.lay, maps));
         knitting = decodeEdition(file);
       } else {
         const whole = step.round === undefined;

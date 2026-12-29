@@ -35,6 +35,8 @@ export interface Fabric {
   ids: Int32Array;
   /** Which way each looks in the jumper's own frame, three numbers a stitch: see turn. */
   dir: Float32Array;
+  /** How far round the jumper each is, by where its column comes from at the neck: 0 at the middle of the back, to 1. */
+  turn: Float64Array;
   /** The round each is in, of the knitting's from the seam, and how many of those there are. */
   round: Int32Array;
   rounds: number;
@@ -122,7 +124,7 @@ export const fabricOf = (knitting: Knitting, cmPerUnit: number, hang?: Hang): Fa
     const parent = worksInto(stitches[id]).find((p) => index[p] >= 0);
     if (parent !== undefined) below[i] = index[parent];
   });
-  return { ids: Int32Array.from(ids), dir, round, rounds: rounds.length, below, edge, edges };
+  return { ids: Int32Array.from(ids), dir, turn: Float64Array.from(ids, (id) => turn[id]), round, rounds: rounds.length, below, edge, edges };
 };
 
 /**

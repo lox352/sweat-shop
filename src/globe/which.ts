@@ -1,13 +1,14 @@
 import type { OnTheMap } from "./earth";
+import { type Laying, hasSeam, mapIds } from "./maps";
 import type { Turn } from "./turn";
 
 /**
- * Which Earth is laid on a jumper: how it is turned, what is on it and in how
- * many yarns. This is all of one that is kept, and all that a page needs to
+ * Which Earth is laid on a jumper: how it is turned and laid, what is on it
+ * and in how many yarns. This is all of one that is kept, and all that a page needs to
  * know of one until it is drawn: the map itself, and the laying of it, are
  * lay's and laid's, which are fetched only for a design that is a globe.
  */
-export interface Earth extends Turn, OnTheMap {
+export interface Earth extends Turn, OnTheMap, Laying {
   /** Kept to Fair Isle's two yarns a round. */
   two: boolean;
 }
@@ -33,6 +34,8 @@ export const keptEarth = (earth: Earth): Earth => ({
   seaIce: earth.seaIce,
   newZealand: earth.newZealand,
   two: earth.two,
+  ...(earth.map ? { map: earth.map } : {}),
+  ...(earth.seam && hasSeam(earth.map) ? { seam: true as const } : {}),
 });
 
 /** Whether something read back is an Earth, as it is kept. */
@@ -43,10 +46,12 @@ export const isEarth = (value: unknown): value is Earth => {
       const degrees = earth[key];
       return typeof degrees === "number" && Math.abs(degrees) <= most[key] && hundredths(degrees) === degrees;
     }) &&
-    (["seaIce", "newZealand", "two"] as const).every((key) => typeof earth[key] === "boolean");
+    (["seaIce", "newZealand", "two"] as const).every((key) => typeof earth[key] === "boolean") &&
+    (earth.map === undefined || mapIds.includes(earth.map)) &&
+    (earth.seam === undefined || (earth.seam === true && hasSeam(earth.map)));
 };
 
-const earthKeys = ["lat", "lon", "tilt", "seaIce", "newZealand", "two"] as const;
+const earthKeys = ["lat", "lon", "tilt", "seaIce", "newZealand", "two", "map", "seam"] as const;
 
 /** Whether two Earths are the same one. */
 export const sameEarth = (a: Earth, b: Earth): boolean => earthKeys.every((key) => a[key] === b[key]);

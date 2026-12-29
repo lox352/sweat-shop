@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "settle": "node scripts/settle.mjs",
     "editions": "node scripts/editions.mjs",
+    "maps": "node scripts/maps.mjs",
     "bench": "node scripts/bench.mjs",
     "budgets": "node scripts/budgets.mjs"
   },

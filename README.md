@@ -229,6 +229,16 @@ other: a sequence of stitches, each with its yarn.
   its longitude from where its column begins at the neck, its latitude from
   how far down the jumper it is, by a map that keeps shapes true as the jumper
   hangs. This depends on the knitting alone.
+- **Or by another map** (`maps.ts`, `mapped.ts`): shapes kept true from the
+  body on down the sleeves beside it, or sizes, or simply what is seen from
+  the middle of the chest. These are worked out on a jumper as it hangs, a
+  place for every stitch at once, which no page could wait for; so they are
+  worked out beforehand by jumpers.whichlooklike.earth, whose maps they are,
+  and kept as small tables of which way each piece looks (`npm run maps`, and
+  `public/maps/`). A table is within a stitch of what was worked out, or a few
+  at the back of the neck, and one does for every tension and both ways up. A
+  map that can't be fetched leaves the Earth laid as the jumper is published,
+  and the page says so.
 - **How the globe is turned** inside the jumper (`turn.ts`): the place at the
   middle of the front, and how far north leans.
 - **What is there** (`earth.ts`), and so the yarn (`dye.ts`): the cell of the
@@ -237,19 +247,20 @@ other: a sequence of stitches, each with its yarn.
 
 A knitter's own Earth is laid on the knitting there is: the published
 edition's, or one worked out for their tension (`laid.ts`). It is the same
-stitches in the same order, in other yarns and with their floats caught
-again. From the bottom up it is laid on the jumper from the neck down, and
-each stitch takes its twin's yarn. What comes of it is an edition of the
-project's own, and how it was made is kept with it as everything else is: a
-step that says how the globe is turned and what is on it. It is laid before
-the cast-on, and the pattern's updates are not joined to it: they have the
-design's Earth and not the knitter's.
+stitches in the same order, in other yarns and with their floats caught again.
+From the bottom up it is laid on the jumper from the neck down, and each
+stitch takes its twin's yarn. What comes of it is an edition of the project's
+own, and how it was made is kept with it as everything else is: a step that
+says how the globe is turned, how it is laid and what is on it. It is laid
+before the cast-on, and the pattern's updates are not joined to it: they have
+the design's Earth and not the knitter's.
 
 The map is 17KB and how each size hangs another 11, which only a globe wants.
-So which Earth a jumper has - its turn, and what is on it (`which.ts`) - is all
-the site's pages know of one, and the rest is fetched when there is one to lay.
+So which Earth a jumper has - its turn, its map and what is on it (`which.ts`) -
+is all the site's pages know of one, and the rest is fetched when there is one
+to lay.
 
-Turning the Earth is only the last two of those three, a few milliseconds' work. Every
+Turning the Earth is only the last two of those, a few milliseconds' work. Every
 device comes to the same jumper stitch for stitch, since a jumper is named by
 its knitting: directions are kept to a millionth, and an edge between two
 cells belongs to one of them by a hair.
@@ -513,9 +524,12 @@ The rules every screen keeps, so that none has to be learnt twice:
   from. The jumper on the stage turns with it as it is dragged, since only its
   yarns change; its chart, its wool and its pictures follow once the globe has
   been let go, and left a moment (`useTurning.ts`). Dragging the jumper itself
-  still turns the jumper. The tab's second page is what is on it: the sea ice
-  and New Zealand, on or off, and whether a round has all the yarns the map
-  does or Fair Isle's two, with how many of this jumper's rounds that is about.
+  still turns the jumper. The tab's second page is how it is laid, each map
+  said by what it keeps and what it costs, with what happens under the arms
+  asked only of the two it is a question for. Its third is what is on it: the
+  sea ice and New Zealand, on or off, and whether a round has all the yarns the
+  map does or Fair Isle's two, with how many of this jumper's rounds that is
+  about.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.
@@ -544,7 +558,7 @@ and what comes back is an edition of the project's own, kept on the device
 | `src/physics/` | Posing a sweater, and settling it on a body. | `pattern`, `body` |
 | `src/worn/` | The shape a settled sweater hangs in, and any knitting of the size laid on it. | `pattern` |
 | `src/globe/` | A globe laid on a knitted sweater: which way each stitch looks, and the yarn of what is there. | `pattern` |
-| `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes, bodies. The only place that knows an address. | `pattern`, `body`, `worn` |
+| `src/library/` | What was published, fetched and decoded: the catalogue, editions, shapes, bodies, a globe's maps. The only place that knows an address. | `pattern`, `body`, `worn`, `globe` |
 | `src/reading/` | What is read off a knitted sweater: the chart's layout, the rounds as counted, the views, the pieces that can be knitted in any order and where each one is, yardage, colours. | `pattern` |
 | `src/projects/` | What the knitter owns: projects, their links and backups, settings, knitting time. | the above |
 | `src/ui/` | The pages, the chart, the sweater in three dimensions. | all but `compiler` |

@@ -2,8 +2,11 @@ import type { Design, Tension } from "../pattern/design";
 import { floatCatches } from "../pattern/floats";
 import type { SweaterStitches } from "../pattern/knitted";
 import { type Stitch, isFabric } from "../pattern/Stitch";
+import { cmPerUnit } from "../constants";
 import type { Fabric } from "./fabric";
 import { layable, slots, yarnsOf } from "./lay";
+import { mapped } from "./mapped";
+import type { Laying, Maps } from "./maps";
 import type { Earth } from "./which";
 
 /**
@@ -24,14 +27,36 @@ const dyed = (knitted: SweaterStitches, slotOf: (stitch: Stitch, made: Stitch[])
   return { ...knitted, stitches, knitting: { ...knitted.knitting, stitches } };
 };
 
-/** What an Earth is laid on: a globe's design, knitted from the neck down in a size at a tension. See lay's layable. */
-export const layableOf = (design: Pick<Design, "globe">, sizeId: string, knitted: SweaterStitches, tension: Tension): Fabric => {
+/**
+ * What an Earth is laid on: a jumper's fabric, as the way it is to be laid
+ * has it looking. Nothing, for a way that wants maps which are not to hand.
+ */
+export type Layable = (how: Laying) => Fabric | undefined;
+
+/**
+ * A globe's design, knitted from the neck down in a size at a tension, to lay
+ * an Earth on: see lay's layable. `maps` has the size's other maps, once they
+ * are fetched: see library/maps. The last way asked for is kept, as an Earth
+ * is turned many times for each time it is laid another way.
+ */
+export const layableOf = (design: Pick<Design, "globe">, sizeId: string, knitted: SweaterStitches, tension: Tension, maps: () => Maps | undefined = () => undefined): Layable => {
   if (!design.globe) throw new Error("there is no globe on this design");
-  return layable(knitted.knitting, design.globe.yoke, sizeId, tension);
+  const published = layable(knitted.knitting, design.globe.yoke, sizeId, tension);
+  let last: { map: Laying["map"]; seam: Laying["seam"]; fabric: Fabric } | undefined;
+  return ({ map, seam }) => {
+    if (!map) return published;
+    if (last?.map === map && last.seam === seam) return last.fabric;
+    const theirs = maps();
+    if (!theirs) return undefined;
+    last = { map, seam, fabric: mapped(knitted.knitting, published, theirs, { map, seam }, knitted.knitting.roundHeight * cmPerUnit(tension)) };
+    return last.fabric;
+  };
 };
 
 /** An Earth on a jumper knitted from the neck down. */
-export const withEarth = (knitted: SweaterStitches, fabric: Fabric, earth: Earth): SweaterStitches => {
+export const withEarth = (knitted: SweaterStitches, on: Layable, earth: Earth): SweaterStitches => {
+  const fabric = on(earth);
+  if (!fabric) throw new Error("the maps this Earth is laid by have not been fetched");
   const yarns = yarnsOf(fabric, earth);
   const slotOf = new Map<number, string>();
   fabric.ids.forEach((id, i) => slotOf.set(id, slots[yarns[i]]));
