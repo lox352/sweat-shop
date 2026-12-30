@@ -1,5 +1,5 @@
-const version = "287dbded64ba3416";
-const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-CLUJEPJ0.js","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterStage-v5GFMQ-G.js","assets/Turner-BQMuCpSk.css","assets/Turner-xdamcB4n.js","assets/index-5nIWihTP.css","assets/index-BWOLkXVf.js","assets/lay-Cd8OJXNK.js","assets/lay-earth-CwTd4nvS.js","assets/lay-sky-h3rIqUql.js","assets/laying-IMB70ZC8.js","assets/laying-K-SZr-6b.js","assets/relaid-DTWqbSbK.js","assets/turn-CXXYveO3.js","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","licences/d3-celestial.txt","manifest.webmanifest","robots.txt"];
+const version = "d5dbb6459267ff7e";
+const assets = ["404.html","apple-touch-icon.png","assets/SweaterComparison-CpS5kdbF.js","assets/SweaterComparison-D1KKs_NQ.css","assets/SweaterStage-Cgn0_nzO.js","assets/Turner-C1waPCtg.js","assets/Turner-TkQpnzx7.css","assets/index-5nIWihTP.css","assets/index-BdjNy932.js","assets/lay-COwQnqr7.js","assets/lay-earth-_SDve_iE.js","assets/lay-sky-ZiitjWmL.js","assets/laying-B4EFzXkU.js","assets/laying-BTz7aHRx.js","assets/relaid-Du3bvazm.js","assets/turn-CXXYveO3.js","assets/yarns-DUEtMSL5.js","favicon.svg","fonts/README.md","fonts/fonts.css","fonts/oswald-variable.woff2","fonts/source-sans-3-italic.woff2","fonts/source-sans-3-variable.woff2","icon-192.png","icon-512.png","icon-maskable-512.png","index.html","licences/d3-celestial.txt","licences/towns.txt","manifest.webmanifest","robots.txt"];
 const prefix = "sweat-shop-static-";
 const cacheName = prefix + version;
 const urlFor = path => new URL(path, self.registration.scope).href;
@@ -14,7 +14,7 @@ const stamp = urlFor("__installed__");
  * every release after. But not a shape as they were before they were
  * surfaces, a file of every stitch's place, which nothing reads now.
  */
-const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/", "maps/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
+const keeps = url => ["editions/", "shapes/", "bodies/", "colourways/", "maps/", "places/"].some(dir => url.startsWith(urlFor(dir))) && !/\/shapes\/[^/]+\.json$/.test(url);
 /** Where shapes settled on the device were kept, when they were. */
 const retired = "sweat-shop-shapes";
 
