@@ -7,8 +7,8 @@ import "../globe.css";
 const ConstellationsPage: React.FC<{ sewing: Sewn }> = ({ sewing: { on, set, comes, yarn } }) => (
   <div className="earth-on-it sky-page">
     <div className="earth-choices">
-      <OptionCard className="earth-place" label="Stars alone" about="Nothing between them" chosen={!on} onChoose={() => set(false)} />
       <OptionCard className="earth-place" label="Embroidered" about="In chain stitch, star to star" chosen={on} onChoose={() => set(true)} />
+      <OptionCard className="earth-place" label="Stars alone" about="Nothing between them" chosen={!on} onChoose={() => set(false)} />
     </div>
     <p className="quiet" role="status">
       {on && comes

@@ -112,8 +112,10 @@ test("its stars are beads or white yarn, as many as are wanted, and the Milky Wa
   expect((await started(page)).made.steps[0].lay).toMatchObject({ lon: 83.8, stars: "yarn", faintest: 4, faded: true, outside: true });
 });
 
-test("the way back from Start is to where it was chosen, and the white is asked for only while there are stars in it", async ({ page }) => {
+test("the way back from Start is to where it was chosen, and the white is asked for only while there are stars or lines in it", async ({ page }) => {
   await open(page);
+  await turnTo(page, "Constellations");
+  await page.getByRole("button", { name: /^Stars alone/ }).click();
   await turnTo(page, "Stars");
   await page.getByRole("button", { name: /^White yarn/ }).click();
   await tab(page, "Start").click();
@@ -134,15 +136,24 @@ test("the way back from Start is to where it was chosen, and the white is asked 
   await page.getByRole("button", { name: /^Beads/ }).click();
   await tab(page, "Start").click();
   await expect(colours).toContainText(/^ColoursDeep space 2 shades, \d+ balls, [\d,]+ beads/, landing);
+  // With nothing else chosen of it, to where the lines were left off; and with them on, the white again, as it was changed.
+  const sky = page.getByRole("button", { name: /^Sky/ });
+  await expect(sky).toContainText("no embroidery");
+  await sky.click();
+  await expect(page.getByRole("tablist", { name: "Sky: its pages" }).getByRole("tab", { name: "Constellations" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: /^Embroidered/ }).click();
+  await tab(page, "Start").click();
+  await expect(colours).toContainText("Your own, from Deep space 3 shades", landing);
+  await expect(sky).not.toContainText("embroidery");
 });
 
-test("its constellations are embroidered where they are wanted, once it is knitted, and that can be changed on the jumper's own page", async ({ page }) => {
+test("its constellations are embroidered unless they are not wanted, once it is knitted, and that can be changed on the jumper's own page", async ({ page }) => {
   await open(page);
   await turnTo(page, "Constellations");
-  await page.getByRole("button", { name: /^Embroidered/ }).click();
+  await expect(page.getByRole("button", { name: /^Embroidered/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".sky-page").last()).toContainText(/\d+ lines of \d+ constellations, in about \d+m of White/, landing);
   await tab(page, "Start").click();
-  await expect(page.getByRole("button", { name: /^Sky/ })).toContainText("constellations embroidered");
+  await expect(page.getByRole("button", { name: /^Colours/ })).toContainText("3 shades");
   await page.getByRole("button", { name: "Start knitting" }).click();
   await expect(page).toHaveURL(/\/chart/, landing);
   const { id, embroidered, made } = await started(page);
@@ -156,6 +167,31 @@ test("its constellations are embroidered where they are wanted, once it is knitt
   await sewn.getByRole("switch").click();
   await expect.poll(async () => (await started(page)).embroidered).toBeUndefined();
   await expect(sewn).toContainText("once it is knitted");
+});
+
+test("the white its constellations are sewn in can be changed, though the wools were up before the lines were worked out", async ({ page }) => {
+  await open(page);
+  await tab(page, "Start").click();
+  await page.getByRole("button", { name: "Start knitting" }).click();
+  await expect(page).toHaveURL(/\/chart/, landing);
+  const { id } = await started(page);
+  // What works them out is held up until the wools are.
+  let come;
+  const held = new Promise((resolve) => (come = resolve));
+  await page.route(/\/assets\/laying-/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("about:blank");
+  await page.goto(`#/project/${id.replace("project-", "")}`);
+  await page.getByRole("tab", { name: "Wool", exact: true }).click();
+  await page.locator(".pages-foot").getByRole("button", { name: /^Change wool/ }).click();
+  const wools = page.getByRole("group", { name: "Your wools" }).getByRole("button");
+  await expect(wools).toHaveCount(2);
+  come();
+  await expect(wools).toHaveCount(3, landing);
+  await wools.filter({ has: page.locator("xpath=self::*[starts-with(@aria-label, 'White')]") }).click();
+  await expect(page.locator(".shades-yarn strong")).toHaveText("White 304");
 });
 
 test("the sky can be the one over a town on a night, standing or lying down, and is still there after a look elsewhere", async ({ page }) => {

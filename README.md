@@ -319,8 +319,8 @@ boundaries are © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors, under the ODbL. The page says so, and so does
 `public/licences/towns.txt`.
 
-**The constellations are embroidered** (`sky/embroider.ts`), where a knitter
-wants them: their stick figures, d3-celestial's too, a line of chain stitch
+**The constellations are embroidered** (`sky/embroider.ts`), unless a knitter
+would rather not: their stick figures, d3-celestial's too, a line of chain stitch
 from each star to the next. It is done once the jumper is knitted, so none of
 it is in the pattern. The project keeps only that it is wanted (`embroidered`),
 which can be changed at any time, and the lines are worked out from its sky:
@@ -569,8 +569,8 @@ The rules every screen keeps, so that none has to be learnt twice:
   stitch with the glass that lies at the foot of the stage, which is dragged
   over the jumper (`Glass.tsx`; dragging anywhere else turns it). Or it is
   picked from the strip of them all, or from the chart, which takes the stage
-  with the jumper small in its corner. It pulses once, the rest left as they
-  are to be matched to. A shade tapped is in the jumper at once, and can be
+  with the jumper small in its corner. It pulses once, in stitches and in
+  embroidery, the rest left as they are to be matched to. A shade tapped is in the jumper at once, and can be
   taken back. They are laid out by colour, near enough to tap, with their
   numbers, and pinched out to every one at once or in to their names
   (`ShadeCard.tsx`); another yarn's are behind the line that says which this
@@ -609,7 +609,8 @@ The rules every screen keeps, so that none has to be learnt twice:
   and how it is laid is its third. Then come the stars: beads or stitches of
   white yarn, how many of them, and in how many rounds white is a third yarn;
   the Milky Way, solid to one of five outlines or faded out through them all.
-  And its last is the constellations, to be embroidered over it or not.
+  And its last is the constellations, which are embroidered over it unless they
+  are asked to be left off.
 - **One scale of type and one corner**, named in `src/index.css`
   (`--text-xs` to `--text-display`, `--radius`). A size or a radius that is
   not one of them is a mistake.

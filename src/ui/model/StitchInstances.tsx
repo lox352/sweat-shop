@@ -7,6 +7,7 @@ import { neighboursOf } from "./neighbours";
 import type { Pulse } from "../../reading/palette";
 import { createStitchGeometry, createStitchMaterial } from "./stitch-quad";
 import { squareStitch } from "./stitch-frame";
+import { usePulse } from "./usePulse";
 
 interface StitchInstancesProps {
   stitches: Stitch[];
@@ -60,10 +61,6 @@ const colour = new THREE.Color();
 
 /** How fast a stitch fades in once it has been worked, per second. */
 const fadeRate = 3.5;
-
-/** How long a wool pointed out takes to go to its other colour and back, in milliseconds, and how far it goes. */
-const pulseTime = 620;
-const pulseReach = 0.85;
 
 /** How many stitches to place in one frame. See placedUpTo. */
 const placeChunk = 20000;
@@ -139,39 +136,19 @@ const StitchInstances: React.FC<StitchInstancesProps> = ({
   /*
    * And which are in the wool being pointed out. The colours themselves are
    * left alone: the shader takes the marked stitches to the other colour and
-   * back, so that a pulse costs a frame the setting of one number, whatever
-   * the size. One pointed out before the sweater was here has been seen.
+   * back. See usePulse.
    */
-  const pointed = useRef(pulse);
-  const pulsed = useRef<number | "due">();
   useEffect(() => {
     if (geometry.getAttribute("marked")?.count !== drawn.length) {
       geometry.setAttribute("marked", new THREE.InstancedBufferAttribute(new Float32Array(drawn.length), 1));
     }
-    if (pulse) {
-      const marked = geometry.getAttribute("marked") as THREE.InstancedBufferAttribute;
-      const slots = new Set<string>(pulse.slots);
-      drawn.forEach((stitch, index) => (marked.array[index] = slots.has(stitch.slot) ? 1 : 0));
-      marked.needsUpdate = true;
-      pulsing.pulseTo.value.set(pulse.to);
-    }
-    if (pulse === pointed.current) return;
-    pointed.current = pulse;
-    pulsing.pulse.value = 0;
-    pulsed.current = pulse && "due";
-    invalidate();
-  }, [drawn, pulse, pulsing, geometry, invalidate]);
-
-  useFrame(() => {
-    if (pulsed.current === undefined) return;
-    // From the first frame drawn of it, however long that was in coming.
-    if (pulsed.current === "due") pulsed.current = performance.now();
-    const gone = (performance.now() - pulsed.current) / pulseTime;
-    if (gone >= 1) pulsed.current = undefined;
-    // Shown and put away, for somebody who would rather nothing moved.
-    pulsing.pulse.value = gone >= 1 ? 0 : reducedMotion ? pulseReach : pulseReach * Math.sin(gone * Math.PI) ** 2;
-    if (gone < 1) invalidate();
-  });
+    if (!pulse) return;
+    const marked = geometry.getAttribute("marked") as THREE.InstancedBufferAttribute;
+    const slots = new Set<string>(pulse.slots);
+    drawn.forEach((stitch, index) => (marked.array[index] = slots.has(stitch.slot) ? 1 : 0));
+    marked.needsUpdate = true;
+  }, [drawn, pulse, geometry]);
+  usePulse(pulse, pulsing, reducedMotion);
 
   /*
    * A different sweater, or the same one somewhere else - or turned the other

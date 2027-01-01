@@ -36,6 +36,8 @@ export interface GlobeKind {
   chosen(globe: Globe): string[];
   /** The page of its tab where the first of that is chosen, where there is any: see useLaying's kits, whose pages they are. */
   chosenOn(globe: Globe): string | undefined;
+  /** Whether it has anything to be embroidered on it once it is knitted, which it then is unless a knitter would rather not. */
+  embroidered: boolean;
 }
 
 export const kinds: Record<GlobeKindId, GlobeKind> = {
@@ -51,6 +53,7 @@ export const kinds: Record<GlobeKindId, GlobeKind> = {
     lean: (globe) => leanOf(globe),
     chosen: (globe) => particulars(globe as Earth),
     chosenOn: (globe) => (globe.map ? "laid" : particulars(globe as Earth).length > 0 ? "on-it" : undefined),
+    embroidered: false,
   },
   sky: {
     name: "Sky",
@@ -67,6 +70,7 @@ export const kinds: Record<GlobeKindId, GlobeKind> = {
       const { map, outside, stars, faintest, edge, faded } = globe as Sky;
       return map || outside ? "laid" : stars !== publishedSky.stars || faintest !== publishedSky.faintest ? "stars" : faded || edge !== publishedSky.edge ? "milky-way" : undefined;
     },
+    embroidered: true,
   },
 };
 
