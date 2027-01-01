@@ -1,1 +1,0 @@
-import{k as e,a as s}from"./index-BdjNy932.js";import{l as m,a as k}from"./relaid-Du3bvazm.js";const y=async(l,a,i,{down:n,up:r},w,o,c)=>{const f=l(n,m(a,i,n,w,()=>c),e(o).keep(o)),t=await s(f,a.id,i);return r?{file:await s(k(r,f,t.edition),a.id,i),twin:t}:{file:t}};export{y as withOwn};
