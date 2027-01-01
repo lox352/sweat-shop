@@ -268,15 +268,23 @@ const SweaterPage: React.FC<{ sweaterId: string }> = ({ sweaterId }) => {
   // A sweater recalculated is not the one a printed list of wool was for, and its stitches are the knitter's.
   const carriesAll = !!sweater.globe;
   // What is embroidered on it once it is knitted, where that is wanted: of the globe it has come to rest on, and by the stitches it has laid on it.
-  // It is a good part of a second's work on a phone, so the page shows what was chosen first - or is there, to begin with - and this when it comes.
-  const [there, setThere] = useState(false);
-  useEffect(() => setThere(true), []);
-  const sewnFor = useDeferredValue(there && embroidered ? asLaid.globe : undefined);
+  // It is a good part of a second's work on a phone, so the page shows what was chosen first, a sky or a size - or is there, to begin with - and this when it comes.
+  const toSew = useMemo(() => (embroidered && laying?.embroidered ? { globe: asLaid.globe, layable, madeAt, embroider: laying.embroidered } : undefined), [embroidered, laying, asLaid.globe, layable, madeAt]);
+  const [sewnFor, setSewnFor] = useState<typeof toSew>();
+  useEffect(() => {
+    // Once that has been drawn, and not only handed over to be: a render left till later can still come before the next frame.
+    let after: number | undefined;
+    const drawn = window.requestAnimationFrame(() => (after = window.setTimeout(() => setSewnFor(toSew))));
+    return () => {
+      window.cancelAnimationFrame(drawn);
+      window.clearTimeout(after);
+    };
+  }, [toSew]);
   const worked = useMemo(() => {
-    const fabric = sewnFor && laying?.embroidered ? layable()(sewnFor) : undefined;
-    return fabric && laying?.embroidered?.(fabric, sewnFor!, madeAt);
-  }, [sewnFor, laying, layable, madeAt]);
-  const comes = embroidered && sewnFor === asLaid.globe ? worked : undefined;
+    const fabric = sewnFor?.layable()(sewnFor.globe);
+    return fabric && sewnFor!.embroider(fabric, sewnFor!.globe, sewnFor!.madeAt);
+  }, [sewnFor]);
+  const comes = sewnFor === toSew ? worked : undefined;
   const sewing = { on: embroidered, set: setEmbroidered, comes, yarn: yarnFor(palette, sewnIn).name };
   const knittedMetres = useMemo(
     () => (pageOf ? metresFor({ carriesAll }, stitches, rounds, yarnPerStitch(size, pageOf.tension)) : metresFor({ yardage: size.yardage, carriesAll }, stitches, rounds)),

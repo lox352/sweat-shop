@@ -73,7 +73,12 @@ const Customise: React.FC<{
   onShow: (showing: Showing | undefined) => void;
 }> = ({ sweater, built, colourway, overrides, metres, onChange, onReset, onDone, first, onShow }) => {
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.
-  const [together] = useState(() => ballsOf(colourway, metres, overrides).filter((ball) => ball.metres > 0).map((ball) => ball.slots));
+  const wooled = (some: Record<string, number>) => ballsOf(colourway, some, overrides).filter((ball) => ball.metres > 0).map((ball) => ball.slots);
+  const [together, setTogether] = useState(() => wooled(metres));
+  // And what is only known of once it is open: what a sky's lines are sewn in, worked out after the page is there.
+  const listed = new Set(together.flat());
+  const late = wooled(Object.fromEntries(Object.entries(metres).filter(([slot]) => !listed.has(slot)))).map((slots) => slots.filter((slot) => !listed.has(slot)));
+  if (late.length > 0) setTogether([...together, ...late]);
   /** The yarn picked, for the wool it is of; and how many have been, so that the same one picked again is pointed out again, and its shade gone back to. */
   const [picked, setPicked] = useState<{ slot: SlotId; time: number }>({ slot: first?.[0] ?? together[0][0], time: 0 });
   /** The shade a finger is passing over, in that wool's place. */
