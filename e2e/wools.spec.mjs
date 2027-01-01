@@ -12,9 +12,9 @@ const pictured = async (page) => {
   return (await page.screenshot({ clip: { x: x + edge, y, width: width - 2 * edge, height: height - edge } })).toString("base64");
 };
 
-/** The felines' page, with their wools up to be changed. */
-const changeWool = async (page) => {
-  await page.goto("#/sweater/feline-raglan?tab=colours");
+/** A design's page, the felines' to begin with, with its wools up to be changed. */
+const changeWool = async (page, design = "feline-raglan") => {
+  await page.goto(`#/sweater/${design}?tab=colours`);
   await page.locator(".pages-foot").getByRole("button", { name: /^Change wool/ }).click();
   return page.getByRole("dialog", { name: "Customise the colours" });
 };
@@ -22,9 +22,10 @@ const changeWool = async (page) => {
 const wool = (page, name) => page.getByRole("group", { name: "Your wools" }).getByRole("button", { name, exact: true });
 const changing = (page) => page.locator(".shades-yarn strong");
 
-test("a wool chosen pulses once on the jumper, and the others keep their colours", async ({ page }) => {
+// The night sky's white is in none of its stitches: it is what its constellations are embroidered in.
+for (const [design, name] of [["feline-raglan", "Poppy 524"], ["sky-raglan", "White 304"]]) test(`a wool chosen pulses once on the jumper, and the others keep their colours: ${name}`, async ({ page }) => {
   await page.clock.install();
-  await changeWool(page);
+  await changeWool(page, design);
   await expect(page.locator(".stage .sweater-canvas canvas")).toBeVisible();
   // Until the jumper is whole and still.
   let last;
@@ -36,7 +37,7 @@ test("a wool chosen pulses once on the jumper, and the others keep their colours
     .toBe(true);
   const still = last;
   await page.clock.pauseAt(new Date(Date.now() + 3600_000));
-  await wool(page, "Poppy 524").click();
+  await wool(page, name).click();
   /*
    * On by a jump, not a frame at a time: every frame of the jumper is drawn
    * by the processor where there is nothing else to draw it, a second and a
@@ -49,7 +50,7 @@ test("a wool chosen pulses once on the jumper, and the others keep their colours
   // And is over: the jumper is as it was, every wool of it, while the shades are chosen from.
   await page.clock.fastForward(1000);
   await page.clock.runFor(16);
-  await expect(changing(page)).toHaveText("Poppy 524");
+  await expect(changing(page)).toHaveText(name);
   expect((await pictured(page)) === still, "it is as it was").toBe(true);
 });
 

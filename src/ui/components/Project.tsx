@@ -819,9 +819,8 @@ const ProjectView: React.FC<{
   const [showing, setShowing] = useState<Showing>();
   const onStage = showing?.palette ?? palette;
   // Over its wool the jumper is whole, so what is sewn on it is there too, in the wool being tried.
-  const stagedHex = yarnFor(onStage, sewnIn).hex;
   const onWhole = shownTab === "wool" || !!sewn;
-  const sewnOnStage = useMemo(() => (embroidery && onWhole ? { lines: embroidery.lines, hex: stagedHex } : undefined), [embroidery, onWhole, stagedHex]);
+  const sewnOnStage = useMemo(() => (embroidery && onWhole ? { lines: embroidery.lines, slot: sewnIn } : undefined), [embroidery, onWhole]);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // Only the wool this size knits: a smaller size leaves the last bands' colours out.

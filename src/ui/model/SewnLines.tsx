@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
+import type { Pulse } from "../../reading/palette";
 import type { Sewing } from "../../reading/sewing";
+import { pulseUniforms, usePulse } from "./usePulse";
 
 /** How long a link of chain stitch is, and how wide and how deep, in centimetres. */
 const [LINK, WIDE, DEEP] = [0.4, 0.13, 0.09];
@@ -11,18 +13,25 @@ const SMOOTH = 8;
 const matrix = new THREE.Matrix4();
 const [here, along, out, side] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
-/** Shaded as the beads are, by the light the stitches are seen by: see Beads. */
+/**
+ * Shaded as the beads are, by the light the stitches are seen by: see Beads.
+ * Pointed out (see usePulse), it swells and whitens: a thread is too thin for
+ * a change of colour alone to be seen, and a pale one that darkened would only
+ * fade into the dark wool it is on.
+ */
 const createMaterial = () => {
   const material = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const pulse = pulseUniforms();
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = `varying vec3 vFacing;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  vFacing = normalMatrix * mat3(instanceMatrix) * normal;")}`;
-    shader.fragmentShader = `varying vec3 vFacing;\n${shader.fragmentShader.replace(
+    Object.assign(shader.uniforms, pulse);
+    shader.vertexShader = `varying vec3 vFacing;\nuniform float pulse;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n  transformed.yz *= 1.0 + 2.5 * pulse;\n  vFacing = normalMatrix * mat3(instanceMatrix) * normal;")}`;
+    shader.fragmentShader = `varying vec3 vFacing;\nuniform float pulse;\n${shader.fragmentShader.replace(
       "#include <color_fragment>",
-      "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(-0.4, 0.7, dot(normalize(vFacing), normalize(vec3(-0.35, 0.5, 0.79)))));",
+      "#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), pulse);\n  diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(-0.4, 0.7, dot(normalize(vFacing), normalize(vec3(-0.35, 0.5, 0.79)))));",
     )}`;
   };
   material.customProgramCacheKey = () => "thread";
-  return material;
+  return { material, pulse };
 };
 
 /**
@@ -36,10 +45,14 @@ const SewnLines: React.FC<{
   hex: string;
   /** The stitches, all of them in their places: see Beads. */
   stitches: React.RefObject<THREE.InstancedMesh>;
-}> = ({ sewing, hex, stitches }) => {
+  /** Its wool, pointed out: see StitchInstances. */
+  pulse?: Pulse;
+  reducedMotion: boolean;
+}> = ({ sewing, hex, stitches, pulse, reducedMotion }) => {
   const invalidate = useThree((state) => state.invalidate);
   const geometry = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
-  const material = useMemo(createMaterial, []);
+  const { material, pulse: pulsing } = useMemo(createMaterial, []);
+  usePulse(pulse, pulsing, reducedMotion);
   const ref = useRef<THREE.InstancedMesh>(null);
   // Room for a link to each stitch passed over, and some: a stitch is not much shorter than a link. It only ever grows, as the beads' does.
   const room = useRef(0);

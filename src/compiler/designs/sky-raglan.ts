@@ -13,7 +13,8 @@ export default skyJumper({
     "the fifth magnitude are beads - bigger for a brighter star, and in the " +
     "star's own colour, from blue-white Rigel to copper Betelgeuse - each " +
     "slid onto the stitch it falls on, but for the few that fall where there " +
-    "is no jumper. The Milky Way is knitted, in a second yarn. " +
+    "is no jumper. The Milky Way is knitted, in a second yarn, " +
+    "and the constellations embroidered on at the end, star to star in white. " +
     "Knitted from the neck down as a raglan: the yoke grows at four lines, " +
     "from the neck to the underarms.",
   construction: "raglan",

@@ -56,8 +56,8 @@ export interface SweaterStageProps {
    * has any, in place of its own.
    */
   dyed?: { yarns: Uint8Array; slots: SlotId[]; strung?: Strung };
-  /** What is sewn on it, and in what colour. */
-  sewn?: { lines: Sewing; hex: string };
+  /** What is sewn on it, and in which of its yarns. */
+  sewn?: { lines: Sewing; slot: SlotId };
 }
 
 /** A sweater as it is drawn: what it is, where its stitches are, and who is in it. */
@@ -90,7 +90,9 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
   const drawn = useMemo(() => built.stitches.filter(isFabric), [built]);
   const laid = dyed && dyed.yarns.length === drawn.length ? dyed : undefined;
   const slotAt = useRef<(index: number) => SlotId | undefined>(() => undefined);
-  slotAt.current = (index) => (laid ? laid.slots[laid.yarns[index]] : drawn[index]?.slot);
+  // The stitches with thread over them, which is what is seen there, and so the wool to be had by pointing at it.
+  const under = useMemo(() => new Set(sewn?.lines.flat()), [sewn]);
+  slotAt.current = (index) => (sewn && under.has(index) ? sewn.slot : laid ? laid.slots[laid.yarns[index]] : drawn[index]?.slot);
   const colours = useMemo(() => {
     const out = new Float32Array(drawn.length * 3);
     // Each yarn's colour, worked out once and not once a stitch.
@@ -149,7 +151,7 @@ const Dressed: React.FC<{ scene: Scene; hidden: boolean; onPlaced: () => void; r
         mesh={stitchesRef}
       />
       {settled && strung && strung.at.length > 0 && <Beads strung={strung} worked={worked} stitches={stitchesRef} />}
-      {settled && sewn && sewn.lines.length > 0 && <SewnLines sewing={sewn.lines} hex={sewn.hex} stitches={stitchesRef} />}
+      {settled && sewn && sewn.lines.length > 0 && <SewnLines sewing={sewn.lines} hex={yarnFor(palette, sewn.slot).hex} stitches={stitchesRef} pulse={pulse?.slots.includes(sewn.slot) ? pulse : undefined} reducedMotion={reducedMotion} />}
       {body && <BodyMesh body={body} knitting={built.knitting} positions={positions} mesh={bodyRef} />}
     </group>
   );
